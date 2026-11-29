@@ -9,6 +9,7 @@ class DroiteGraduee {
     this.curseur = null; // le curseur sera instancié dans setup
     this.cliqueur = null;
     this.opts = {};
+    this.exoZoom = null; // exercice "viser" / "arrondir" (ZoomDecimal.js) : il dessine lui-même la droite
 
     // --- Atelier / Quiz ---
     this.etatJeu = 'atelier';   // 'atelier' | 'quiz' — atelier : rien n'est compté, questions illimitées.
@@ -24,7 +25,7 @@ class DroiteGraduee {
           const isCanvas = tag === "CANVAS";
 
       // Valide si focus sur champ texte, bouton, ou canevas (en mode placer)
-      if (id === "reponse" || id === "validation" || (isCanvas && this.typeExo === "placer")) {
+      if (id === "reponse" || id === "validation" || (isCanvas && (this.typeExo === "placer" || this.typeExo === "viser"))) {
         e.preventDefault();
         this.verifier();
       }
@@ -70,6 +71,15 @@ class DroiteGraduee {
         this._positionOverlay();
 
         p.background(255);
+
+        // Viser / Arrondir : l'exercice dessine toute la droite (zoom compris).
+        if (this.exoZoom) {
+          if (this.overlay && this._lastOverlayHtml !== '') { this.overlay.innerHTML = ''; this._lastOverlayHtml = ''; }
+          this.exoZoom.draw(this);
+          this._majBoutonsZoom();
+          return;
+        }
+
         this.drawGraduation();
 
 if (this.modeAffichage === "boucle") {
@@ -93,6 +103,7 @@ if (this.modeAffichage === "boucle") {
 p.mousePressed = () => this._handlePointerDown(p.mouseX, p.mouseY);
 
       p.mouseDragged = () => {
+        if (this.exoZoom) { if (this.modeAffichage === "boucle") this.exoZoom.clic(this, p.mouseX, p.mouseY); return; }
         if(!this.curseur.visible) return;
         if (this.modeAffichage !== "boucle") return;
         if (this.dragging) {
@@ -100,6 +111,7 @@ p.mousePressed = () => this._handlePointerDown(p.mouseX, p.mouseY);
       };
 
       p.mouseReleased = () => {
+        if (this.exoZoom) return;
         if (this.modeAffichage !== "boucle") return;
         if (this.curseur.visible){this.dragging = false;}
         this._validerCible();
@@ -111,6 +123,7 @@ p.mousePressed = () => this._handlePointerDown(p.mouseX, p.mouseY);
  p.touchStarted = () => this._handlePointerDown(p.mouseX, p.mouseY);
 
       p.touchMoved = () => {
+       if (this.exoZoom) { if (this.modeAffichage === "boucle") this.exoZoom.clic(this, p.mouseX, p.mouseY); return; }
        if(!this.curseur.visible) return;
         if (this.modeAffichage !== "boucle") return;
         if (this.dragging) {
@@ -118,6 +131,7 @@ p.mousePressed = () => this._handlePointerDown(p.mouseX, p.mouseY);
       };
 
      p.touchEnded = () => {
+      if (this.exoZoom) return;
       if (this.modeAffichage !== "boucle" ) return false;
     
       this.dragging = false;
@@ -140,7 +154,11 @@ p.mousePressed = () => this._handlePointerDown(p.mouseX, p.mouseY);
 
     // Niveau / Type : on relance un exercice avec le nouveau réglage.
     document.getElementById("niveau-select").addEventListener("change", () => this.initie());
-    document.getElementById("type-select").addEventListener("change", () => this.initie());
+    document.getElementById("type-select").addEventListener("change", () => {
+      // les niveaux proposés dépendent du type : on adapte le menu AVANT de tirer la question
+      if (typeof adapterNiveauxAuType === 'function') adapterNiveauxAuType();
+      this.initie();
+    });
 
     // Curseur : on garde l'exercice en cours, on bascule juste l'affichage.
     document.getElementById("curseur-checkbox").addEventListener("change", (e) => {
@@ -167,6 +185,10 @@ p.mousePressed = () => this._handlePointerDown(p.mouseX, p.mouseY);
 
 _handlePointerDown(x, y) {
   if (this.modeAffichage !== "boucle") return;
+  if (this.exoZoom) {
+    if (x >= 0 && x <= this.canvasWidth && y >= 0 && y <= this.canvasHeight) this.exoZoom.clic(this, x, y);
+    return;
+  }
   if (this.curseur.visible && this.curseur.isHovered(x, y)) {
     this.dragging = true;
   } else if (this.cliqueur.visible) {
@@ -192,12 +214,15 @@ _validerCible() {
 
 
   updateDimensions() {
-    this.canvasHeight = 140;
+    this.canvasHeight = this.exoZoom ? this.exoZoom.hauteur : 140;
     this.canvasWidth = Math.min(window.innerWidth - 40, 800);
     this.scaleStart = 50;
     this.scaleEnd = this.canvasWidth - 50;
     this.step = Math.floor((this.scaleEnd - this.scaleStart) / 10);
     this.dotSize = this.canvasWidth / 30;
+    // la hauteur change avec le type (viser, arrondir) : le curseur doit rester sur la droite
+    if(this.curseur) this.curseur.y = this.canvasHeight / 2;
+    if(this.cliqueur && this.cliqueur.y != null) this.cliqueur.y = this.canvasHeight / 2;
     if(this.curseur) this.curseur.radius = this.dotSize*1.5;
     if(this.cliqueur) this.cliqueur.radius = this.dotSize*1.5;
     this.textTaille = this.canvasWidth / 50;
@@ -267,6 +292,27 @@ initie() {
   
   const typeFinal = typeChoisi === "mixte" ? this.p.random(["placer", "lire"]) : typeChoisi;
 
+  // --- Viser / Arrondir : exercices décimaux avec zoom (ZoomDecimal.js) ---
+  if (typeFinal === "viser" || typeFinal === "arrondir") {
+    this.exoZoom = creerExoZoom(typeFinal, niveau);
+    this.exercice = null;
+    this.typeExo = typeFinal;
+    this.updateDimensions();
+    const cibleEl = document.getElementById("cible");
+    cibleEl.innerHTML = this.exoZoom.consigneHtml();
+    if (window.MathJax?.typesetPromise) MathJax.typesetPromise([cibleEl]);
+    document.getElementById("zone-reponse").style.display = "block";
+    document.getElementById("reponse").style.display = this.exoZoom.champReponse ? "inline-block" : "none";
+    document.getElementById("reponse").value = "";
+    document.getElementById("feedback").textContent = "";
+    this._majBoutonsZoom();
+    if (this.exoZoom.champReponse) document.getElementById("reponse").focus(); else this.canvas?.elt?.focus();
+    if (this.etatJeu === 'quiz') { this.questionCount++; this.mettreAJourScoreAffichage(); }
+    return;
+  }
+  if (this.exoZoom) { this.exoZoom = null; this.updateDimensions(); }
+  this._majBoutonsZoom();
+
   // --- Choix de l’affichage (rendu en LaTeX via MathJax, voir Configuration.js) ---
   this.opts = { nombreAff: this.p.random(["auto", "fraction", "fractionMixte"]) };
 
@@ -285,6 +331,19 @@ initie() {
     this.mettreAJourScoreAffichage();
   }
 }
+
+/** Boutons « Zoomer » / « Dézoomer » : visibles seulement pour le type Viser. */
+_majBoutonsZoom() {
+  const bz = document.getElementById("btnZoomer"), bd = document.getElementById("btnDezoomer");
+  if (!bz || !bd) return;
+  const visible = this.exoZoom?.type === "viser" && this.modeAffichage === "boucle";
+  const aff = visible ? "inline-block" : "none";
+  if (bz.style.display !== aff) { bz.style.display = aff; bd.style.display = aff; }
+  if (visible) { bz.disabled = !this.exoZoom.peutZoomer(); bd.disabled = !this.exoZoom.peutDezoomer(); }
+}
+
+zoomer() { if (this.exoZoom && this.modeAffichage === "boucle") { this.exoZoom.zoomer(); this.canvas?.elt?.focus(); } }
+dezoomer() { if (this.exoZoom && this.modeAffichage === "boucle") { this.exoZoom.dezoomer(); this.canvas?.elt?.focus(); } }
 
 mettreAJourScoreAffichage() {
   const progressElem = document.getElementById("question-progress");
@@ -348,6 +407,18 @@ terminerQuiz() {
     const rep = champ.value.trim().replace(",", ".");
 
     const feedbackEl = document.getElementById("feedback");
+
+    if (this.exoZoom) {
+      const res = this.exoZoom.verifier(champ.value);
+      feedbackEl.textContent = res.message;
+      if (res.vide) return;               // rien de visé / format invalide : on laisse réessayer
+      this._enregistrerResultatQuiz(res.correct);
+      this.bloquerValidation();
+      this._majBoutonsZoom();
+      this.p.redraw();                    // la boucle est arrêtée : on redessine la correction
+      return;
+    }
+
     const afficherReponseAttendue = (prefixe) => {
       feedbackEl.innerHTML = `${prefixe} \\(${this.exercice.config.getValeurCible().toLatex()}\\)`;
       if (window.MathJax?.typesetPromise) MathJax.typesetPromise([feedbackEl]);

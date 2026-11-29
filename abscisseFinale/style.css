@@ -206,6 +206,36 @@ main {
   border-color: var(--accent);
 }
 
+/* Ce que demande le niveau choisi (sous le menu "Niveau") */
+#niveau-description {
+  background: var(--accent-clair);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--rayon-petit);
+  padding: 10px 12px;
+  color: var(--encre);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+#niveau-description .niveau-desc-titre {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+#niveau-description dl { margin: 0; }
+
+#niveau-description dt {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--encre-douce);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-top: 6px;
+}
+
+#niveau-description dd { margin: 1px 0 0; }
+
 .panel-groupe-checkbox {
   display: flex;
   align-items: center;
@@ -438,4 +468,45 @@ input:-webkit-autofill {
 .restart-btn:hover {
   background: var(--accent-hover);
   transform: translateY(-2px);
+}
+
+/* ==========================================================================
+   QUIZ — prénom + initiale (pour le diplôme) et bouton « Mon diplôme »
+   ========================================================================== */
+#eleve-form {
+  display: flex;
+  gap: 8px;
+}
+
+#eleve-form input {
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: var(--rayon-petit);
+  border: 2px solid var(--grille);
+  background: var(--papier-panel);
+  color: var(--encre);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+#eleve-form input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#champPrenom { flex: 1 1 auto; }
+#champInitiale { flex: 0 0 52px; width: 52px; text-align: center; }
+
+#eleve-erreur {
+  display: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--erreur);
+  line-height: 1.35;
+}
+
+.restart-btn.diplome-btn {
+  margin-left: 12px;
+  background: linear-gradient(90deg, #c9a227 60%, #f7e08a 100%);
+  color: #1f2430;
 }
