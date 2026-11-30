@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programmes de calcul</title>
+<style>
+/* ==========================================================================
+   PROGRAMMES DE CALCUL — structure reprise de l'appli "tableauMental"
+   (header + panneau latéral, accent unique orange, voir evaluation/PATTERNS.md)
+   ========================================================================== */
+:root {
+  --papier:        #ffffff;
+  --papier-panel:  #eaf6f5;
+  --papier-encart: #ffffff;
+  --grille:        #bfe3df;
+  --grille-forte:  #155e5a;
+  --encre:         #0d3b38;
+  --encre-douce:   #4a7a76;
+  --accent:        #1a9a8f;
+  --accent-hover:  #137a71;
+  --accent-clair:  #d9f1ee;
+  --header-fond:        #e2f4f2;
+  --header-bordure:     #9ad3cc;
+  --header-texte:       #155e5a;
+  --header-texte-hover: #0d3b38;
+  --erreur:        #e74c3c;
+  --erreur-fond:   #fdecea;
+  --succes:        #28a745;
+  --succes-fond:   #e6f6ea;
+  --rayon:         12px;
+  --rayon-petit:   8px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100vh; }
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--papier-panel);
+  color: var(--encre);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ---------- Header ---------- */
+header {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  width: 100%; padding: 0 20px; min-height: 54px;
+  background: var(--header-fond); border-bottom: 1px solid var(--header-bordure);
+}
+header #titre_appli { font-size: 1.2rem; letter-spacing: .2px; padding: 10px 0; }
+header #titre_appli b { font-weight: 700; color: var(--accent); }
+.header-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; flex-wrap: wrap; }
+.filet-header { width: 1px; height: 22px; background-color: var(--header-bordure); flex-shrink: 0; }
+.btn-header {
+  background: transparent; border: 0.5px solid var(--header-bordure);
+  height: 34px; padding: 0 14px; font-family: inherit; font-size: 0.82rem; font-weight: 500;
+  border-radius: var(--rayon-petit); cursor: pointer; color: var(--header-texte);
+  display: inline-flex; align-items: center; white-space: nowrap;
+  transition: border-color .12s, color .12s;
+}
+.btn-header:hover { border-color: var(--header-texte); color: var(--header-texte-hover); }
+.btn-header.active { border-color: var(--accent); color: var(--accent); }
+.btn-header.active:hover { border-color: var(--accent-hover); color: var(--accent-hover); }
+
+/* ---------- Structure : panneau latéral + contenu ---------- */
+#appBody { width: 100%; display: flex; align-items: flex-start; }
+#panneauLateral {
+  flex: 0 0 320px; width: 320px; min-height: calc(100vh - 54px);
+  background: var(--papier-encart); border-right: 1px solid var(--grille);
+  padding: 20px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+main {
+  flex: 1 1 auto; min-width: 0; min-height: calc(100vh - 54px);
+  display: flex; flex-direction: column; align-items: center; padding: 30px 20px 60px;
+}
+#container { width: 100%; max-width: 800px; margin-top: 10px; display: flex; flex-direction: column; align-items: center; }
+
+/* ---------- Panneau latéral ---------- */
+.panel-groupe { display: flex; flex-direction: column; gap: 8px; }
+.panel-groupe-label { font-size: 11.5px; font-weight: 700; color: var(--encre-douce); text-transform: uppercase; letter-spacing: 0.04em; }
+.panel-filet { height: 1px; background: var(--grille); margin: 4px 0; }
+.panel-groupe-paire { display: flex; gap: 6px; }
+.panel-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.panel-btn {
+  width: 100%; background-color: var(--papier-panel); border: 2px solid var(--grille);
+  border-radius: var(--rayon-petit); padding: 10px 14px; font-family: inherit; font-size: 13.5px; font-weight: 700;
+  color: var(--encre); cursor: pointer; text-align: left;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.panel-btn-half { flex: 1 1 0; width: auto; text-align: center; padding: 8px 6px; font-size: 12.5px; }
+.panel-btn i, .tc i { font-family: Georgia, 'Times New Roman', serif; }
+.panel-btn:hover { border-color: var(--accent); color: var(--accent); }
+.panel-btn.active { background-color: var(--accent); border-color: var(--accent); color: var(--papier); }
+.panel-btn.active:hover { background-color: var(--accent-hover); border-color: var(--accent-hover); color: var(--papier); }
+.panel-btn:disabled { cursor: default; background-color: var(--papier-panel); border-color: var(--grille); color: #9a9a9a; }
+.panel-btn.active:disabled { opacity: 0.55; background-color: var(--accent); border-color: var(--accent); color: #9a9a9a; }
+#score-container { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+#question-progress, #score, #skipButton {
+  width: 100%; background-color: var(--papier-panel); padding: 10px 14px; border-radius: var(--rayon-petit);
+  font-family: inherit; font-weight: 700; font-size: 13.5px; border: 2px solid var(--grille); text-align: left;
+}
+#question-progress { color: var(--encre-douce); }
+#score { color: var(--succes); border-color: var(--succes); }
+#skipButton { border-color: var(--accent); color: var(--accent); cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+#skipButton:hover { background-color: var(--accent); color: var(--papier); }
+
+/* ---------- Consigne, tableau, retour ---------- */
+.valeurs-label { width: 100%; font-size: 20px; font-weight: 700; color: var(--encre-douce); margin-bottom: 10px; }
+/* Tableau : une colonne d'étiquettes puis k colonnes de valeurs */
+.tab {
+  display: grid; grid-template-columns: auto repeat(var(--k), minmax(0, 1fr)); width: 100%;
+  background: var(--papier-encart); border: 2px solid var(--grille-forte); border-radius: var(--rayon); overflow: hidden;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+  font-size: clamp(1rem, calc((100vw - 380px) / (var(--k) * 2.6 + 6)), 2.2rem); font-weight: 700; font-variant-numeric: tabular-nums;
+  animation: slideUp 0.6s ease-out;
+}
+.tc {
+  display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 2.8em;
+  padding: .35em .3em; border-left: 2px solid var(--grille-forte); text-align: center;
+}
+.tc.sep { border-bottom: 2px solid var(--grille-forte); }
+.tc.lab { border-left: none; background: var(--accent-clair); color: var(--accent-hover); padding: .35em .7em; white-space: nowrap; }
+.tc.ok { background: var(--succes-fond); color: var(--succes); }
+.tc input {
+  width: 100%; min-width: 0; font: inherit; text-align: center; padding: .2em 0; color: var(--encre);
+  border: 2px solid var(--grille); border-radius: var(--rayon-petit); background: #fdfdfd; transition: border-color .2s;
+}
+.tc input:focus { border-color: var(--accent); background: white; outline: none; }
+.tc input.ko { border-color: var(--erreur); background: var(--erreur-fond); color: var(--erreur); }
+.feedback-zone { min-height: 1.6em; margin-top: 14px; font-size: 18px; font-style: italic; text-align: center; }
+.feedback-zone.state-success { color: var(--succes); font-style: normal; font-weight: 700; }
+.feedback-zone.state-error { color: var(--erreur); }
+.feedback-zone.state-neutral { color: var(--accent); }
+.center-button { width: 100%; display: flex; justify-content: center; margin-top: 14px; }
+.center-button button {
+  padding: 12px 40px; font-family: inherit; font-size: 18px; border-radius: 50px; border: none; color: white; cursor: pointer;
+  background-color: var(--succes); box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3); transition: all 0.3s ease;
+}
+.center-button button:hover { transform: scale(1.05); background-color: #218838; }
+.center-button button.valider { background-color: var(--accent); box-shadow: 0 4px 15px rgba(26, 154, 143, 0.3); }
+.center-button button.valider:hover { background-color: var(--accent-hover); }
+.restart-btn {
+  margin-top: 25px; padding: 12px 30px; background: var(--accent); color: white; border: none; border-radius: 12px;
+  font-family: inherit; font-size: 1.1rem; font-weight: 600; cursor: pointer;
+}
+.restart-btn:hover { background: var(--accent-hover); }
+@keyframes slideUp { 0% { transform: translateY(30px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+
+/* ---------- Guide ---------- */
+#overlayGuide { position: fixed; inset: 0; background: rgba(13, 59, 56, .45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+#overlayGuide.ouvert { display: flex; }
+#guideCarte { position: relative; background: var(--papier); border-radius: var(--rayon); width: min(640px, 100%); max-height: 100%; overflow: auto; padding: 22px 26px; }
+#guideCarte h2 { margin: 0 0 6px; }
+#guideCarte h3 { margin: 16px 0 4px; font-size: 1rem; color: var(--accent-hover); }
+#guideCarte p { margin: 0; line-height: 1.5; }
+#btnFermerGuide { position: absolute; top: 10px; right: 12px; border: none; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: var(--encre-douce); }
+
+/* ---------- Fiche papier (overlay + impression), comme evaluation/Fiche.js ---------- */
+#overlayFiche { display: none; position: fixed; inset: 0; background: rgba(20, 30, 45, 0.55); z-index: 30; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
+#overlayFiche.visible { display: flex; }
+#ficheCarte { position: relative; background: var(--papier-encart); color: var(--encre); max-width: 950px; width: 100%; max-height: 90vh; overflow-y: auto; border-radius: 8px; border: 1px solid var(--grille-forte); padding: 28px 32px; }
+#btnFermerFiche { position: absolute; top: 10px; right: 14px; background: none; border: none; font-size: 24px; line-height: 1; cursor: pointer; color: var(--encre-douce); }
+#btnFermerFiche:hover { color: var(--erreur); }
+.fiche-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+.fiche-actions button { padding: 9px 16px; border: none; border-radius: 4px; background: var(--accent); color: #fff; font-family: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.fiche-actions button:hover { background: var(--accent-hover); }
+.note-impression { text-align: center; font-size: 12.5px; color: var(--encre-douce); margin: 10px 0 0; }
+.ligne-identite { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; font-size: 15px; margin-top: 20px; }
+.trait { display: inline-block; min-width: 220px; border-bottom: 1px solid var(--grille-forte); margin-left: 6px; }
+.trait.court { min-width: 70px; }
+#ficheCarte h2 { text-align: center; margin: 40px 0 0; font-size: 1.3em; color: var(--accent); }
+.sous-titre { text-align: center; color: var(--encre-douce); margin: 0; font-size: 0.95em; }
+.fiche-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 22px; margin-top: 24px; }
+.fiche-cellule { display: flex; gap: 8px; align-items: flex-start; min-width: 0; break-inside: avoid; }
+.fiche-num { font-weight: 700; color: var(--encre-douce); padding-top: 8px; }
+.fiche-table { flex: 1; border-collapse: collapse; table-layout: fixed; font-size: 15px; font-variant-numeric: tabular-nums; }
+.fiche-table th, .fiche-table td { border: 1px solid #000; text-align: center; padding: 8px 4px; height: 38px; box-sizing: border-box; color: #000; }
+.fiche-table th { font-weight: 700; white-space: nowrap; width: 7.2em; background: #f3f3f3; }
+.fiche-table i { font-family: Georgia, 'Times New Roman', serif; }
+body.fiche-ouverte { overflow: hidden; }
+@media print {
+  @page { margin: 0.8cm; size: A4; }
+  body * { visibility: hidden; }
+  #overlayFiche, #overlayFiche * { visibility: visible; }
+  #overlayFiche { position: absolute; inset: 0; background: #fff; padding: 0; display: flex !important; align-items: flex-start; justify-content: flex-start; }
+  #ficheCarte { max-height: none; max-width: none; width: 100%; border: none; border-radius: 0; padding: 0.5cm; overflow: visible; }
+  #btnFermerFiche, .fiche-actions, .note-impression { display: none !important; }
+  #ficheCarte h2 { color: #000; }
+  .fiche-grille { gap: 1.1cm 0.8cm; }
+  .fiche-table th, .fiche-table td { height: 1.15cm; }
+}
+
+/* ---------- Petit écran : le panneau passe au-dessus ---------- */
+@media (max-width: 760px) {
+  #appBody { flex-direction: column; }
+  #panneauLateral { flex: none; width: 100%; min-height: 0; border-right: none; border-bottom: 1px solid var(--grille); padding: 12px 16px; }
+  .panel-grille { grid-template-columns: repeat(3, 1fr); }
+  main { width: 100%; min-height: 0; padding: 16px 16px 40px; }
+  .tab { font-size: clamp(.95rem, calc(100vw / (var(--k) * 2.6 + 6)), 2.2rem); }
+  .fiche-grille { grid-template-columns: 1fr; }
+  #overlayFiche { padding: 0; }
+  #ficheCarte { padding: 20px 14px; max-height: 100vh; }
+}
+
+/* ---------- Propre aux programmes de calcul ---------- */
+.tc.lab { font-size: .68em; justify-content: flex-start; text-align: left; }
+.tc.donne { background: #fafafa; }
+.prog {
+  align-self: stretch; margin: 0 0 18px; padding: 14px 18px 14px 44px; list-style: disc;
+  background: var(--papier-encart); border: 2px solid var(--grille-forte); border-radius: var(--rayon);
+  font-size: clamp(1.05rem, 2.2vw, 1.5rem); font-weight: 600; line-height: 1.6; animation: slideUp 0.6s ease-out;
+}
+.prog li::marker { color: var(--accent); }
+.fiche-corps { flex: 1; min-width: 0; }
+.fiche-corps .fiche-table { width: 100%; }
+.fiche-table th { width: 10.5em; font-size: 13px; text-align: left; padding-left: 8px; }
+.fiche-prog { margin: 6px 0 8px; padding-left: 22px; font-size: 14px; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+  <header>
+    <span id="titre_appli">Appliquer un <b>programme de calcul</b></span>
+    <div class="header-actions" id="topButtonsBar"></div>
+  </header>
+
+  <div id="appBody">
+    <aside id="panneauLateral"></aside>
+    <main>
+      <div id="container"></div>
+    </main>
+  </div>
+
+  <div id="overlayGuide">
+    <div id="guideCarte">
+      <button id="btnFermerGuide" type="button" aria-label="Fermer">×</button>
+      <h2>Mode d'emploi</h2>
+      <h3>Objectif</h3>
+      <p>Un programme de calcul est une suite d'opérations à appliquer à un nombre choisi. Chaque colonne du tableau correspond à un nombre de départ : applique le programme à chacun.</p>
+      <h3>Cases à remplir</h3>
+      <p><b>Chaque étape</b> : le tableau a une ligne par étape du programme, et il faut écrire le résultat de chaque étape.<br>
+      <b>Résultat seul</b> : le programme est affiché au-dessus du tableau, et il faut écrire seulement le résultat final (les étapes se font de tête ou au brouillon).</p>
+      <h3>Sens</h3>
+      <p><b>Direct</b> : le nombre choisi est donné. <b>Mixte</b> : dans certaines colonnes c'est le résultat qui est donné, et il faut remonter le programme pour retrouver le nombre choisi.</p>
+      <h3>Opérations, étapes, nombres</h3>
+      <p>Choisis dans le panneau de gauche les opérations qui peuvent apparaître dans le programme (plusieurs peuvent être actives), le nombre d'étapes (1 à 4), le type de nombres et le nombre de colonnes. Les décimaux s'écrivent avec une virgule (le point est accepté).</p>
+      <h3>Atelier / Quiz</h3>
+      <p><b>Atelier</b> : entraînement libre, programmes illimités, sans score.<br>
+      <b>Quiz</b> : clique sur « Commencer le Quiz » pour traiter 10 programmes ; le score s'affiche à la fin.</p>
+      <h3>Répondre</h3>
+      <p>Écris un nombre dans chaque case, puis valide avec la touche Entrée ou le bouton « Valider ». Les cases justes passent en vert ; corrige les cases rouges et valide à nouveau. Le bouton « Renoncer » passe au programme suivant sans compter de point.</p>
+      <h3>Fiche papier</h3>
+      <p>Génère une fiche imprimable de 8 programmes (à imprimer ou à exporter en LaTeX) avec les réglages actuellement sélectionnés.</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.4.0/dist/confetti.browser.min.js"></script>
+<script>
+/* ================= État ================= */
+const NB_QUESTIONS = 10;
+let questionCount = 0;
+let score = 0;
+let piocheEnCours = [];
+let etatJeu = 'atelier';   // 'atelier' | 'quiz' — atelier : rien n'est compté, tableaux illimités.
+let quizDemarre = false;   // true une fois qu'on a cliqué "Commencer le Quiz"
+let tableau = null;        // tableau en cours
+
+/* ================= Outils ================= */
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = x => Math.round(x * 1e6) / 1e6;
+const plage = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+/** k valeurs distinctes de la liste, dans le désordre. */
+const distincts = (liste, k) => shuffle(liste.slice()).slice(0, k);
+
+/** Nombre → écriture française : 1 234,5 */
+function fmt(x) {
+  const r = rnd(x);
+  let [i, d] = Math.abs(r).toString().split('.');
+  i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  return (r < 0 ? '−' : '') + i + (d ? ',' + d : '');
+}
+/** Saisie élève → nombre (ou null) : virgule ou point, espaces ignorés. */
+function parseNum(s) {
+  s = String(s).replace(/[\s  ]/g, '');
+  if (!/^(\d+([.,]\d*)?|[.,]\d+)$/.test(s)) return null;
+  return parseFloat(s.replace(',', '.'));
+}
+const N_ = '<i>n</i>', A_ = '<i>a</i>', B_ = '<i>b</i>';
+
+/* ================= Tirages ================= */
+/** Décimal à un chiffre après la virgule (jamais entier), entre min et max. */
+function dec1(min, max) { let t; do { t = R(min * 10, max * 10); } while (t % 10 === 0); return t / 10; }
+/** k valeurs distinctes entre min et max : entières, ou décimales à un chiffre si dec. */
+function valeurs(min, max, k, dec) {
+  if (!dec) return distincts(plage(min, max), k);
+  const s = new Set();
+  while (s.size < k) s.add(dec1(min, max));
+  return [...s];
+}
+/** k valeurs (pas forcément distinctes), même règle. */
+const serie = (min, max, k, dec) => Array.from({ length: k }, () => dec ? dec1(min, max) : R(min, max));
+
+/* ================= Opérations =================
+   Chaque opération reçoit les valeurs courantes (une par colonne), dec (true : nombres décimaux),
+   md (nombre maximal de décimales autorisé) et relax (assouplissement quand le tirage échoue) ;
+   elle renvoie { txt, f [, md] } ou null si elle ne peut pas s'appliquer.
+   fam : famille, pour éviter deux étapes de la même famille à la suite. */
+const LIMITE = 1000000;
+const nbDec = v => { for (let d = 0; d <= 6; d++) if (Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) < 1e-7) return d; return 7; };
+const valide = (v, md) => v > 0 && v <= LIMITE && nbDec(v) <= md;
+
+const FORMULES = [
+  { id: 'add', fam: 'a', ex: 'Ajouter', on: true, gen: (vals, dec) => {
+      const a = dec ? (R(0, 2) ? dec1(0, 10) : R(1, 9)) : R(2, 15);
+      return { txt: `Ajouter ${fmt(a)}`, f: v => v + a }; } },
+  { id: 'sub', fam: 'a', ex: 'Soustraire', on: true, gen: (vals, dec) => {
+      const m = Math.min(...vals);
+      let a;
+      if (!dec && vals.every(Number.isInteger)) { if (m < 2) return null; a = R(1, Math.min(m - 1, 12)); }
+      else { const t = Math.min(Math.floor(m * 10 + 1e-9), 100); if (t < 1) return null; a = R(1, t) / 10; }
+      return { txt: `Soustraire ${fmt(a)}`, f: v => v - a }; } },
+  { id: 'mul', fam: 'm', ex: 'Multiplier', on: true, gen: (vals, dec, md, relax) => {
+      const M = Math.max(...vals);
+      if (M > (relax ? 2000 : 50)) return null;
+      const a = M <= 12 ? R(2, 9) : (M <= 25 && vals.every(Number.isInteger)) ? R(2, 4) : relax ? R(2, 3) : 2;
+      return { txt: `Multiplier par ${a}`, f: v => v * a }; } },
+  { id: 'div', fam: 'm', ex: 'Diviser', on: false, gen: (vals, dec, md, relax) => {
+      const lim = dec ? Math.min(md, 1 + relax) : md;
+      const ds = plage(2, 9).filter(d => vals.every(v => valide(v / d, lim)));
+      if (!ds.length) return null;
+      const d = pick(ds);
+      return { txt: `Diviser par ${d}`, f: v => v / d }; } },
+  { id: 'mul10', fam: 'p', ex: '× 10, × 100', on: false, gen: (vals, dec) => {
+      const ps = (dec ? [10, 100] : [10, 100, 1000]).filter(q => Math.max(...vals) * q <= LIMITE);
+      if (!ps.length) return null;
+      const p = pick(ps);
+      return { txt: `Multiplier par ${fmt(p)}`, f: v => v * p }; } },
+  { id: 'div10', fam: 'p', ex: ': 10, : 100', on: false, gen: (vals, dec, md, relax) => {   // le résultat peut être décimal
+      const m3 = Math.max(md, relax ? 4 : 3);
+      const ps = [10, 100].filter(q => vals.every(v => valide(v / q, m3)));
+      if (!ps.length) return null;
+      const p = pick(ps);
+      return { txt: `Diviser par ${fmt(p)}`, f: v => v / p, md: m3 }; } },
+];
+
+/* ================= Réglages (panneau latéral) ================= */
+const formulesActives = new Set(FORMULES.filter(f => f.on).map(f => f.id)); // au moins une toujours active
+const typesNombresActifs = new Set(['entier']);                  // au moins un actif ; tiré au hasard par programme
+const COLONNES = [1, 2, 3, 4];
+let nbColonnes = 3;
+const ETAPES = [1, 2, 3, 4];
+let nbEtapes = 2;
+let casesATrouver = 'etapes';   // 'etapes' : résultat de chaque étape | 'final' : résultat final seulement
+let sens = 'direct';            // 'direct' : nombre choisi donné | 'mixte' : parfois le résultat est donné
+
+/* ================= Génération ================= */
+/** Tire un programme et k nombres de départ : { etapes: [texte…], rangs: [valeurs après chaque étape] }. */
+function genererProgramme(k, dec) {
+  const actives = FORMULES.filter(f => formulesActives.has(f.id));
+  for (let essai = 0; essai < 3000; essai++) {
+    const relax = Math.floor(essai / 400);       // tirages trop contraints : on autorise peu à peu plus de décimales
+    let md = Math.min(3, (dec ? 2 : 0) + relax);
+    let depart;
+    if (dec) {
+      const e = relax ? pick([1, 1, 10]) : 0;   // tirage difficile : nombres de départ plus grands
+      depart = e ? [...new Set(Array.from({ length: 4 * k }, () => rnd(dec1(10, 999) * e)))].slice(0, k) : valeurs(0, 10, k, true);
+    }
+    else {
+      // divisions : nombres de départ multiples d'un même nombre (plus grands si le tirage est difficile)
+      const b = relax ? pick([0, 10, 100, 1000]) : formulesActives.has('div') ? pick([1, 1, 2, 3, 4, 6, 10, 12]) : 1;
+      depart = b === 0 ? valeurs(1, 6, k) : b === 1 ? valeurs(2, 20, k) : distincts(plage(1, 10), k).map(x => x * b);
+    }
+    if (depart.length < k) continue;
+    const rangs = [depart], etapes = [];
+    let fam = null, der = null, complet = true;
+    for (let e = 0; e < nbEtapes; e++) {
+      const vals = rangs[rangs.length - 1];
+      const cands = shuffle(actives.slice()).sort((x, y) => ((x.fam === fam) + (x.id === der)) - ((y.fam === fam) + (y.id === der)));
+      let pris = null;
+      for (const op of cands) {
+        const r = op.gen(vals, dec, md, relax);
+        if (!r) continue;
+        const m2 = r.md || md, nv = vals.map(r.f).map(rnd);
+        if (!nv.every(v => valide(v, m2))) continue;
+        if (rangs.some(l => l.every((v, i) => v === nv[i]))) continue;   // pas de retour à une ligne déjà vue
+        pris = { txt: r.txt, nv, m2, fam: op.fam, id: op.id };
+        break;
+      }
+      if (!pris) { complet = false; break; }
+      etapes.push(pris.txt); rangs.push(pris.nv); md = pris.m2; fam = pris.fam; der = pris.id;
+    }
+    if (complet) return { etapes, rangs };
+  }
+  // Secours (ne devrait pas arriver) : additions simples
+  const rangs = [valeurs(2, 20, k)], etapes = [];
+  for (let e = 0; e < nbEtapes; e++) { const a = e + 2; etapes.push(`Ajouter ${a}`); rangs.push(rangs[e].map(v => v + a)); }
+  return { etapes, rangs };
+}
+
+/** Un exercice : { prog: [étapes] ou null, lignes: [{ lab, vals }…], donne: [indice de la ligne donnée, par colonne] }.
+    Toutes les cases qui ne sont pas données sont à remplir. */
+function genererTableau() {
+  const k = nbColonnes, dec = pick([...typesNombresActifs]) === 'decimal';
+  const { etapes, rangs } = genererProgramme(k, dec);
+  let inv = Array(k).fill(false);          // true : résultat donné, nombre choisi à retrouver
+  if (sens === 'mixte')
+    inv = k === 1 ? [Math.random() < 0.5]
+      : shuffle([true, false, ...Array.from({ length: k - 2 }, () => Math.random() < 0.5)]);
+  const dern = rangs.length - 1;
+  if (casesATrouver === 'etapes')
+    return { prog: null, lignes: rangs.map((vals, r) => ({ lab: r ? etapes[r - 1] : 'Choisir un nombre', vals })), donne: inv.map(x => x ? dern : 0) };
+  return { prog: etapes, lignes: [{ lab: 'Nombre choisi', vals: rangs[0] }, { lab: 'Résultat', vals: rangs[dern] }], donne: inv.map(x => x ? 1 : 0) };
+}
+
+/* ================= Affichage ================= */
+const cont = () => document.getElementById('container');
+/** Cases à remplir, colonne par colonne (on déroule le programme pour un nombre, puis le suivant). */
+const inputs = () => [...document.querySelectorAll('.tab input')].sort((a, b) => (a.dataset.c - b.dataset.c) || (a.dataset.r - b.dataset.r));
+
+function htmlProgramme(etapes) {
+  return `<ul class="prog"><li>Choisir un nombre</li>${etapes.map(e => `<li>${e}</li>`).join('')}</ul>`;
+}
+
+function htmlTableau(t) {
+  const dern = t.lignes.length - 1;
+  const ligne = (l, r) => {
+    const sep = r < dern ? ' sep' : '';
+    return `<div class="tc lab${sep}"><span>${l.lab}</span></div>` + l.vals.map((v, i) =>
+      t.donne[i] === r ? `<div class="tc donne${sep}">${fmt(v)}</div>`
+        : `<div class="tc${sep}"><input type="text" data-v="${v}" data-r="${r}" data-c="${i}" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="${l.lab}, colonne ${i + 1}"></div>`).join('');
+  };
+  return `<div class="tab" style="--k:${t.donne.length}">${t.lignes.map(ligne).join('')}</div>`;
+}
+
+function demarrerQuestion() {
+  const c = cont();
+  c.innerHTML = '';
+  if (etatJeu === 'quiz' && !quizDemarre) return;
+  if (etatJeu === 'quiz' && questionCount >= NB_QUESTIONS) { showScore(); return; }
+
+  tableau = genererTableau();
+  const consigne = tableau.prog
+    ? `<div class="valeurs-label">Voici un programme de calcul :</div>${htmlProgramme(tableau.prog)}<div class="valeurs-label">Complète le tableau :</div>`
+    : `<div class="valeurs-label">Applique le programme de calcul, étape par étape :</div>`;
+  c.innerHTML = `${consigne}${htmlTableau(tableau)}
+    <div class="feedback-zone" id="retour"></div>
+    <div class="center-button" id="zoneValider"><button type="button" class="valider">Valider</button></div>`;
+  c.querySelector('.valider').onclick = valider;
+  inputs()[0].focus();
+
+  if (etatJeu === 'quiz') { questionCount++; updateScoreDisplay(); }
+  setupSkipButton();
+}
+
+/** Corrige les cases remplies : les justes sont figées en vert, les fausses restent à corriger. */
+function valider() {
+  const retour = document.getElementById('retour');
+  let fausses = 0, videsRestantes = 0;
+  inputs().forEach(inp => {
+    const txt = inp.value.trim();
+    if (!txt) { videsRestantes++; return; }
+    const v = parseNum(txt), attendu = +inp.dataset.v;
+    if (v != null && Math.abs(v - attendu) < 1e-9) {
+      const cell = inp.parentNode;
+      cell.classList.add('ok'); cell.textContent = fmt(attendu);
+    } else { inp.classList.add('ko'); fausses++; }
+  });
+
+  const restants = inputs();
+  if (restants.length === 0) {
+    retour.className = 'feedback-zone state-success'; retour.textContent = '✅ Bravo !';
+    document.getElementById('zoneValider').remove();
+    createNextBtn(cont());
+    return;
+  }
+  if (fausses) { retour.className = 'feedback-zone state-error'; retour.textContent = `≠ ${fausses} case${fausses > 1 ? 's' : ''} à corriger`; }
+  else { retour.className = 'feedback-zone state-neutral'; retour.textContent = `Il reste ${videsRestantes} case${videsRestantes > 1 ? 's' : ''} à compléter`; }
+  const cible = restants.find(x => x.classList.contains('ko')) || restants[0];
+  cible.focus(); cible.select();
+}
+
+// Entrée dans une case : case vide suivante, ou validation quand tout est rempli
+document.getElementById('container').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const ins = inputs(), i = ins.indexOf(e.target);
+  const suivante = [...ins.slice(i + 1), ...ins.slice(0, i)].find(x => !x.value.trim());
+  if (suivante && e.target.value.trim()) suivante.focus(); else valider();
+});
+document.getElementById('container').addEventListener('input', e => e.target.classList.remove('ko'));
+
+function updateScoreDisplay() {
+  const p = document.getElementById('question-progress');
+  if (p) p.textContent = `Question ${questionCount}/${NB_QUESTIONS}`;
+  const s = document.getElementById('score');
+  if (s) s.textContent = `Score : ${score}`;
+}
+
+function setupSkipButton() {
+  const skipBtn = document.getElementById('skipButton');
+  if (skipBtn) { skipBtn.style.display = 'block'; skipBtn.onclick = e => { e.preventDefault(); demarrerQuestion(); }; }
+}
+
+function createNextBtn(c) {
+  const div = document.createElement('div');
+  div.className = 'center-button';
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.id = 'btnSuivant';
+  b.textContent = 'Suivant (Entrée)';
+  b.onclick = () => {
+    if (etatJeu === 'quiz') { score++; updateScoreDisplay(); }
+    demarrerQuestion();
+  };
+  div.appendChild(b);
+  c.appendChild(div);
+  const skipBtn = document.getElementById('skipButton');
+  if (skipBtn) skipBtn.style.display = 'none';
+}
+
+function showScore() {
+  const skipBtn = document.getElementById('skipButton');
+  if (skipBtn) skipBtn.style.display = 'none';
+  cont().innerHTML = `<div style="text-align:center; margin-top:50px;">
+      <h2>🎯 Quiz Terminé !</h2>
+      <p style="font-size:24px;">Ton score final est de : <strong>${score} / ${questionCount}</strong></p>
+      <button class="restart-btn" type="button" id="btnRecommencer">Recommencer</button>
+    </div>`;
+  document.getElementById('btnRecommencer').onclick = lancerQuiz;
+  if (typeof confetti !== 'undefined') confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+}
+
+function lancerQuiz() {
+  quizDemarre = true; questionCount = 0; score = 0; piocheEnCours = [];
+  renderPanneauLateral();
+  demarrerQuestion();
+}
+
+/* ================= Panneau latéral ================= */
+/** Tout changement de réglage régénère immédiatement le tableau. */
+function reglageChange() { piocheEnCours = []; demarrerQuestion(); }
+
+function groupe(panneau, titre, contenu) {
+  const g = document.createElement('div');
+  g.className = 'panel-groupe';
+  const l = document.createElement('div');
+  l.className = 'panel-groupe-label';
+  l.textContent = titre;
+  g.append(l, contenu);
+  panneau.appendChild(g);
+  const f = document.createElement('div');
+  f.className = 'panel-filet';
+  panneau.appendChild(f);
+}
+
+/** Opérations : multi-sélection par bascule, au moins une active. */
+function construireSelecteurFormules(disabled) {
+  const wrap = document.createElement('div');
+  wrap.className = 'panel-grille';
+  FORMULES.forEach(f => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'panel-btn panel-btn-half' + (formulesActives.has(f.id) ? ' active' : '');
+    btn.innerHTML = f.ex;
+    btn.disabled = disabled;
+    btn.addEventListener('click', () => {
+      if (formulesActives.has(f.id)) {
+        if (formulesActives.size === 1) return;
+        formulesActives.delete(f.id);
+      } else formulesActives.add(f.id);
+      btn.classList.toggle('active', formulesActives.has(f.id));
+      reglageChange();
+    });
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
+/** Entiers / Décimaux : multi-sélection, au moins un actif ; le type est tiré au hasard à chaque tableau. */
+function construireSelecteurTypeNombres(disabled) {
+  const wrap = document.createElement('div');
+  wrap.className = 'panel-groupe-paire';
+  [['entier', 'Entiers'], ['decimal', 'Décimaux']].forEach(([type, lib]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'panel-btn panel-btn-half' + (typesNombresActifs.has(type) ? ' active' : '');
+    btn.textContent = lib;
+    btn.disabled = disabled;
+    btn.addEventListener('click', () => {
+      if (typesNombresActifs.has(type)) {
+        if (typesNombresActifs.size === 1) return;
+        typesNombresActifs.delete(type);
+      } else typesNombresActifs.add(type);
+      btn.classList.toggle('active', typesNombresActifs.has(type));
+      reglageChange();
+    });
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
+/** Sélection unique parmi des options [valeur, libellé]. */
+function construireChoixUnique(options, courant, choisir, disabled) {
+  const wrap = document.createElement('div');
+  wrap.className = 'panel-groupe-paire';
+  options.forEach(([val, lib]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'panel-btn panel-btn-half' + (val === courant ? ' active' : '');
+    btn.textContent = lib;
+    btn.disabled = disabled;
+    btn.addEventListener('click', () => {
+      if (val === courant) return;
+      choisir(val);
+      renderPanneauLateral();
+      reglageChange();
+    });
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
+function renderPanneauLateral() {
+  const panneau = document.getElementById('panneauLateral');
+  panneau.innerHTML = '';
+  const verrouille = etatJeu === 'quiz' && quizDemarre;
+
+
+  groupe(panneau, 'Cases à remplir',
+    construireChoixUnique([['etapes', 'Chaque étape'], ['final', 'Résultat seul']], casesATrouver, v => { casesATrouver = v; }, verrouille));
+  groupe(panneau, 'Sens',
+    construireChoixUnique([['direct', 'Direct'], ['mixte', 'Mixte (retrouver le départ)']], sens, v => { sens = v; }, verrouille));
+  groupe(panneau, 'Opérations du programme', construireSelecteurFormules(verrouille));
+  groupe(panneau, "Nombre d'étapes",
+    construireChoixUnique(ETAPES.map(c => [c, String(c)]), nbEtapes, v => { nbEtapes = v; }, verrouille));
+  groupe(panneau, 'Type de nombres', construireSelecteurTypeNombres(verrouille));
+  groupe(panneau, 'Nombre de colonnes',
+    construireChoixUnique(COLONNES.map(c => [c, String(c)]), nbColonnes, v => { nbColonnes = v; }, verrouille));
+
+
+  const label = document.createElement('div');
+  label.className = 'panel-groupe-label';
+  const skipBtn = document.createElement('button');
+  skipBtn.type = 'button';
+  skipBtn.id = 'skipButton';
+  skipBtn.textContent = 'Renoncer';
+
+  if (etatJeu === 'atelier') {
+    label.textContent = 'Question en cours :';
+    const g = document.createElement('div');
+    g.className = 'panel-groupe';
+    g.append(label, skipBtn);
+    panneau.appendChild(g);
+  } else if (!quizDemarre) {
+    label.textContent = 'Quiz';
+    const btnCommencer = document.createElement('button');
+    btnCommencer.type = 'button';
+    btnCommencer.className = 'panel-btn active';
+    btnCommencer.textContent = 'Commencer le Quiz';
+    btnCommencer.onclick = lancerQuiz;
+    panneau.append(label, btnCommencer);
+  } else {
+    label.textContent = 'Quiz';
+    const scoreContainer = document.createElement('div');
+    scoreContainer.id = 'score-container';
+    const progressDiv = document.createElement('div');
+    progressDiv.id = 'question-progress';
+    const scoreDiv = document.createElement('div');
+    scoreDiv.id = 'score';
+    scoreContainer.append(progressDiv, scoreDiv, skipBtn);
+    panneau.append(label, scoreContainer);
+    updateScoreDisplay();
+  }
+  setupSkipButton();
+}
+
+/* ================= Header : Atelier / Quiz, Nouvel onglet, Guide ================= */
+function setupEtatToggle() {
+  const conteneur = document.getElementById('topButtonsBar');
+  const btnAtelier = document.createElement('button');
+  btnAtelier.type = 'button'; btnAtelier.id = 'btnAtelier'; btnAtelier.textContent = 'Atelier';
+  const btnQuiz = document.createElement('button');
+  btnQuiz.type = 'button'; btnQuiz.id = 'btnQuiz'; btnQuiz.textContent = 'Quiz';
+
+  const majClasses = () => {
+    btnAtelier.className = 'btn-header' + (etatJeu === 'atelier' ? ' active' : '');
+    btnQuiz.className = 'btn-header' + (etatJeu === 'quiz' ? ' active' : '');
+  };
+  majClasses();
+  const basculer = nouvelEtat => {
+    if (etatJeu === nouvelEtat) return;
+    etatJeu = nouvelEtat; quizDemarre = false; questionCount = 0; score = 0;
+    majClasses();
+    renderPanneauLateral();
+    demarrerQuestion();
+  };
+  btnAtelier.onclick = () => basculer('atelier');
+  btnQuiz.onclick = () => basculer('quiz');
+
+  const filet = document.createElement('div');
+  filet.className = 'filet-header';
+  conteneur.append(btnAtelier, btnQuiz, filet);
+}
+
+/** Bouton "Nouvel onglet" ; repli en lien cliquable si window.open() est bloqué (iframe sandbox). */
+function setupBoutonNouvelOnglet() {
+  const conteneur = document.getElementById('topButtonsBar');
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'btnNouvelOnglet'; btn.className = 'btn-header'; btn.textContent = 'Nouvel onglet';
+  const repli = document.createElement('span');
+  repli.style.cssText = 'display:none; font-size:0.8em; margin-left:8px;';
+  repli.innerHTML = `Bloqué — <a href="${window.location.href}" target="_blank" rel="noopener">clique ici</a>`;
+  btn.onclick = () => { if (!window.open(window.location.href, '_blank', 'noopener')) repli.style.display = 'inline'; };
+  conteneur.append(btn, repli);
+}
+
+function setupGuide() {
+  const conteneur = document.getElementById('topButtonsBar'), overlay = document.getElementById('overlayGuide');
+  const filet = document.createElement('div');
+  filet.className = 'filet-header';
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'btn-header'; btn.textContent = 'Guide';
+  btn.onclick = () => overlay.classList.add('ouvert');
+  conteneur.append(filet, btn);
+  document.getElementById('btnFermerGuide').onclick = () => overlay.classList.remove('ouvert');
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('ouvert'); });
+}
+
+/* ================= Fiche papier =================
+   Même principe que evaluation/Fiche.js : overlay imprimable (window.print) de 8 programmes
+   générés avec genererTableau() et les réglages en cours, sans toucher à la partie en cours ;
+   export LaTeX de la même série. */
+class FichePapier {
+  constructor() {
+    this.nbExercices = 8;
+    this.titre = "Fiche d'exercices — Programmes de calcul";
+    this.sousTitre = 'Applique chaque programme de calcul et complète le tableau.';
+    this._derniereSerie = null;
+    this._construireOverlay();
+  }
+
+  installerBouton(conteneur) {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'btnFichePapier'; btn.className = 'btn-header'; btn.textContent = 'Fiche papier';
+    btn.addEventListener('click', () => this.ouvrir());
+    conteneur.appendChild(btn);
+  }
+
+  /** 8 programmes tirés avec les réglages du panneau ; la pioche de la partie en cours est préservée. */
+  _genererSerie() {
+    const piocheSauvee = piocheEnCours;
+    piocheEnCours = [];
+    const liste = Array.from({ length: this.nbExercices }, () => genererTableau());
+    piocheEnCours = piocheSauvee;
+    return liste;
+  }
+
+  _construireOverlay() {
+    const overlay = document.createElement('div');
+    overlay.id = 'overlayFiche';
+    overlay.innerHTML = `<div id="ficheCarte">
+        <button id="btnFermerFiche" type="button" aria-label="Fermer">×</button>
+        <div class="fiche-actions">
+          <button type="button" id="ficheImprimer">🖨️ Imprimer / Enregistrer en PDF</button>
+          <button type="button" id="ficheTex">⬇️ Télécharger le LaTeX</button>
+          <button type="button" id="ficheRegen">🔀 Régénérer une nouvelle série</button>
+        </div>
+        <p class="note-impression">💡 Dans la fenêtre d'impression, pense à décocher <strong>« En-têtes et pieds de page »</strong> pour un rendu propre.</p>
+        <div class="ligne-identite">
+          <span>Nom et prénom : <span class="trait"></span></span>
+          <span>Note : <span class="trait court"></span> / ${this.nbExercices}</span>
+        </div>
+        <h2>${this.titre}</h2>
+        <p class="sous-titre">${this.sousTitre}</p>
+        <div id="ficheGrilleWrap"></div>
+      </div>`;
+    document.body.appendChild(overlay);
+    this.overlay = overlay;
+    this.grilleWrap = overlay.querySelector('#ficheGrilleWrap');
+    overlay.querySelector('#btnFermerFiche').onclick = () => this.fermer();
+    overlay.querySelector('#ficheImprimer').onclick = () => window.print();
+    overlay.querySelector('#ficheTex').onclick = () => this._telechargerLatex();
+    overlay.querySelector('#ficheRegen').onclick = () => this._regenerer();
+    overlay.addEventListener('click', e => { if (e.target === overlay) this.fermer(); });
+  }
+
+  _rendreGrille(liste) {
+    this.grilleWrap.innerHTML = '<div class="fiche-grille">' + liste.map((t, n) =>
+      `<div class="fiche-cellule"><span class="fiche-num">${n + 1}.</span><div class="fiche-corps">` +
+      (t.prog ? `<ul class="fiche-prog"><li>Choisir un nombre</li>${t.prog.map(e => `<li>${e}</li>`).join('')}</ul>` : '') +
+      '<table class="fiche-table">' +
+      t.lignes.map((l, r) => `<tr><th>${l.lab}</th>${l.vals.map((v, i) => `<td>${t.donne[i] === r ? fmt(v) : ''}</td>`).join('')}</tr>`).join('') +
+      '</table></div></div>').join('') + '</div>';
+  }
+
+
+  ouvrir() {   // toujours régénérer : les réglages ont pu changer
+    this._regenerer();
+    this.overlay.classList.add('visible');
+    document.body.classList.add('fiche-ouverte');
+  }
+  fermer() {
+    this.overlay.classList.remove('visible');
+    document.body.classList.remove('fiche-ouverte');
+  }
+  _regenerer() {
+    this._derniereSerie = this._genererSerie();
+    this._rendreGrille(this._derniereSerie);
+  }
+
+  /** Texte d'une étape ou nombre → LaTeX (les nombres passent en mode maths). */
+  _tex(txt) {
+    return String(txt).replace(/\d[\d\s\u00a0\u202f,]*\d|\d/g, m => '$' + m.replace(/[\s\u00a0\u202f]/g, '\\,').replace(/,/g, '{,}') + '$');
+  }
+
+  _genererLatex() {
+    const blocs = (this._derniereSerie || []).map((t, n) => {
+      const k = t.donne.length;
+      const lignes = t.lignes.map((l, r) =>
+        [this._tex(l.lab), ...l.vals.map((v, i) => t.donne[i] === r ? this._tex(fmt(v)) : '')].join(' & ') + ' \\\\ \\hline').join('\n');
+      const prog = t.prog ? `\\begin{itemize}\\setlength\\itemsep{0pt}
+\\item Choisir un nombre
+${t.prog.map(e => '\\item ' + this._tex(e)).join('\n')}
+\\end{itemize}
+
+` : '';
+      return `\\begin{minipage}[t]{0.49\\textwidth}
+\\textbf{${n + 1}.}
+
+${prog}\\smallskip
+\\begin{tabular}[t]{|l|*{${k}}{>{\\centering\\arraybackslash}p{${k > 3 ? 0.95 : 1.2}cm}|}}
+\\hline
+${lignes}
+\\end{tabular}
+\\end{minipage}`;
+    });
+    const rangees = [];
+    for (let i = 0; i < blocs.length; i += 2) rangees.push(`\\noindent ${blocs[i]}\\hfill ${blocs[i + 1] || ''}`);
+    return `\\documentclass[12pt]{article}
+\\usepackage[utf8]{inputenc}
+\\usepackage[T1]{fontenc}
+\\usepackage[a4paper,top=1.5cm,bottom=1.5cm,left=1cm,right=1cm]{geometry}
+\\usepackage{amsmath}
+\\usepackage{array}
+\\renewcommand{\\arraystretch}{2}
+\\pagestyle{empty}
+
+\\begin{document}
+
+\\noindent Nom et prénom : \\hrulefill \\hspace{1cm} Note : \\hrulefill\\,/\\,${this.nbExercices}
+
+\\vspace{0.9cm}
+
+\\begin{center}
+{\\Large \\textbf{${this.titre}}}\\\\[0.3em]
+{\\large ${this.sousTitre}}
+\\end{center}
+
+\\vspace{0.9cm}
+
+${rangees.join('\n\n\\vspace{1cm}\n\n')}
+
+\\end{document}
+`;
+  }
+
+  _telechargerLatex() {
+    if (!this._derniereSerie) this._regenerer();
+    const blob = new Blob([this._genererLatex()], { type: 'application/x-tex;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'fiche-programmes.tex';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+let fiche = null;
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { document.getElementById('overlayGuide').classList.remove('ouvert'); if (fiche) fiche.fermer(); }
+  if (e.key === 'Enter' && e.target.tagName !== 'INPUT') {
+    const nextBtn = document.getElementById('btnSuivant');
+    if (nextBtn) { e.preventDefault(); nextBtn.click(); }
+  }
+});
+
+window.onload = () => {
+  setupEtatToggle();
+  renderPanneauLateral();
+  setupBoutonNouvelOnglet();
+  fiche = new FichePapier();
+  fiche.installerBouton(document.getElementById('topButtonsBar'));
+  setupGuide();
+  demarrerQuestion();
+};
+</script>
+</body>
+</html>
