@@ -1,6 +1,7 @@
 import { Nombre } from "./Nombre.js";
 import { Ecriture } from "./Ecriture.js";
 import { genererConsigne } from "./Consigne.js";
+import { Tirage, genererOptions, rand } from "./Generation.js";
 
 /* =========================================================
    MODE FLASH — une écriture à la fois
@@ -41,6 +42,22 @@ export class ModeFlash {
       }
     };
 
+    // l'élève modifie sa réponse : le champ n'est plus rouge
+    this._onInput = () => {
+      if (this.etat !== "attente") return;
+      this.input.classList.remove("incorrect");
+    };
+
+    // après la correction, le champ est désactivé : Entrée (n'importe où
+    // dans la page) passe à la question suivante
+    this._onKeydownPage = e => {
+      if (e.key !== "Enter" || e.defaultPrevented) return;
+      if (e.target === this.input || e.target === this.mainBtn) return;
+      if (this.modeBouton !== "suivant" || this.mainBtn.disabled) return;
+      e.preventDefault();
+      this.nouvelleQuestion();
+    };
+
   }
 
   /* =========================
@@ -54,6 +71,7 @@ export class ModeFlash {
 
     this.score = 0;
     this.total = 0;
+    this.tirage = new Tirage();
 
     this.mainBtn.disabled = false;
     this.input.disabled = false;
@@ -61,6 +79,8 @@ export class ModeFlash {
 
     this.mainBtn.addEventListener("click", this._onClick);
     this.input.addEventListener("keydown", this._onKeydown);
+    this.input.addEventListener("input", this._onInput);
+    document.addEventListener("keydown", this._onKeydownPage);
 
     this.majScore();
     this.nouvelleQuestion();
@@ -71,6 +91,8 @@ export class ModeFlash {
 
     this.mainBtn.removeEventListener("click", this._onClick);
     this.input.removeEventListener("keydown", this._onKeydown);
+    this.input.removeEventListener("input", this._onInput);
+    document.removeEventListener("keydown", this._onKeydownPage);
 
   }
 
@@ -80,7 +102,7 @@ export class ModeFlash {
 
   majBouton(mode) {
     this.modeBouton = mode;
-    this.mainBtn.textContent = mode === "valider" ? "Valider" : "Question suivante";
+    this.mainBtn.textContent = mode === "valider" ? "Valider" : "Question suivante (Entrée)";
     this.mainBtn.classList.toggle("is-suivant", mode === "suivant");
   }
 
@@ -90,22 +112,6 @@ export class ModeFlash {
 
   majEntete() {
     this.exerciceZone.textContent = `Question ${this.total + 1} / ${this.MAX_QUESTIONS}`;
-  }
-
-  genererNombre() {
-
-    let a, b;
-
-    b = rand(2, 11);
-    a = rand(1, b);
-
-    if (Math.random() < 0.5) {
-      const entier = rand(1, 3);
-      a = a + entier * b;
-    }
-
-    return Nombre.fromParts(a, b);
-
   }
 
   /* =========================
@@ -132,18 +138,9 @@ export class ModeFlash {
     this.input.disabled = false;
     this.input.classList.remove("correct", "incorrect");
 
-    const precisions = [1, 2, 3];
-    const alea = precisions[rand(0, precisions.length - 1)];
+    const optionsExercice = genererOptions();
 
-    const optionsExercice = {
-      forceApprox: false,
-      precisionDec: alea,
-      precisionFracDec: precisions[rand(0, precisions.length - 1)],
-      precisionPourc: rand(1, alea),
-      kDenom: rand(2, 5)
-    };
-
-    const nombre = this.genererNombre();
+    const nombre = this.tirage.suivant();
 
     const ecritures = Ecriture.genererTout(nombre, optionsExercice);
 
@@ -179,6 +176,21 @@ export class ModeFlash {
 
   renoncer() {
 
+    // Atelier : Renoncer affiche la réponse ; un second clic passe à la suite
+    if (!this.quiz && this.etat === "attente") {
+
+      this.etat = "revele";
+      this.feedback.innerHTML = `Réponse attendue : $${this.questionCourante.ecritureDemandee.latex}$`;
+      this.feedback.className = "flash-feedback info";
+      this.input.disabled = true;
+      this.majBouton("suivant");
+
+      if (window.MathJax) MathJax.typesetPromise([this.feedback]);
+
+      return;
+
+    }
+
     if (this.etat === "attente") this.total++;
     this.majScore();
     this.nouvelleQuestion();
@@ -211,7 +223,22 @@ export class ModeFlash {
 
     const { ecritureDemandee } = this.questionCourante;
 
-    const ok = ecritureDemandee.nombre.equalAff(nb, ecritureDemandee.format, ecritureDemandee.opts);
+    const verdict = ecritureDemandee.verifier(txt);
+    const ok = verdict === "ok";
+
+    // Atelier : on signale l'erreur sans donner la réponse, l'élève réessaie
+    if (!ok && !this.quiz) {
+
+      this.feedback.textContent = verdict === "forme"
+        ? "❌ La valeur est juste, mais ce n'est pas l'écriture demandée. Essaie encore."
+        : "❌ Faux, essaie encore.";
+      this.feedback.className = "flash-feedback incorrect";
+      this.input.classList.add("incorrect");
+      this.input.select();
+
+      return;
+
+    }
 
     this.total++;
 
@@ -228,7 +255,7 @@ export class ModeFlash {
 
       this.etat = "incorrect";
 
-      this.feedback.innerHTML = `❌ Faux — réponse attendue : $${ecritureDemandee.latex}$`;
+      this.feedback.innerHTML = `❌ Faux — réponse attendue : $${ecritureDemandee.latex}$. Point perdu.`;
       this.feedback.className = "flash-feedback incorrect";
       this.input.classList.add("incorrect");
 
@@ -244,12 +271,4 @@ export class ModeFlash {
 
   }
 
-}
-
-/* =========================
-OUTILS
-========================= */
-
-function rand(a, b) {
-  return Math.floor(Math.random() * (b - a + 1)) + a;
 }

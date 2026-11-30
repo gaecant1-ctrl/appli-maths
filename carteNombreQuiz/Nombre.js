@@ -360,6 +360,17 @@ return "fractionSimp"
 
 };
 
+/* affichage français : virgule décimale (3,8) ; en LaTeX "{,}"
+   pour ne pas ajouter d'espace après la virgule */
+
+export function virguleLatex(v){
+return String(v).replace(".", "{,}")
+}
+
+export function virgule(v){
+return String(v).replace(".", ",")
+}
+
 export class Nombre {
 constructor(s){
 
@@ -1058,11 +1069,11 @@ return `${r.entier}+${frac}{${r.reste}}{${r.b}}`
 
 
 case "decimal":
-return `${r.value}`
+return virguleLatex(r.value)
 
 
 case "pourcentage":
-return `${r.value}\\%`
+return `${virguleLatex(r.value)}\\%`
 
 }
 

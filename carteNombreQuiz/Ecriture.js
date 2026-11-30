@@ -1,5 +1,4 @@
-import { Nombre } from "./Nombre.js";
-import { isPowerOf10 } from "./Utils.js";
+import { Nombre, virgule } from "./Nombre.js";
 
 export class Ecriture {
 
@@ -17,6 +16,50 @@ export class Ecriture {
 
     this.statut = statut; // exact | approche
     this.type = type;     // rationnel | decimal
+
+  }
+
+
+  /* ===============================
+     VERIFICATION D'UNE REPONSE
+     La valeur doit être juste ET l'écriture doit être celle
+     demandée : 4/6 n'est pas une fraction irréductible,
+     3 + 6/8 n'est pas l'écriture mixte attendue, etc.
+     Renvoie "ok" | "forme" (bonne valeur, mauvaise écriture) | "faux".
+  =============================== */
+
+  verifier(txt){
+
+    const t = String(txt).replace(/\s+/g, "").replace(/,/g, ".");
+    const nb = new Nombre(t);
+
+    if(nb.statut !== "valide") return "invalide";
+
+    if(!this.nombre.equalAff(nb, this.format, this.opts)) return "faux";
+
+    const attendu = String(this.string).replace(/\s+/g, "");
+
+    // décimal / pourcentage : un nombre à virgule, avec % si demandé
+    // (0,60 accepté pour 0,6)
+    if(this.format === "decimal" || this.format === "pourcentage"){
+      const pct = attendu.endsWith("%");
+      const re = pct ? /^-?\d+(\.\d+)?%$/ : /^-?\d+(\.\d+)?$/;
+      if(!re.test(t)) return "forme";
+
+      // valeur arrondie : pas plus de chiffres que la précision demandée
+      if(this.statut === "approche"){
+        const decimales = (t.replace("%", "").split(".")[1] || "").length;
+        const max = this.format === "pourcentage"
+          ? Math.max(0, (this.opts.precisionPourc ?? 2) - 2)
+          : this.opts.precisionDec;
+        if(max != null && decimales > max) return "forme";
+      }
+
+      return "ok";
+    }
+
+    // fractions et écritures mixtes : exactement l'écriture attendue
+    return t === attendu ? "ok" : "forme";
 
   }
 
@@ -84,7 +127,6 @@ deja.add(ecriture.string);
       ecritures.push(ecriture);
 
     }
-    console.log(ecritures);
     return ecritures;
 
   }
@@ -150,7 +192,7 @@ if(nombre.isDecimal()){
 
 return {
 format:"decimal",
-description:"Décimal",
+description:"Écriture décimale",
 statut:"exact",
 type:"decimal"
 };
@@ -161,7 +203,7 @@ const prec = 10 ** -options.precisionDec;
 
 return {
 format:"decimal",
-description:`Valeur décimale arrondie à ${prec}`,
+description:`Écriture décimale arrondie à ${virgule(prec)}`,
 statut:"approche",
 type:"decimal"
 };
@@ -187,7 +229,7 @@ fractionMixte(){
 
 return {
 format:"fractionMixte",
-description:"Écriture mixte",
+description:"Écriture mixte (simplifiée)",
 statut:"exact",
 type:"rationnel"
 };
@@ -213,7 +255,7 @@ const denom = 10 ** options.precisionFracDec;
 
 return {
 format:"fractionDecimale",
-description:`Fraction de dénominateur ${denom}`,
+description:`Fraction décimale arrondie, dénominateur ${denom}`,
 statut:"approche",
 type:"decimal"
 };
@@ -262,7 +304,7 @@ const step = 10 ** (2-options.precisionPourc);
 
 return {
 format:"pourcentage",
-description:`Pourcentage à ${step}%`,
+description:`Pourcentage arrondi à ${virgule(step)} %`,
 statut:"approche",
 type:"decimal"
 };

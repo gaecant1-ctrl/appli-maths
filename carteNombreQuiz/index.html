@@ -51,6 +51,25 @@ window.MathJax = {
 
   <div class="panel-filet"></div>
 
+  <div class="panel-groupe">
+    <div class="panel-groupe-label">Nombres</div>
+    <div class="panel-groupe-paire" id="reglageNombres">
+      <button class="panel-btn panel-btn-half active" data-value="tous" type="button">Tous</button>
+      <button class="panel-btn panel-btn-half" data-value="inf1" type="button">Entre 0 et 1</button>
+    </div>
+  </div>
+
+  <!-- niveau : visible seulement en mode Nuage -->
+  <div class="panel-groupe" id="groupeNiveau">
+    <div class="panel-groupe-label">Niveau du nuage</div>
+    <div class="panel-groupe-paire" id="reglageNiveau">
+      <button class="panel-btn panel-btn-half active" data-value="simple" type="button">Simple</button>
+      <button class="panel-btn panel-btn-half" data-value="normal" type="button">Normal</button>
+    </div>
+  </div>
+
+  <div class="panel-filet"></div>
+
   <div class="panel-groupe" id="panelQuiz"></div>
 
 </aside>
@@ -143,27 +162,41 @@ window.MathJax = {
     <h2>Mode d'emploi</h2>
 
     <h3>Objectif</h3>
-    <p>Reconnaître et produire les différentes écritures d'un même nombre : décimal, fraction irréductible, écriture mixte, fraction décimale, fraction de dénominateur donné, pourcentage, et les arrondis quand le nombre n'est pas décimal.</p>
+    <p>Reconnaître et produire les différentes écritures d'un même nombre : décimal, fraction irréductible, écriture mixte, fraction décimale, fraction de dénominateur donné, pourcentage, valeurs arrondies quand le nombre n'est pas décimal.</p>
 
     <h3>Nuage d'écritures</h3>
-    <p>Une écriture est donnée en <b>vert</b> au centre du nuage. Clique sur toutes les autres écritures du même nombre, puis valide. Les bonnes réponses passent en vert, les erreurs en rouge, les oublis en jaune.<br>
-    Dis ensuite si le nombre est <b>décimal</b> ou non. S'il ne l'est pas, de nouvelles bulles apparaissent : choisis l'<b>arrondi</b> à la précision demandée (il s'affiche en magenta).</p>
+    <p>Une écriture est donnée en <b>vert</b> au centre du nuage. Clique sur les autres écritures du même nombre : une bonne écriture passe en vert. En Atelier, une erreur clignote en rouge puis la bulle redevient normale : à toi de t'en souvenir.<br>
+    Quand tu penses avoir tout trouvé, clique sur <b>Valider</b>. En Atelier, s'il en reste, on te le dit et tu peux continuer. En Quiz, valider alors qu'il en reste est une erreur : les écritures oubliées s'affichent et le point est perdu.<br>
+    Dis ensuite si le nombre est <b>décimal</b> ou non. Comme il n'y a que deux réponses possibles, une erreur à cette question n'est pas à refaire : la bonne réponse est donnée et l'exercice se termine.</p>
 
     <h3>Cartes à compléter</h3>
-    <p>Une écriture est donnée ; complète les autres cartes, rangées en deux colonnes (rationnel / décimal). Chaque case se vérifie avec la touche Entrée. « Correction » affiche les réponses attendues.</p>
+    <p>Une écriture est donnée ; complète les autres cartes, rangées en deux colonnes (« Fraction » et « Le nombre est décimal » ou « Le nombre n'est pas décimal »). Chaque case se vérifie avec la touche Entrée ; l'écriture doit être exactement celle demandée (4/6 n'est pas une fraction irréductible).</p>
 
     <h3>Flash</h3>
-    <p>Une consigne, une réponse à écrire, puis Valider (ou Entrée). Les décimaux s'écrivent avec un point ou une virgule, les fractions avec « / ».</p>
+    <p>Une consigne, une réponse à écrire, puis Valider (ou Entrée). Les décimaux s'écrivent avec une virgule ou un point, les fractions avec « / ».</p>
+
+    <h3>Nombres</h3>
+    <p><b>Tous</b> : nombres de 0 à 4 environ, avec ou sans partie entière.<br>
+    <b>Entre 0 et 1</b> : seulement des nombres entre 0 et 1, par exemple pour travailler les probabilités. Le réglage vaut pour les trois activités et pour la fiche papier ; il ne peut pas être changé pendant un quiz.</p>
+
+    <h3>Niveau du nuage</h3>
+    <p>Réglage visible seulement en mode Nuage (il vaut aussi pour la fiche papier Nuage).<br>
+    <b>Simple</b> (par défaut) : 3 intrus seulement autour du nombre.<br>
+    <b>Normal</b> : jusqu'à 7 intrus.</p>
 
     <h3>Atelier / Quiz</h3>
-    <p><b>Atelier</b> : entraînement libre, exercices illimités, sans score.<br>
-    <b>Quiz</b> : clique sur « Commencer le Quiz » pour faire 10 exercices ; la progression et le score s'affichent dans le panneau, le score final à la fin. L'activité ne peut pas être changée pendant un quiz.</p>
+    <p><b>Atelier</b> : entraînement libre, exercices illimités, sans score. Une erreur est <b>signalée</b> mais pas corrigée : tu peux réessayer.<br>
+    <b>Quiz</b> : clique sur « Commencer le Quiz » pour faire 10 exercices ; la progression et le score s'affichent dans le panneau, le score final à la fin. À la première erreur, <b>seule cette erreur est corrigée</b>, le point est perdu et on passe à l'exercice suivant. L'activité ne peut pas être changée pendant un quiz.</p>
 
     <h3>Renoncer</h3>
-    <p>Passe à l'exercice suivant. En Quiz, l'exercice compte sans rapporter de point.</p>
+    <p><b>Atelier</b> : affiche toute la correction de l'exercice (les réponses attendues) ; clique ensuite sur « Exercice suivant » (ou Entrée, ou de nouveau sur Renoncer).<br>
+    <b>Quiz</b> : passe à l'exercice suivant ; il compte sans rapporter de point.</p>
 
     <h3>Fiche papier</h3>
-    <p>En mode Flash, génère une fiche imprimable de 10 questions (à imprimer ou à exporter en LaTeX).</p>
+    <p>Génère une fiche imprimable (à imprimer, enregistrer en PDF ou exporter en LaTeX), avec le réglage « Nombres » en cours :<br>
+    <b>Nuage</b> : 6 nuages ; autour d'un nombre encadré, entourer toutes ses écritures parmi une douzaine, puis cocher la nature du nombre.<br>
+    <b>Flash</b> : 10 questions, une consigne et une réponse à écrire.<br>
+    <b>Cartes</b> : 6 nombres ; pour chacun, un tableau où une écriture est donnée et les autres sont à compléter, puis la nature du nombre à cocher.</p>
   </div>
 </div>
 

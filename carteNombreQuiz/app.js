@@ -1,7 +1,8 @@
 import { ModeCartes } from "./ModeCartes.js";
 import { ModeFlash } from "./ModeFlash.js";
 import { ModeNuage } from "./ModeNuage.js";
-import { FicheFlash } from "./FicheFlash.js";
+import { FichePapier } from "./FichePapier.js";
+import { reglages } from "./Generation.js";
 
 /* =========================================================
    REFERENCES DOM
@@ -93,8 +94,8 @@ function demarrer() {
   renderPanneauQuiz();
   majBoutonsActivite();
 
-  // la fiche papier ne concerne que le mode Flash
-  btnFiche.style.display = activite === "flash" ? "" : "none";
+  // fiche papier : son contenu suit l'activité choisie
+  fiche.setType(activite);
 
   // Quiz pas encore lancé : on attend "Commencer le Quiz"
   if (etatJeu === "quiz" && !quizDemarre) {
@@ -162,10 +163,49 @@ boutonsActivite.forEach(btn => {
   });
 });
 
+/* Réglage "Nombres" : tous, ou seulement entre 0 et 1 (probabilités).
+   Un changement relance l'activité avec le nouveau réglage. */
+
+const boutonsNombres = [...document.querySelectorAll("#reglageNombres .panel-btn")];
+
+boutonsNombres.forEach(btn => {
+  btn.addEventListener("click", () => {
+    const inf1 = btn.dataset.value === "inf1";
+    if (inf1 === reglages.inferieursA1) return;
+    reglages.inferieursA1 = inf1;
+    quizDemarre = false;
+    demarrer();
+  });
+});
+
+/* Réglage "Niveau du nuage" : Simple (3 intrus) ou Normal (jusqu'à 7).
+   Visible seulement en mode Nuage. */
+
+const groupeNiveau = document.getElementById("groupeNiveau");
+const boutonsNiveau = [...document.querySelectorAll("#reglageNiveau .panel-btn")];
+
+boutonsNiveau.forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (btn.dataset.value === reglages.niveauNuage) return;
+    reglages.niveauNuage = btn.dataset.value;
+    quizDemarre = false;
+    demarrer();
+  });
+});
+
 function majBoutonsActivite() {
   const verrouille = etatJeu === "quiz" && quizDemarre;
   for (const btn of boutonsActivite) {
     btn.classList.toggle("active", btn.dataset.value === activite);
+    btn.disabled = verrouille;
+  }
+  for (const btn of boutonsNombres) {
+    btn.classList.toggle("active", (btn.dataset.value === "inf1") === reglages.inferieursA1);
+    btn.disabled = verrouille;
+  }
+  groupeNiveau.style.display = activite === "nuage" ? "" : "none";
+  for (const btn of boutonsNiveau) {
+    btn.classList.toggle("active", btn.dataset.value === reglages.niveauNuage);
     btn.disabled = verrouille;
   }
 }
@@ -260,16 +300,10 @@ btnOnglet.onclick = () => {
 };
 headerActions.append(btnOnglet, repliOnglet);
 
-/* Fiche papier (mode Flash uniquement) */
+/* Fiche papier (le type suit l'activité : Nuage, Cartes ou Flash) */
 
-const ficheFlash = new FicheFlash({
-  nbExercices: 10,
-  titre: "Écritures d'un nombre",
-  sousTitre: "Complète la colonne Réponse"
-});
-
-const btnFiche = ficheFlash.installerBouton(headerActions);
-btnFiche.className = "btn-header";
+const fiche = new FichePapier();
+const btnFiche = fiche.installerBouton(headerActions);
 
 /* Guide */
 

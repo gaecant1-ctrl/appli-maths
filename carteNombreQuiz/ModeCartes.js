@@ -1,10 +1,10 @@
-import { Nombre } from "./Nombre.js";
 import { Ecriture } from "./Ecriture.js";
+import { Tirage, genererOptions } from "./Generation.js";
 import { Carte } from "./Carte.js";
 
 /* =========================================================
-   MODE CARTES — nuage de dominos à compléter
-   (logique identique à l'ancien main.js, encapsulée)
+   MODE CARTES — cartes à compléter, rangées en deux colonnes
+   (Fraction / Le nombre est décimal ou non)
 ========================================================= */
 
 export class ModeCartes {
@@ -31,9 +31,19 @@ export class ModeCartes {
     this.exerciceValide = false;
     this.modeBouton = "correction";
 
-    this.intervalId = null;
-
     this._onClick = () => this._handleClick();
+
+    // Entrée (n'importe où dans la page) passe à l'exercice suivant
+    // quand le bouton propose "Exercice suivant (Entrée)"
+    this._onKeydownPage = e => {
+      if (e.key !== "Enter" || e.defaultPrevented) return;
+      if (e.target === this.mainBtn || e.target.tagName === "INPUT") return;
+      if (document.querySelector("#overlayGuide.ouvert")) return;
+      if (this.modeBouton !== "suivant" || this.mainBtn.disabled) return;
+      if (this.mainBtn.offsetParent === null) return;   // vue cachée
+      e.preventDefault();
+      this.nouvelExercice();
+    };
   }
 
   /* =========================
@@ -58,11 +68,11 @@ export class ModeCartes {
 
     this.score = 0;
     this.total = 0;
+    this.tirage = new Tirage();
 
     this.mainBtn.disabled = false;
     this.mainBtn.addEventListener("click", this._onClick);
-
-    this.intervalId = setInterval(() => this.verifierExercice(), 200);
+    document.addEventListener("keydown", this._onKeydownPage);
 
     this.majScore();
     this.nouvelExercice();
@@ -71,12 +81,9 @@ export class ModeCartes {
 
   destroy() {
 
-    if (this.intervalId) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
-
     this.mainBtn.removeEventListener("click", this._onClick);
+    document.removeEventListener("keydown", this._onKeydownPage);
+    this.mainBtn.style.display = "";
 
   }
 
@@ -106,11 +113,16 @@ export class ModeCartes {
     if (mode === "correction") {
       this.mainBtn.textContent = "Correction";
       this.mainBtn.classList.remove("is-suivant");
+      // pas de correction globale : en Atelier les erreurs sont seulement
+      // signalées, en Quiz seule la carte fausse est corrigée.
+      // Pour abandonner une question : "Renoncer" dans le panneau.
+      this.mainBtn.style.display = "none";
     }
 
     if (mode === "suivant") {
-      this.mainBtn.textContent = "Exercice suivant";
+      this.mainBtn.textContent = "Exercice suivant (Entrée)";
       this.mainBtn.classList.add("is-suivant");
+      this.mainBtn.style.display = "";
     }
 
   }
@@ -148,30 +160,11 @@ export class ModeCartes {
 
     /* génération nombre */
 
-    let a, b;
-
-    b = rand(2, 11);
-    a = rand(1, b);
-
-    if (Math.random() < 0.5) {
-      const entier = rand(1, 3);
-      a = a + entier * b;
-    }
-
-    this.nombre = Nombre.fromParts(a, b);
+    this.nombre = this.tirage.suivant();
 
     /* écritures possibles */
 
-    const precisions = [1, 2, 3];
-    const alea = precisions[rand(0, precisions.length - 1)];
-
-    const optionsExercice = {
-      forceApprox: false,
-      precisionDec: alea,
-      precisionFracDec: precisions[rand(0, precisions.length - 1)],
-      precisionPourc: rand(1, alea),
-      kDenom: rand(2, 5)
-    };
+    const optionsExercice = genererOptions();
 
     this.ecritures = Ecriture.genererTout(this.nombre, optionsExercice);
 
@@ -180,7 +173,9 @@ export class ModeCartes {
     this.donnee =
       this.ecritures[Math.floor(Math.random() * this.ecritures.length)];
 
-    if (this.donnee.type === "decimal") {
+    // si le nombre n'est pas décimal, les écritures de la colonne décimale
+    // sont des arrondis : on ne peut pas les donner au départ
+    if (this.donnee.type === "decimal" && this.donnee.statut !== "exact") {
 
       const rationnelles = this.ecritures.filter(e => e.type === "rationnel");
 
@@ -199,16 +194,16 @@ export class ModeCartes {
     let titreDecimal;
 
     if (this.nombre.isDecimal()) {
-      titreDecimal = "Décimal";
+      titreDecimal = "Le nombre est décimal";
     } else {
-      titreDecimal = `Non décimal — Valeurs arrondies`;
+      titreDecimal = "Le nombre n'est pas décimal";
     }
 
     this.zone.innerHTML = `
 <div class="resultats">
 
 <div class="col rationnel">
-<h2>Rationnel</h2>
+<h2>Fraction</h2>
 <div class="zone-cartes rationnel-zone"></div>
 </div>
 
@@ -243,7 +238,11 @@ export class ModeCartes {
       const target = e.type === "rationnel" ? rationnelZone : decimalZone;
 
       carte.renderInto(target, "dominoInput");
-      carte.renderInput(this.feedback);
+      carte.renderInput(this.feedback, {
+        corrigerErreur: this.quiz,
+        onErreur: () => this.terminerSurErreur(),
+        onJuste: () => this.verifierExercice()
+      });
 
       this.cartes.push(carte);
 
@@ -267,6 +266,14 @@ export class ModeCartes {
 
   renoncer() {
 
+    // Atelier : Renoncer affiche toute la correction ; un second clic
+    // (ou "Exercice suivant") passe au nombre suivant
+    if (!this.quiz && !this.exerciceValide) {
+      this.corriger();
+      this.majBouton("suivant");
+      return;
+    }
+
     if (!this.exerciceValide) {
       this.exerciceValide = true;
       this.total++;
@@ -274,6 +281,29 @@ export class ModeCartes {
 
     this.majScore();
     this.nouvelExercice();
+
+  }
+
+  /* =========================
+  QUIZ : PREMIERE ERREUR
+  la carte fausse est corrigée (par Carte.js), les autres
+  ne le sont pas ; le point est perdu, on passe au nombre suivant
+  ========================= */
+
+  terminerSurErreur() {
+
+    if (this.exerciceValide) return;
+
+    this.exerciceValide = true;
+    this.total++;
+    this.majScore();
+
+    for (const input of this.zone.querySelectorAll(".domino-input-field")) {
+      input.disabled = true;
+    }
+
+    this.majBouton("suivant");
+    this.mainBtn.focus();
 
   }
 
@@ -290,7 +320,8 @@ export class ModeCartes {
   }
 
   /* =========================
-  SURVEILLANCE AUTO
+  EXERCICE TERMINE ?
+  appelé par chaque carte quand sa réponse est juste
   ========================= */
 
   verifierExercice() {
@@ -302,10 +333,17 @@ export class ModeCartes {
     if (reussi) {
 
       this.exerciceValide = true;
-      this.score++;
       this.total++;
 
-      this.setFeedback("Exercice réussi !", "success");
+      // en Quiz, une seule erreur pendant l'exercice fait perdre le point
+      const sansErreur = !this.cartes.some(c => c.aEuErreur);
+
+      if (sansErreur || !this.quiz) {
+        if (sansErreur) this.score++;
+        this.setFeedback("Exercice réussi !", "success");
+      } else {
+        this.setFeedback("Exercice terminé, mais avec une erreur : pas de point pour cette question.", "error");
+      }
 
       this.majBouton("suivant");
 
@@ -335,13 +373,11 @@ export class ModeCartes {
 
         if (!container) return;
 
-        const attendu = new Nombre(c.data.string);
-
         const span = document.createElement("span");
 
-        span.className = "domino-result";
+        span.className = "domino-result revele";
 
-        span.innerHTML = `\\(${attendu.toLatex(c.data.format, c.data.opts)}\\)`;
+        span.innerHTML = `\\(${c.data.latex}\\)`;
 
         container.replaceWith(span);
 
@@ -355,16 +391,8 @@ export class ModeCartes {
 
     });
 
-    this.setFeedback("Correction affichée", "info");
+    this.setFeedback("Correction affichée : les réponses attendues sont en orange.", "info");
 
   }
 
-}
-
-/* =========================
-OUTILS
-========================= */
-
-function rand(a, b) {
-  return Math.floor(Math.random() * (b - a + 1)) + a;
 }

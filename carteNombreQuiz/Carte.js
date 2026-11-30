@@ -71,68 +71,84 @@ this.el.innerHTML =
 INPUT / CORRECTION
 =============================== */
 
-renderInput(feedbackDiv){
+renderInput(feedbackDiv, { corrigerErreur = false, onErreur = null, onJuste = null } = {}){
 
 this.state="input";
 
 const input = this.el.querySelector(".domino-input-field");
 if(!input) return;
 
-const attendu = this.data.nombre;
+/* remplace le champ par une écriture (réponse juste, ou correction) */
 
-const valider = ()=>{
-
-if(this.state === "true") return;
-
-const txt = input.value.trim().replace(",",".");
-const nb = new Nombre(txt);
-
-console.log("txt",nb.toString("decimal"));
-console.log("format",this.data.format);
-console.log("opts",this.data.opts);
-console.log("attendu",attendu.toString("decimal"));
-console.log("nb",nb);
-
-
-if(nb.statut !== "valide"){
-
-feedbackDiv.textContent = "❓ Écriture incorrecte";
-input.classList.add("incorrect");
-return;
-
-}
-
-if(attendu.equalAff(nb,this.data.format,this.data.opts)){
-
-this.state="true";
-
-feedbackDiv.textContent = "✅ Correct";
+const afficher = (latex, corrige, focusSuivant = true) => {
 
 const span = document.createElement("span");
-span.className="domino-result";
-
-span.innerHTML =
-`\\(${nb.toLatex(this.data.format,this.data.opts)}\\)`;
+span.className = "domino-result" + (corrige ? " corrige" : "");
+span.innerHTML = `\\(${latex}\\)`;
 
 input.replaceWith(span);
+if(corrige) this.el.classList.add("carte-corrigee");
 
 if(window.MathJax){
 MathJax.typesetPromise([span]);
 }
 
+if(!focusSuivant) return;
+
 const next=document.querySelector(".domino-input-field");
 if(next) next.focus();
 
+};
+
+/* erreur : en Quiz, on corrige seulement cette carte et l'exercice s'arrête ;
+   en Atelier, la case reste rouge et l'élève réessaie */
+
+const erreur = message => {
+
+this.aEuErreur = true;
+
+if(corrigerErreur){
+this.state = "true";
+feedbackDiv.textContent = `${message} — la bonne réponse est affichée sur la carte. Point perdu.`;
+afficher(this.data.latex, true, false);
+onErreur?.();
+return;
 }
 
-else{
-
-this.state="false";
-
-feedbackDiv.textContent = "❌ Faux";
+this.state = "false";
+feedbackDiv.textContent = `${message}. Essaie encore.`;
 input.classList.add("incorrect");
 
+};
+
+const valider = ()=>{
+
+if(this.state === "true" || input.disabled) return;
+
+const txt = input.value.trim().replace(",",".");
+const nb = new Nombre(txt);
+const verdict = this.data.verifier(txt);
+
+if(verdict === "invalide"){
+feedbackDiv.textContent = "❓ Écriture incorrecte";
+input.classList.add("incorrect");
+return;
 }
+
+if(verdict === "ok"){
+this.state="true";
+feedbackDiv.textContent = "✅ Correct";
+afficher(nb.toLatex(this.data.format,this.data.opts), false);
+onJuste?.();   // le mode vérifie si toutes les cartes sont justes
+return;
+}
+
+if(verdict === "forme"){
+erreur(`❌ La valeur est juste, mais l'écriture demandée est : ${this.data.description.toLowerCase()}`);
+return;
+}
+
+erreur("❌ Faux");
 
 };
 

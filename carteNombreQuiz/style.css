@@ -25,8 +25,6 @@
   --succes-fond:   #e6f6ea;
   --oubli:         #e09400;
   --oubli-fond:    #fff3d6;
-  --magenta:       #d1179e;
-  --magenta-fonce: #9c0d78;
   --rayon:         12px;
   --rayon-petit:   8px;
 }
@@ -100,6 +98,8 @@ main {
   color: var(--encre); cursor: pointer; text-align: left;
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
+.panel-groupe-paire { display: flex; gap: 6px; }
+.panel-btn-half { flex: 1 1 0; width: auto; text-align: center; padding: 8px 6px; font-size: 12.5px; }
 .panel-btn:hover { border-color: var(--accent); color: var(--accent); }
 .panel-btn.active { background-color: var(--accent); border-color: var(--accent); color: var(--papier); }
 .panel-btn.active:hover { background-color: var(--accent-hover); border-color: var(--accent-hover); color: var(--papier); }
@@ -234,6 +234,13 @@ main {
 .domino-result { display: flex; justify-content: center; align-items: center; width: 100%; height: 100%; }
 .domino-result mjx-container { margin: auto; }
 
+/* carte corrigée après une erreur (Quiz) */
+.carte.carte-corrigee { background: var(--erreur-fond); border-color: var(--erreur); }
+.domino-result.corrige { color: var(--erreur); }
+
+/* réponse affichée par "Renoncer" (Atelier) */
+.domino-result.revele { color: var(--accent-hover); }
+
 .MathJax { line-height: 1.1; }
 
 /* ==========================================================================
@@ -327,28 +334,6 @@ main {
 .bulle.faux { background: var(--erreur-fond); border: 3px solid var(--erreur); color: var(--erreur); }
 .bulle.oubli { background: var(--oubli-fond); border: 3px dashed var(--oubli); color: #7a4d00; }
 .bulle.neutre { opacity: .35; }
-
-/* nouvelles bulles (valeurs approchées) qui entrent dans le nuage */
-.nuage-bulles .bulle.entree {
-  border-style: dashed; border-color: var(--magenta);
-  animation: bulle-entree .45s ease-out;
-}
-
-@keyframes bulle-entree {
-  from { opacity: 0; transform: scale(.4); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* arrondi : magenta */
-.bulle.selected-arrondi,
-.bulle.arrondi,
-.nuage-bulles .bulle.entree.selected-arrondi,
-.nuage-bulles .bulle.entree.arrondi {
-  background: var(--magenta); border: 2px solid var(--magenta-fonce); color: white;
-  box-shadow: 0 6px 16px rgba(209, 23, 158, 0.35);
-}
-
-.txt-magenta { color: var(--magenta); }
 
 /* légende */
 .nuage-legende { display: flex; justify-content: center; gap: 14px; font-size: 13px; margin-top: 6px; }
