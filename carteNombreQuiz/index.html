@@ -4,7 +4,8 @@
 <head>
 
 <meta charset="UTF-8">
-<title>Écritures d’un nombre</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écritures d'un nombre — Quiz</title>
 
 <link rel="stylesheet" href="style.css">
 
@@ -28,42 +29,146 @@ window.MathJax = {
 
 <body>
 
-<div class="container">
+<header>
+  <span id="titre_appli">Différentes <b>écritures d'un nombre</b></span>
+  <div class="header-actions" id="headerActions"></div>
+</header>
 
-<h1>Différentes écritures d’un nombre</h1>
+<div id="appBody">
 
-<!-- BARRE INFO -->
+<!-- PANNEAU LATERAL -->
 
-<div class="topbar">
+<aside id="panneauLateral">
 
-  <div id="exerciceZone">
-    Exercice 1 :
+  <div class="panel-groupe">
+    <div class="panel-groupe-label">Activité</div>
+    <div class="panel-groupe-boutons" id="modeSelector">
+      <button class="panel-btn" data-value="nuage" type="button">Nuage d'écritures</button>
+      <button class="panel-btn" data-value="cartes" type="button">Cartes à compléter</button>
+      <button class="panel-btn" data-value="flash" type="button">Flash</button>
+    </div>
   </div>
 
-  <div id="scoreZone">
-    Score 0/0
+  <div class="panel-filet"></div>
+
+  <div class="panel-groupe" id="panelQuiz"></div>
+
+</aside>
+
+<main>
+<div id="container">
+
+<!-- Écran du Quiz (attente / score final) -->
+<div id="ecranQuiz" style="display:none"></div>
+
+<!-- ============================
+     MODE CARTES
+============================ -->
+
+<div id="vueCartes" style="display:none">
+
+  <div id="zoneAffichage"></div>
+
+  <div id="feedbackCartes" class="cartes-feedback"></div>
+
+  <div class="actions">
+    <button id="mainBtnCartes" class="main-btn">Correction</button>
   </div>
 
 </div>
 
-<!-- FEEDBACK -->
+<!-- ============================
+     MODE NUAGE
+============================ -->
 
-<div id="feedback"></div>
+<div id="vueNuage">
 
-<!-- ZONE EXERCICE -->
+  <div id="zoneNuage"></div>
 
-<div id="zoneAffichage"></div>
+  <div id="feedbackNuage" class="cartes-feedback"></div>
 
-<!-- ACTIONS -->
+  <div class="actions">
+    <button id="mainBtnNuage" class="main-btn">Valider</button>
+  </div>
 
+</div>
 
-<div class="actions">
-  <button id="mainBtn" class="main-btn">Correction</button>
+<!-- ============================
+     MODE FLASH
+============================ -->
+
+<div id="vueFlash" style="display:none">
+
+  <div class="flashcard">
+
+    <div class="flash-consigne" id="consigneZone">
+      Chargement…
+    </div>
+
+    <div class="flash-duo">
+
+      <div class="flash-donnee" id="donneeZone"></div>
+
+      <div class="flash-reponse">
+        <input
+          type="text"
+          id="reponseInput"
+          class="flash-input"
+          autocomplete="off"
+          placeholder="Ta réponse…">
+      </div>
+
+    </div>
+
+    <div class="flash-feedback" id="feedbackFlash"></div>
+
+  </div>
+
+  <div class="actions">
+    <button id="mainBtnFlash" class="main-btn">Valider</button>
+  </div>
+
 </div>
 
 </div>
+</main>
 
-<script type="module" src="./main.js"></script>
+</div>
+
+<!-- GUIDE -->
+
+<div id="overlayGuide">
+  <div id="guideCarte">
+    <button id="btnFermerGuide" type="button" aria-label="Fermer">×</button>
+    <h2>Mode d'emploi</h2>
+
+    <h3>Objectif</h3>
+    <p>Reconnaître et produire les différentes écritures d'un même nombre : décimal, fraction irréductible, écriture mixte, fraction décimale, fraction de dénominateur donné, pourcentage, et les arrondis quand le nombre n'est pas décimal.</p>
+
+    <h3>Nuage d'écritures</h3>
+    <p>Une écriture est donnée en <b>vert</b> au centre du nuage. Clique sur toutes les autres écritures du même nombre, puis valide. Les bonnes réponses passent en vert, les erreurs en rouge, les oublis en jaune.<br>
+    Dis ensuite si le nombre est <b>décimal</b> ou non. S'il ne l'est pas, de nouvelles bulles apparaissent : choisis l'<b>arrondi</b> à la précision demandée (il s'affiche en magenta).</p>
+
+    <h3>Cartes à compléter</h3>
+    <p>Une écriture est donnée ; complète les autres cartes, rangées en deux colonnes (rationnel / décimal). Chaque case se vérifie avec la touche Entrée. « Correction » affiche les réponses attendues.</p>
+
+    <h3>Flash</h3>
+    <p>Une consigne, une réponse à écrire, puis Valider (ou Entrée). Les décimaux s'écrivent avec un point ou une virgule, les fractions avec « / ».</p>
+
+    <h3>Atelier / Quiz</h3>
+    <p><b>Atelier</b> : entraînement libre, exercices illimités, sans score.<br>
+    <b>Quiz</b> : clique sur « Commencer le Quiz » pour faire 10 exercices ; la progression et le score s'affichent dans le panneau, le score final à la fin. L'activité ne peut pas être changée pendant un quiz.</p>
+
+    <h3>Renoncer</h3>
+    <p>Passe à l'exercice suivant. En Quiz, l'exercice compte sans rapporter de point.</p>
+
+    <h3>Fiche papier</h3>
+    <p>En mode Flash, génère une fiche imprimable de 10 questions (à imprimer ou à exporter en LaTeX).</p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.4.0/dist/confetti.browser.min.js"></script>
+<script type="module" src="./app.js"></script>
 
 </body>
 
