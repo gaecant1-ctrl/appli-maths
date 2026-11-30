@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Le jour : trois pistes</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+Runic&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:20px;background:#0d1118;color:#f2e8d2;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  h1{font-family:Cinzel,Georgia,serif;color:#e0b45a;margin:0 0 4px;font-size:1.4rem;}
+  .intro{margin:0 0 18px;color:#c8bca4;}
+  .planche{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px;}
+  figure{margin:0;background:#16130f;border:2px solid #b5832a;border-radius:6px;overflow:hidden;}
+  canvas{display:block;width:100%;height:auto;}
+  figcaption{padding:10px 14px;line-height:1.4;}
+  figcaption b{font-family:Cinzel,Georgia,serif;color:#f3d48c;display:block;margin-bottom:2px;}
+  figcaption span{color:#c8bca4;font-size:.9rem;}
+  #jeu{display:none;}
+</style>
+</head>
+<body>
+<h1>Le jour : qui rencontre le crapaud ?</h1>
+<p class="intro">Le même décor de jour (le chantier, au bord du fjord), avec trois pistes à la place de Njörd. La nuit reste le monde des dieux de lumière.</p>
+<div class="planche">
+  <figure><canvas id="c0" width="960" height="720"></canvas><figcaption><b>1. Les idoles de bois sculpté</b><span>De grands poteaux sculptés à visage de dieu, peints et usés par le temps. Le jour, les dieux parlent à travers eux : leurs yeux s'allument.</span></figcaption></figure>
+  <figure><canvas id="c1" width="960" height="720"></canvas><figcaption><b>2. Les Vikings en silhouette</b><span>Des gens du Nord vus de face, à contre-jour, sans visage détaillé : une ombre bordée de lumière, dans la brume, avec leurs outils.</span></figcaption></figure>
+  <figure><canvas id="c2" width="960" height="720"></canvas><figcaption><b>3. Les créatures des mythes</b><span>Dessinées sérieusement : ici Eikþyrnir, le cerf qui broute l'arbre du monde sur le toit de la Valhalla. Ailleurs : l'aigle des vents, l'écureuil Ratatosk, le loup Fenrir…</span></figcaption></figure>
+</div>
+<canvas id="jeu" width="240" height="180"></canvas>
+<script src="js/questions.js"></script>
+<script src="js/dessin.js"></script>
+<script src="js/nord.js"></script>
+<script>
+// ============================================================
+//  1. L'IDOLE DE BOIS SCULPTÉ : un grand poteau, un visage de dieu, des entrelacs, des restes de peinture
+// ============================================================
+function entrelacs(y0, y1, w, t) {
+  ctx.save(); ctx.beginPath(); ctx.rect(-w / 2, y0, w, y1 - y0); ctx.clip();
+  for (const ph of [0, Math.PI]) { ctx.strokeStyle = "rgba(20,10,4,.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let u = -w / 2; u <= w / 2; u += .5) { const y = (y0 + y1) / 2 + Math.sin(u * 1.2 + ph) * (y1 - y0) * .38; u === -w / 2 ? ctx.moveTo(u, y) : ctx.lineTo(u, y); } ctx.stroke(); ctx.strokeStyle = "rgba(200,150,90,.45)"; ctx.lineWidth = .4; ctx.stroke(); }
+  ctx.restore();
+  trait([[-w / 2, y0], [w / 2, y0]], "rgba(20,10,4,.6)", .5); trait([[-w / 2, y1], [w / 2, y1]], "rgba(20,10,4,.6)", .5);
+}
+function idoleBois(x, base, s, t, { parle = 1 } = {}) {
+  ctx.save(); ctx.translate(x, base); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ovale(2, .5, 10, 2);
+  // le poteau : bois sombre, veiné, un peu plus étroit en haut
+  const w = 10, H2 = 46;
+  ctx.beginPath(); ctx.moveTo(-w / 2, 0); ctx.lineTo(-w / 2 + .6, -H2 + 5); ctx.quadraticCurveTo(0, -H2 - 2, w / 2 - .6, -H2 + 5); ctx.lineTo(w / 2, 0); ctx.closePath();
+  const g = ctx.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, "#2a180c"); g.addColorStop(.35, "#6a4426"); g.addColorStop(.6, "#5a381e"); g.addColorStop(1, "#24140a");
+  ctx.fillStyle = g; ctx.fill(); ctx.save(); ctx.clip();
+  for (let k = 0; k < 16; k++) { const u = -w / 2 + k * w / 16 + Math.sin(k) * .3; trait([[u, 0], [u + Math.sin(k * 3) * .4, -H2]], k % 3 ? "rgba(0,0,0,.18)" : "rgba(255,220,170,.08)", .3); }
+  // les fentes du bois, la mousse au pied
+  trait([[-1.2, -2], [-1.6, -9], [-1, -14]], "rgba(0,0,0,.5)", .5); trait([[2.4, -16], [2.1, -22]], "rgba(0,0,0,.45)", .4);
+  for (let k = 0; k < 8; k++) { ctx.fillStyle = k % 2 ? "rgba(90,120,50,.75)" : "rgba(130,150,70,.6)"; ovale(-w / 2 + bruit(k) * w, -bruit(k + 3) * 6, 1.4 + bruit(k + 1), .8); }
+  ctx.restore();
+  // les bandes d'entrelacs sculptés
+  entrelacs(-11, -6, w - .6, t); entrelacs(-30, -26.5, w - 1, t);
+  // les bras sculptés en bas-relief, qui tiennent une corne sur le ventre
+  ctx.strokeStyle = "rgba(20,10,4,.65)"; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(-4.4, -26); ctx.quadraticCurveTo(-5, -20, -1.6, -18.4); ctx.moveTo(4.4, -26); ctx.quadraticCurveTo(5, -20, 1.6, -18.4); ctx.stroke();
+  ctx.fillStyle = "#8a5a30"; ctx.beginPath(); ctx.moveTo(-3.6, -19.4); ctx.quadraticCurveTo(0, -17.6, 3.8, -21.8); ctx.lineTo(4.2, -20.8); ctx.quadraticCurveTo(0, -16.4, -3.6, -18.2); ctx.closePath(); ctx.fill();
+  // le visage : arcade, grands yeux en amande, long nez, moustache et barbe en stries ; des restes de peinture rouge
+  const fy = -38;
+  ctx.fillStyle = "rgba(160,40,20,.4)"; ovale(-3, fy + 3, 1.6, 2.4); ovale(3.1, fy + 2.4, 1.2, 2);
+  trait([[-4.2, fy - 2.4], [-1, fy - 1.6], [0, fy - 2.6], [1, fy - 1.6], [4.2, fy - 2.4]], "rgba(20,10,4,.8)", .8);
+  for (const sg of [-1, 1]) { ctx.fillStyle = "#1a0e06"; ovale(sg * 2.1, fy - .2, 1.6, .8); if (parle) { const p = .6 + .4 * Math.sin(t / 8); ctx.save(); ctx.globalCompositeOperation = "lighter"; const ge = ctx.createRadialGradient(sg * 2.1, fy - .2, 0, sg * 2.1, fy - .2, 4); ge.addColorStop(0, `rgba(255,190,90,${.9 * p})`); ge.addColorStop(1, "rgba(255,150,60,0)"); ctx.fillStyle = ge; rond(sg * 2.1, fy - .2, 4); ctx.restore(); ctx.fillStyle = `rgba(255,220,140,${p})`; ovale(sg * 2.1, fy - .2, .8, .35); } }
+  trait([[0, fy - 1.4], [-.4, fy + 3.2], [.6, fy + 3.6]], "rgba(20,10,4,.75)", .6);
+  ctx.strokeStyle = "rgba(20,10,4,.75)"; ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(-3.4, fy + 6); ctx.quadraticCurveTo(-2, fy + 4.2, 0, fy + 4.6); ctx.quadraticCurveTo(2, fy + 4.2, 3.4, fy + 6); ctx.stroke();
+  for (let k = -3; k <= 3; k++) trait([[k * .9, fy + 5.6], [k * 1.1, fy + 10]], "rgba(20,10,4,.55)", .4);
+  // le bonnet sculpté, cerclé d'un anneau
+  trait([[-4.6, fy - 4], [4.6, fy - 4]], "rgba(20,10,4,.7)", .9); trait([[-4.6, fy - 3.2], [4.6, fy - 3.2]], "rgba(200,150,90,.35)", .3);
+  // les offrandes au pied : un bol, des pièces, des bois de cerf
+  ctx.fillStyle = "#5a4a3a"; ovale(-8, -1, 2.6, 1.2); ctx.fillStyle = "#3a2a1a"; ovale(-8, -1.6, 2.2, .6);
+  for (let k = 0; k < 3; k++) { ctx.fillStyle = `rgba(230,190,90,${.7 + .3 * Math.sin(t / 6 + k)})`; rond(-6 + k * 1.4, -.4, .45); }
+  trait([[7, 0], [9, -4], [8, -7]], "#d8c8a0", .6); trait([[8.6, -3], [10.6, -4.6]], "#d8c8a0", .4);
+  ctx.restore();
+}
+
+// ============================================================
+//  2. LE VIKING EN SILHOUETTE : une ombre à contre-jour, bordée de lumière, dans la brume
+// ============================================================
+function vikingSilhouette(x, base, s, t, { femme = false, outil = "hache", lumiere = 1 } = {}) {
+  ctx.save(); ctx.translate(x, base); ctx.scale(s, s);
+  const ombre = "#1b1714", bord = `rgba(255,226,170,${.75 * lumiere})`, souffle = Math.sin(t / 30) * .4;
+  // la silhouette (un seul chemin, pour la bordure de lumière)
+  const chemin = () => {
+    ctx.beginPath();
+    ctx.moveTo(-3.4, 0); ctx.lineTo(-3, -9); ctx.lineTo(-6.6 - souffle, -10.5);           // la cape, à gauche
+    ctx.quadraticCurveTo(-7.6, -18, -6.2, -24); ctx.quadraticCurveTo(-4.6, -27.4, -2.2, -27.6);
+    if (femme) { ctx.quadraticCurveTo(-3.6, -31, -2.6, -33.4); ctx.quadraticCurveTo(0, -35.6, 2.6, -33.4); ctx.quadraticCurveTo(3.6, -31, 2.2, -27.6); }
+    else { ctx.lineTo(-1.6, -29.2); ctx.quadraticCurveTo(-3, -31, -2.8, -33); ctx.quadraticCurveTo(0, -36.4, 2.8, -33); ctx.quadraticCurveTo(3, -31, 1.6, -29.2); ctx.lineTo(2.2, -27.6); }
+    ctx.quadraticCurveTo(4.6, -27.4, 6.2, -24); ctx.quadraticCurveTo(7.6, -18, 6.6 + souffle, -10.5);   // la cape, à droite
+    ctx.lineTo(3, -9); ctx.lineTo(3.4, 0); ctx.lineTo(1.2, 0); ctx.lineTo(.6, -7.6); ctx.lineTo(-.6, -7.6); ctx.lineTo(-1.2, 0); ctx.closePath();
+  };
+  // la lumière qui déborde autour (le soleil est derrière)
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const gl = ctx.createRadialGradient(0, -22, 2, 0, -22, 20); gl.addColorStop(0, `rgba(255,220,160,${.22 * lumiere})`); gl.addColorStop(1, "rgba(255,220,160,0)"); ctx.fillStyle = gl; rond(0, -22, 20); ctx.restore();
+  chemin(); ctx.fillStyle = ombre; ctx.fill();
+  ctx.save(); ctx.shadowColor = bord; ctx.shadowBlur = 2.5 * echelle; ctx.strokeStyle = bord; ctx.lineWidth = .45; ctx.stroke(); ctx.restore();
+  // le casque, la barbe ou les tresses ; la broche qui ferme la cape ; la ceinture
+  if (!femme) { ctx.fillStyle = ombre; ctx.beginPath(); ctx.arc(0, -33.4, 3.1, Math.PI, 0); ctx.closePath(); ctx.fill(); trait([[-3.1, -33.4], [3.1, -33.4]], bord, .35); trait([[0, -36.5], [0, -31.2]], `rgba(255,226,170,${.4 * lumiere})`, .3); poly([[-1.8, -29.4], [1.8, -29.4], [0, -25.6]], ombre); }
+  else for (const sg of [-1, 1]) { trait([[sg * 2.4, -31], [sg * 3.2, -26], [sg * 2.8, -20]], ombre, 1.1); trait([[sg * 2.4, -31], [sg * 3.2, -26], [sg * 2.8, -20]], `rgba(255,226,170,${.3 * lumiere})`, .25); }
+  ctx.fillStyle = `rgba(230,190,110,${.9 * lumiere})`; rond(-3.4, -25.6, .7); rond(3.4, -25.6, .7);
+  trait([[-3.4, -15], [3.4, -15]], `rgba(255,226,170,${.35 * lumiere})`, .4);
+  // l'outil : une hache de charpentier, posée sur l'épaule
+  if (outil === "hache") { trait([[5.6, -12], [8.4, -30]], ombre, .9); poly([[7.6, -29], [11.4, -31.4], [11.2, -27], [8.2, -27.2]], ombre); trait([[11.4, -31.4], [11.2, -27]], bord, .35); }
+  // la brume aux pieds
+  ctx.fillStyle = "rgba(240,244,248,.35)"; ovale(0, -.5, 11, 2.2);
+  ctx.restore();
+}
+
+// ============================================================
+//  3. LA CRÉATURE DES MYTHES : Eikþyrnir, le cerf, dessiné sérieusement
+// ============================================================
+function cerfEikthyrnir(x, base, s, t) {
+  ctx.save(); ctx.translate(x, base); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ovale(0, .5, 13, 1.8);
+  const robe = ctx.createLinearGradient(0, -24, 0, -8); robe.addColorStop(0, "#8a6a4c"); robe.addColorStop(1, "#4a3424");
+  const patte = (x0, x1, y0, c) => { poly([[x0 - 1.6, y0], [x0 + 1.8, y0], [x0 + (x1 - x0) * .5 + .9, -7], [x0 + (x1 - x0) * .5 - .7, -7]], c); trait([[x0 + (x1 - x0) * .5, -7], [x1 - .4, -4.2], [x1, -1.2]], c, 1.3); trait([[x1, -1.2], [x1 + .4, 0]], "#1a120c", 1.4); };
+  patte(-7.6, -8.6, -13, "#3a2818"); patte(6, 6.8, -14, "#3a2818");
+  // le corps
+  ctx.fillStyle = robe; ctx.beginPath(); ctx.moveTo(-10, -18); ctx.bezierCurveTo(-11, -24, 4, -26, 8, -22); ctx.bezierCurveTo(10.4, -19.6, 9.4, -13.4, 6, -12.6); ctx.bezierCurveTo(1, -11.6, -6, -11.6, -9, -13.4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(255,240,220,.18)"; ovale(-2, -22.4, 7, 1.6, -.05);
+  ctx.fillStyle = "#e8ddd0"; ovale(-10.2, -17, 1.8, 2.6);
+  patte(-6, -5.4, -13, "#4a3424"); patte(7.6, 8.6, -13.6, "#4a3424");
+  // l'encolure, la crinière, la tête
+  ctx.fillStyle = robe; ctx.beginPath(); ctx.moveTo(5, -23); ctx.quadraticCurveTo(7, -31, 10, -34); ctx.lineTo(13.4, -32); ctx.quadraticCurveTo(11.4, -27, 10, -20); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#3a2818"; ctx.beginPath(); ctx.moveTo(5.4, -22); ctx.quadraticCurveTo(7.4, -30, 10, -33.6); ctx.lineTo(10.6, -30); ctx.quadraticCurveTo(9.4, -25, 9.6, -19.4); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#6a4c34"; ctx.beginPath(); ctx.moveTo(9.4, -35.6); ctx.quadraticCurveTo(13, -36.4, 17, -33.2); ctx.quadraticCurveTo(17.4, -32, 16, -31.6); ctx.quadraticCurveTo(12.6, -31.4, 10.6, -31.8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#1a120c"; rond(16.6, -32.6, .55); ctx.fillStyle = "#120c08"; ovale(12.4, -34.4, .55, .4);
+  poly([[10.2, -35.8], [8.4, -38.4], [11, -36.2]], "#5a3e28");
+  // les bois, immenses, d'où coulent les rivières du monde (une fine buée lumineuse)
+  const bois = (sg, c, ep) => { const b = (pts) => trait(pts.map(([u, v]) => [10.6 + u * sg, -36 + v]), c, ep); b([[0, 0], [-2, -6], [-5, -12], [-9, -17]]); b([[-1.4, -4], [2.4, -8], [3, -12]]); b([[-3.6, -9], [-1.4, -14], [-.6, -18]]); b([[-6, -13.2], [-5, -18], [-3.8, -21]]); b([[-7.8, -15.6], [-11.4, -18.4]]); b([[-9, -17], [-10.4, -21.4]]); };
+  bois(1, "#c8b494", .75); bois(.82, "#a89474", .6);
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; for (let k = 0; k < 10; k++) { const u = ((t * .4 + k * 9) % 40) / 40; ctx.fillStyle = `rgba(200,230,255,${.35 * (1 - u)})`; rond(10.6 - 9 + bruit(k) * 4, -53 + u * 22, .5 + u * .6); } ctx.restore();
+  // la buée de son souffle, dans le froid
+  for (let k = 0; k < 4; k++) { const u = ((t * .5 + k * 15) % 60) / 60; ctx.fillStyle = `rgba(240,246,250,${.4 * (1 - u)})`; rond(18 + u * 6, -32 + u * 2, .8 + u * 2); }
+  ctx.restore();
+}
+
+// ============================================================
+//  LE DÉCOR DE JOUR COMMUN : le chantier au bord du fjord
+// ============================================================
+function decorJour(t) {
+  fjord("chantier", { moment: "jour", horizon: 122, neige: .7, foret: true, cascades: [31, 36], graine: 3 }, t);
+  rayons(t, "jour", .05); eauVivante(122, 150, t, "jour"); brumeVivante(122, t, "jour", .18); goelands(t, 3, 28);
+  ctx.fillStyle = "#4a6236"; ctx.beginPath(); ctx.moveTo(0, 120); ctx.quadraticCurveTo(40, 118, 74, 126); ctx.lineTo(74, 130); ctx.lineTo(0, 130); ctx.closePath(); ctx.fill();
+  for (const [x, w] of [[4, 18], [26, 15], [44, 16]]) maisonLongue(x, 126, w, 13, { t });
+  drakkar(80, 132, .42, t, { rames: 0, gonfle: .5, roulis: .03 }); drakkar(132, 136, .3, t, { rames: 6, gonfle: .9, roulis: .04 });
+  ctx.fillStyle = degrade(150, 180, "#7a5a36", "#4a321c"); ctx.fillRect(0, 150, 240, 30);
+  for (let k = 0; k < 30; k++) { ctx.fillStyle = "rgba(230,200,140,.5)"; ctx.fillRect(bruit(k) * 240, 152 + bruit(k + 4) * 26, 2, .6); }
+  for (const x of [160, 200, 236]) trait([[x - 6, 150], [x, 140], [x + 6, 150]], BOIS_F, 1.6);
+  ctx.fillStyle = "#5a3a1e"; ctx.beginPath(); ctx.moveTo(150, 98); ctx.lineTo(250, 98); ctx.lineTo(250, 140); ctx.quadraticCurveTo(190, 146, 150, 120); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(255,220,170,.3)"; ctx.lineWidth = .5; for (let k = 1; k < 7; k++) { const y = 98 + k * 6; ctx.beginPath(); ctx.moveTo(150 + Math.max(0, (y - 120)) * 1.6, y); ctx.lineTo(250, y + k * .3); ctx.stroke(); }
+  ctx.fillStyle = "#3f2713"; ctx.fillRect(150, 96, 90, 3); trait([[150, 98], [145, 92], [146, 84]], "#5a3a1e", 3);
+  sapin(88, 150, 22); sapin(96, 150, 16);
+}
+const PISTES = [
+  (t, x, b, s) => idoleBois(x, b, 1.6 * s, t),
+  (t, x, b, s) => vikingSilhouette(x, b, 1.45 * s, t),
+  (t, x, b, s) => { ctx.fillStyle = "#6a6660"; ovale(x - 4 * s, b - 1 * s, 18 * s, 4 * s); cerfEikthyrnir(x - 8 * s, b - 3 * s, 1.35 * s, t); }
+];
+// un gros plan, en haut à droite de chaque image
+const ECHELLES_GP = [1.05, 1.5, .95], DECALAGES_GP = [0, 0, -6];
+function grosPlan(piste, t, k) {
+  const X = 150, Y = 6, W = 86, Hh = 96;
+  ctx.save(); ctx.beginPath(); ctx.rect(X, Y, W, Hh); ctx.clip();
+  ctx.fillStyle = degrade(Y, Y + Hh, "#9cc0dc", "#e8dcc4"); ctx.fillRect(X, Y, W, Hh);
+  ctx.fillStyle = "rgba(90,110,130,.5)"; ctx.beginPath(); ctx.moveTo(X, Y + 60); ctx.lineTo(X + 30, Y + 30); ctx.lineTo(X + 55, Y + 62); ctx.lineTo(X + W, Y + 40); ctx.lineTo(X + W, Y + Hh); ctx.lineTo(X, Y + Hh); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = degrade(Y + 82, Y + Hh, "#7a5a36", "#4a321c"); ctx.fillRect(X, Y + 82, W, Hh - 82);
+  piste(t, X + W / 2 + 2 + DECALAGES_GP[k], Y + 84, ECHELLES_GP[k]);
+  ctx.restore();
+  ctx.strokeStyle = "#f3d48c"; ctx.lineWidth = .8; ctx.strokeRect(X, Y, W, Hh);
+  texte("gros plan", X + W / 2, Y + Hh + 5, { taille: 4, couleur: "#fff", contour: "rgba(0,0,0,.6)" });
+}
+let image = 0;
+function boucle() {
+  image++;
+  PISTES.forEach((piste, k) => {
+    const c = document.getElementById("c" + k); ctx = c.getContext("2d"); echelle = c.width / L;
+    ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+    decorJour(image); piste(image, 40, 151, 1);
+    dessinerCrapaud({ x: 62, y: 150 - HH, auSol: true, dir: -1, vx: 0, vy: 0 }, image);
+    brancheSapin(-6, -2, 70, .32, 1);
+    grosPlan(piste, image, k);
+  });
+  requestAnimationFrame(boucle);
+}
+// les fonctions du moteur dont le dessin a besoin (ici, sans partie en cours)
+var niv = null; function sortieOuverte() { return false; }
+document.fonts && document.fonts.ready.then(boucle); if (!document.fonts) boucle();
+</script>
+</body>
+</html>
