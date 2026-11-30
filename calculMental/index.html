@@ -47,7 +47,9 @@ main{flex:1;display:flex;flex-direction:column}
 @media (max-width:640px){.modes{grid-template-columns:1fr;gap:12px;margin-top:12px}.mode{padding:16px}}
 
 /* Calcul */
-.calc{font-weight:700;text-align:center;line-height:1.2;font-variant-numeric:tabular-nums}
+.calc{font-weight:700;text-align:center;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%} /* un calcul tient sur une ligne : ajuste() réduit la police si besoin */
+.cell .calc{flex:0 1 auto;min-width:0}
+.err .calc{flex:1 1 0;min-width:0;text-align:left}
 .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:12px 0}
 .big{font-size:clamp(2.6rem,11vw,8rem)}
 .mid{font-size:clamp(2.2rem,9vw,4.5rem)}
@@ -60,8 +62,8 @@ main{flex:1;display:flex;flex-direction:column}
 .frac>span+span{border-top:.07em solid currentColor;align-self:stretch;text-align:center}
 
 /* Correction flash 2 x 5 */
-.corr{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;gap:12px 20px;margin-top:12px}
-.cell{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;font-size:clamp(1rem,3.4vw,2.2rem);box-shadow:var(--shadow)}
+.corr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:column;gap:12px 20px;margin-top:12px}
+.cell{min-width:0;display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;font-size:clamp(1rem,3.4vw,2.2rem);box-shadow:var(--shadow)}
 .cell .n{flex:none;width:1.8em;height:1.8em;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:.75em}
 .cell .r{color:var(--accent);font-weight:800}
 @media (max-width:640px){.corr{gap:8px}.cell{padding:8px;gap:6px}}
@@ -98,7 +100,7 @@ main{flex:1;display:flex;flex-direction:column}
 .err .marque{font-weight:900;font-size:1.3em;width:1.2em;text-align:center}
 .err.bon .marque{color:var(--ok)} .err.rate .marque{color:var(--ko)}
 .err .r{color:var(--ok);font-weight:800}
-.err .y{color:var(--ko);font-size:1rem}
+.err .y{color:var(--ko);font-size:1rem;flex:1 0 100%;padding-left:calc(1.56rem + 16px)} /* sous le calcul, pour lui laisser toute la ligne */
 .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
 
 /* Paramètres */
@@ -542,6 +544,38 @@ function setProg() {
   $('hScore').textContent = `✓ ${score}`;
 }
 
+/* Un calcul tient toujours sur une ligne : si le texte déborde, on réduit la police juste ce qu'il faut */
+function ajuste(el) {
+  el.style.fontSize = '';
+  if (!el.clientWidth) return;
+  if (el.scrollWidth > el.clientWidth) {
+    const taille = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = Math.floor(taille * el.clientWidth / el.scrollWidth * 0.97) + 'px';
+  }
+  // grand calcul : l'écran entier (calcul + réponses) doit aussi tenir en hauteur
+  const trop = document.documentElement.scrollHeight - innerHeight;
+  if (el.classList.contains('big') && trop > 0) {
+    const taille = parseFloat(getComputedStyle(el).fontSize);
+    el.style.fontSize = Math.max(24, Math.floor(taille - trop / 1.2)) + 'px';
+  }
+}
+function ajusteTout() { document.querySelectorAll('.calc').forEach(ajuste); ajusteCorr(); }
+addEventListener('resize', ajusteTout);
+/* Correction Flash : toute la grille doit tenir à l'écran (projection au tableau), on réduit les cases si besoin */
+function ajusteCorr() {
+  const grille = $('flGrid'), cases = [...grille.children];
+  if (!cases.length || $('flCorr').classList.contains('hidden')) return;
+  cases.forEach(c => c.style.fontSize = '');
+  let taille = parseFloat(getComputedStyle(cases[0]).fontSize);
+  for (let i = 0; i < 6; i++) {
+    cases.forEach(c => c.querySelectorAll('.calc').forEach(ajuste));
+    const trop = document.documentElement.scrollHeight - innerHeight, h = grille.offsetHeight;
+    if (trop <= 0 || taille <= 10) break;
+    taille = Math.max(10, taille * (h - trop) / h * 0.98);
+    cases.forEach(c => c.style.fontSize = taille + 'px');
+  }
+}
+
 /* ================= Flash ================= */
 /* Minuteur commun : barre qui se vide en sec secondes, puis onEnd() */
 let timer = null, remain = 0, total = 0, last = 0, paused = false, timerBar = null, timerEnd = null;
@@ -572,7 +606,7 @@ function flashShow() {
   const c = series[idx];
   setProg();
   $('flNum').textContent = `n° ${idx + 1}`;
-  $('flCalc').innerHTML = c.q;
+  $('flCalc').innerHTML = c.q; ajuste($('flCalc'));
   $('bPause').textContent = '⏸ Pause';
   runTimer(settings.duree, 'flBar', () => {
     if (++idx < N()) flashShow();
@@ -586,6 +620,7 @@ $('flShow').onclick = () => {
     `<div class="cell"><span class="n">${i + 1}</span><span class="calc">${c.q} = <span class="r">${fmt(c.a)}</span></span></div>`).join('');
   $('hProg').textContent = 'Correction';
   flashPart('flCorr');
+  ajusteCorr();
 };
 $('flAgain').onclick = () => start('flash');
 
@@ -599,6 +634,7 @@ function qcmShow() {
   $('qNext').classList.add('hidden');
   $('qChoices').innerHTML = choices(c).map(s => `<button class="choice">${s}</button>`).join('');
   $('qBarWrap').classList.toggle('hidden', !settings.qcmDuree);
+  ajuste($('qCalc'));
   if (settings.qcmDuree) runTimer(settings.qcmDuree, 'qBar', () => qcmAnswer(null));
 }
 // b : bouton choisi, ou null si le temps est écoulé
@@ -635,6 +671,7 @@ function saisieShow() {
   $('sValid').disabled = false;
   $('sNext').classList.add('hidden');
   $('sBarWrap').classList.toggle('hidden', !settings.saisieDuree);
+  ajuste($('sCalc'));
   if (settings.saisieDuree) runTimer(settings.saisieDuree, 'sBar', () => saisieValid(true));
   inp.focus();
 }
@@ -675,6 +712,7 @@ function next() {
     return `<div class="err ${e ? 'rate' : 'bon'}"><span class="marque">${e ? '✗' : '✓'}</span><span class="calc">${c.q} = <span class="r">${fmt(c.a)}</span></span>`
       + (e ? `<span class="y">${e.y == null ? 'Temps écoulé' : 'Ta réponse : ' + e.y}</span>` : '') + '</div>';
   }).join('');
+  ajusteTout();
 }
 $('rAgain').onclick = () => start(mode);
 document.addEventListener('keydown', e => {

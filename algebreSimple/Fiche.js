@@ -17,6 +17,7 @@ class FichePapier {
     this.overlay = null;
     this.grilleWrap = null;
     this._derniereSerie = null;
+    this._unite = 'g';
     this._themeId = 'masse'; // thème figé au moment de la génération (voir _genererPeseesAleatoires) : la fiche affichée/exportée reste cohérente même si l'atelier change de thème ensuite.
 
     this._installerCSS();
@@ -37,6 +38,8 @@ class FichePapier {
   _genererPeseesAleatoires(combien) {
     const niveau = (typeof niveauActuel === 'string') ? niveauActuel : 'moyen';
     this._themeId = (typeof themeActuel === 'string') ? themeActuel : 'masse';
+    // Unité figée avec le thème (g ou kg, choix "Unité" de l'atelier).
+    this._unite = (typeof uniteMasse === 'string') ? uniteMasse : 'g';
     const banque = THEMES[this._themeId].banque;
     const liste = [];
     for (let i = 0; i < combien; i++) liste.push(genererPesee(niveau, banque));
@@ -136,8 +139,10 @@ class FichePapier {
   _construireExercice(pesee) {
     const { fruitA, fruitB, n1a, n1b, mass1, n2a, n2b, mass2 } = pesee;
     const t = THEMES[this._themeId] || THEMES.masse;
-    const uniteDict = t.unite ? { g: 1 } : {};
-    const afficherValeur = (n) => new Grandeur(new Nombre(String(n)), uniteDict).toString() + t.suffixeAffichage;
+    const enKg = t.unite && this._unite === 'kg';
+    const uniteDict = !t.unite ? {} : enKg ? { kg: 1 } : { g: 1 };
+    const afficherValeur = (n) => new Grandeur(new Nombre(String(enKg ? n / 1000 : n)), uniteDict).toString()
+      .replace('.', ',') + t.suffixeAffichage;
 
     const exo = document.createElement('div');
     exo.className = 'fiche-exercice';
@@ -295,7 +300,10 @@ class FichePapier {
     // thème à la fois — voir _themeId).
     const article = t.article === 'une' ? 'une' : 'un';
     const labelValeur = t.libelleTotalMin.charAt(0).toUpperCase() + t.libelleTotalMin.slice(1); // "Masse" / "Score"
-    const suffixeTex = t.unite ? '~g' : '';
+    const enKg = t.unite && this._unite === 'kg';
+    const suffixeTex = !t.unite ? '' : enKg ? '~kg' : '~g';
+    // Masses stockées en grammes ; en kg : valeur décimale, virgule LaTeX.
+    const masseTex = (n) => (enKg ? String(n / 1000).replace('.', '{,}') : this._formaterMilliersTex(n));
     const nomExercice1 = t.nomExercice(1); // "Pesée 1" / "Manche 1"
     const nomExercice2 = t.nomExercice(2);
 
@@ -303,7 +311,7 @@ class FichePapier {
       const { fruitA, fruitB, n1a, n1b, mass1, n2a, n2b, mass2 } = item.pesee;
       const idA = NOM_EMOJI_TEX[fruitA.id] || fruitA.id;
       const idB = NOM_EMOJI_TEX[fruitB.id] || fruitB.id;
-      const peseeExo = `\\peseeExo{${n1a}}{${n1b}}{${this._formaterMilliersTex(mass1)}}{${n2a}}{${n2b}}{${this._formaterMilliersTex(mass2)}}{${idA}}{${idB}}`;
+      const peseeExo = `\\peseeExo{${n1a}}{${n1b}}{${masseTex(mass1)}}{${n2a}}{${n2b}}{${masseTex(mass2)}}{${idA}}{${idB}}`;
       return `\\fexo{${i + 1}}{Algèbre}{\n${peseeExo}\n}`;
     }).join('\n\n\\vspace{0.6cm}\n\n');
 

@@ -1,23 +1,27 @@
 // ==============================================
 // app.js — logique de l'appli "Algèbre — deux pesées (facile)"
 // ------------------------------------------------------------
-// Variante beginner-friendly d'algebre/ : au lieu de taper une égalité
-// algébrique ("3a+5b=3380g"), l'élève construit sa pesée avec des boutons
-// de comptage (nombre de chaque fruit), voit l'aperçu visuel se mettre à
-// jour en direct, puis tape la masse totale qu'il pense correcte — un
-// nombre, ou une expression à calculer ("500g+50g") si le mode "Avec
-// calcul" est actif.
+// Variante beginner-friendly d'algebre/. Les pesées connues forment un
+// tableau (2 colonnes) ; la pesée suivante prend la case suivante :
+//  - chemin imposé : sa composition est donnée, étape par étape ;
+//  - chemin libre, Construction : l'élève la compose (− / +) ;
+//  - chemin libre, Équation : l'élève tape des égalités ("3a+2b=560g").
+// Sa masse se donne par un calcul fait avec les masses du tableau ("Avec
+// calcul" : l'appli calcule ; "Sans calcul" : l'élève tape le résultat).
 // ==============================================
 
 let peseeActuelle = null;
-let niveauActuel = 'moyen';
+let niveauActuel = 'tresfacile';
+let uniteMasse = 'g'; // thème "Masse" : unité d'affichage et de saisie, 'g' ou 'kg'
 let themeActuel = 'masse'; // 'masse' | 'point' — exclusif : bascule la banque d'illustrations, l'unité et le vocabulaire
 let modeSaisie = 'construction'; // 'construction' (compteurs +/-) | 'equation' (taper directement "3a+2b=560g")
-let calculActif = true; // true : masse totale affichée directement — false : détail de l'addition
-let expressionObligatoire = false; // true : la masse tapée doit combiner mass1 et mass2 (pas un nombre libre)
+let calculActif = true; // true : l'appli calcule le calcul tapé — false : l'élève tape aussi le résultat
+let etapesEnCours = null; // instance EtapesImposees de l'exercice en cours (chemin imposé)
+let constructionEnCours = null; // instance ConstructionLibre de l'exercice en cours (chemin libre, saisie Construction)
+let cheminImpose = true; // true : l'appli impose les étapes de résolution (composition donnée, l'élève calcule la masse)
 let aTrouve = false;
 let bTrouve = false;
-let cartesSupplementaires = []; // [{n, m}, ...] pesées construites par l'élève
+let cartesSupplementaires = []; // [{n, m, expr}, ...] pesées ajoutées au tableau (n° 3, 4, ...)
 
 let etatJeu = 'atelier';  // 'atelier' | 'quiz' — atelier : illimité, rien n'est compté.
 let quizDemarre = false;  // true une fois qu'on a cliqué "Commencer le Quiz"
@@ -43,14 +47,19 @@ function theme() {
  *  nombre nu (thème "Point", sans unité) — évite tout formatage fait main :
  *  l'affichage passe toujours par Grandeur.toString(). */
 function valeur(n) {
-  return new Grandeur(new Nombre(String(n)), theme().unite ? { g: 1 } : {});
+  if (!theme().unite) return new Grandeur(new Nombre(String(n)), {});
+  // Les masses restent des entiers en grammes en interne ; seul
+  // l'affichage (et l'unité implicite de saisie) passe en kg.
+  if (uniteMasse === 'kg') return new Grandeur(new Nombre(String(n / 1000)), { kg: 1 });
+  return new Grandeur(new Nombre(String(n)), { g: 1 });
 }
 
 /** Texte affiché pour une valeur (masse ou score), avec le suffixe du
  *  thème courant (ex: " pts" en mode "Point", rien en mode "Masse" — déjà
  *  inclus dans le "g" de Grandeur). */
 function formaterValeur(n) {
-  return valeur(n).toString() + theme().suffixeAffichage;
+  // Virgule décimale (convention française), comme le reste des applis.
+  return valeur(n).toString().replace('.', ',') + theme().suffixeAffichage;
 }
 
 /** Habillage purement visuel d'une expression tapée par l'élève (les
@@ -58,7 +67,7 @@ function formaterValeur(n) {
  *  ":" est le symbole de division reconnu par le moteur (ObjetString),
  *  pas "/". */
 function cosmetique(texte) {
-  return String(texte).trim().replace(/\*/g, '×').replace(/:/g, '÷');
+  return String(texte).trim().replace(/\*/g, '×').replace(/:/g, '÷').replace(/(\d)\.(\d)/g, '$1,$2');
 }
 
 /** Colore systématiquement les occurrences autonomes de "a" (rouge) et "b"
@@ -84,7 +93,7 @@ function colorerLettres(texte) {
  * Renvoie 'invalide' (syntaxe/unité incorrecte) | 'faux' | 'ok'.
  */
 function validerMasseTexte(texte, masseAttendueGrammes) {
-  const unite = theme().unite ? 'g' : null;
+  const unite = theme().unite ? uniteMasse : null;
 
   let pretraite;
   try {
@@ -105,19 +114,12 @@ function validerMasseTexte(texte, masseAttendueGrammes) {
   }
 }
 
-/**
- * Mode "Expression obligatoire" : chaque nombre unité de l'expression (une
- * masse — pas un simple coefficient sans unité, qui reste un multiplicateur
- * libre) doit correspondre exactement à la masse totale de la pesée 1 ou de
- * la pesée 2. Réutilise tokeniserMembre (EgaliteMasses.js) pour distinguer
- * les nombres unités des coefficients nus (`sansUnite`), sans réimplémenter
- * de tokeniseur.
- */
-function utiliseUniquementLesMassesDeDepart(texte) {
+/** Chaque nombre unité de l'expression doit être une des `masses` données
+ *  (en grammes) ; les coefficients nus restent libres. */
+function utiliseUniquementLesMasses(texte, masses) {
   // Le repérage "nombre unité vs coefficient nu" repose sur la lettre
   // d'unité collée au nombre (ex: "80g") — sans unité (thème "Point"), rien
-  // ne les distingue plus, donc "Expression obligatoire" est désactivé côté
-  // interface pour ce thème (voir construireBoutonsExpression).
+  // ne les distingue plus : tout est accepté pour ce thème.
   if (!theme().unite) return true;
 
   let tokens;
@@ -135,189 +137,375 @@ function utiliseUniquementLesMassesDeDepart(texte) {
     if (!m || !(m[2] in conversion)) return false;
 
     const valeurGrammes = parseFloat(m[1]) * (conversion[m[2]] / conversion.g);
-    return Math.abs(valeurGrammes - peseeActuelle.mass1) < 1e-6
-      || Math.abs(valeurGrammes - peseeActuelle.mass2) < 1e-6;
+    return masses.some(x => Math.abs(valeurGrammes - x) < 1e-6);
   });
 }
 
-/** Texte d'aide du champ masse, selon le mode "Expression obligatoire". */
-function placeholderMasse() {
-  const t = theme();
-  if (!expressionObligatoire || !peseeActuelle) return `${t.libelleTotal} (ex: ${t.exempleValeur})`;
-  const m1 = formaterValeur(peseeActuelle.mass1);
-  const m2 = formaterValeur(peseeActuelle.mass2);
-  return `Combine la ${t.nomExerciceMin} 1 (${m1}) et la ${t.nomExerciceMin} 2 (${m2})`;
+/** Saisie de l'élève ramenée aux symboles du moteur (× → *, ÷ et / → :). */
+function normaliserOperateurs(texte) {
+  return String(texte).trim().replace(/[×x]/g, '*').replace(/[÷/]/g, ':');
+}
+
+/** Un vrai calcul (au moins un opérateur) dont les masses sont prises dans
+ *  le tableau (au moins une, si le thème a une unité). */
+function estExpressionDesMasses(texte, masses) {
+  let tokens;
+  try { tokens = tokeniserMembre(texte); } catch (e) { return false; }
+  if (!tokens.some(t => t.type === 'op')) return false;
+  if (!theme().unite) return true;
+  return tokens.some(t => t.type === 'number' && !t.sansUnite)
+    && utiliseUniquementLesMasses(texte, masses);
+}
+
+/** Illustration d'une pesée : les objets répétés, ou "🍎 × 27" au-delà
+ *  de ILLUSTRATION_MAX (pesées multipliées du chemin imposé). */
+const ILLUSTRATION_MAX = 20;
+function illustrationPesee(fruitA, nA, fruitB, nB) {
+  const bloc = (f, n) => (n > ILLUSTRATION_MAX ? `${f.emoji} × ${n}` : f.emoji.repeat(n));
+  return [nA > 0 ? bloc(fruitA, nA) : '', nB > 0 ? bloc(fruitB, nB) : ''].filter(Boolean).join(' ');
+}
+
+/* ==============================================
+   TABLEAU DES PESÉES — commun à tous les modes
+   ----------------------------------------------
+   Toutes les pesées connues (1, 2, puis celles ajoutées par l'élève, dans
+   cartesSupplementaires) en cartes sur 2 colonnes ; la pesée en cours de
+   saisie prend la case suivante, celle qu'elle gardera.
+================================================= */
+
+/** Masse (en grammes) de n objets A et m objets B. */
+function masseDe(n, m) {
+  return n * peseeActuelle.aGrammes + m * peseeActuelle.bGrammes;
+}
+
+/** Pesées connues, numérotées : 1, 2, puis les pesées ajoutées. */
+function peseesConnues() {
+  const p = peseeActuelle;
+  return [
+    { num: 1, n: p.n1a, m: p.n1b },
+    { num: 2, n: p.n2a, m: p.n2b },
+    ...cartesSupplementaires.map((c, i) => ({ num: 3 + i, ...c })),
+  ];
+}
+
+/** Masses (en grammes) de toutes les pesées du tableau. */
+function massesConnues() {
+  return peseesConnues().map(q => masseDe(q.n, q.m));
+}
+
+/** Écriture algébrique d'une pesée ("3a + 2b", "a", ...). */
+function ecritureAlgebrique(n, m) {
+  const termes = [];
+  if (n > 0) termes.push(n === 1 ? 'a' : `${n}a`);
+  if (m > 0) termes.push(m === 1 ? 'b' : `${m}b`);
+  return termes.join(' + ');
+}
+
+/** Ligne d'une sorte de fruit (vide si absente, pour garder les lignes
+ *  alignées d'une carte à l'autre) ; comptage au survol. */
+function ligneFruit(fruit, n) {
+  const ligne = document.createElement('div');
+  ligne.className = 'pesee-fruits pesee-ligne-fruit';
+  ligne.textContent = illustrationPesee(fruit, n, fruit, 0);
+  if (n > 0) ligne.dataset.compte = `${n} ${fruit.emoji}`;
+  return ligne;
+}
+
+/** Carte : titre + une ligne par sorte de fruit. */
+function carteFruits(num, n, m) {
+  const { fruitA, fruitB } = peseeActuelle;
+  const carte = document.createElement('div');
+  carte.className = 'pesee-carte';
+  carte.innerHTML = `<div class="pesee-titre">${theme().nomExercice(num)}</div>`;
+  carte.append(ligneFruit(fruitA, n), ligneFruit(fruitB, m));
+  return carte;
+}
+
+/** Carte d'une pesée connue. Rendu final sur une seule ligne : la masse,
+ *  précédée du calcul de l'élève s'il y en a un ("2×573g = 1146g"). En
+ *  saisie Équation : l'écriture algébrique ("3a + 2b = 560g"). */
+function carteConnue(q) {
+  const carte = carteFruits(q.num, q.n, q.m);
+  const valeurTxt = formaterValeur(masseDe(q.n, q.m));
+  const ligne = document.createElement('div');
+  ligne.className = 'pesee-masse';
+  if (!cheminImpose && modeSaisie === 'equation') {
+    ligne.classList.add('pesee-equation');
+    ligne.innerHTML = colorerLettres(`${ecritureAlgebrique(q.n, q.m)} = ${valeurTxt}`);
+  } else {
+    ligne.textContent = q.expr ? `${cosmetique(q.expr)} = ${valeurTxt}` : valeurTxt;
+  }
+  carte.appendChild(ligne);
+  return carte;
+}
+
+/** Dessine le tableau ; `cible` (optionnelle) : la pesée en cours de
+ *  saisie, ajoutée dans la case suivante. */
+function rendreTableau(cible = null) {
+  const grille = document.getElementById('peseesGrille');
+  if (!grille) return;
+  grille.innerHTML = '';
+  peseesConnues().forEach(q => grille.appendChild(carteConnue(q)));
+  if (cible) grille.appendChild(cible);
+}
+
+/** Intro courte (modes Libre et Équation). */
+function rendreIntro() {
+  const intro = document.getElementById('peseeIntro');
+  if (intro) intro.innerHTML = theme().introTexte(peseeActuelle.fruitA, peseeActuelle.fruitB);
+}
+
+/* ==============================================
+   CHAÎNE D'ÉGALITÉS — saisie, comme dans l'appli evaluation
+   ----------------------------------------------
+   Chaque ligne commence par son signe ("=", "≠" ou "?") dans une colonne
+   fixe, pour que les signes restent alignés. La première ligne n'a pas de
+   "=" (rien à sa gauche) mais garde la colonne vide ; son retour passe par
+   la bordure du champ.
+================================================= */
+
+function creerChaine() {
+  const chaine = document.createElement('div');
+  chaine.className = 'etape-chaine';
+  return chaine;
+}
+
+/** Ajoute une ligne "= contenu" (texte ou élément) ; renvoie son signe. */
+function ajouterLigne(chaine, contenu) {
+  const signe = document.createElement('span');
+  signe.className = 'etape-signe';
+  if (chaine.children.length === 0) signe.dataset.premier = '1';
+  signe.textContent = signe.dataset.premier ? '' : '=';
+  const zone = document.createElement('span');
+  zone.className = 'etape-membre';
+  if (typeof contenu === 'string') zone.textContent = contenu;
+  else zone.appendChild(contenu);
+  chaine.append(signe, zone);
+  return signe;
+}
+
+/** Retour sur une ligne en cours de saisie : 'neutre', 'faux' ou 'invalide'. */
+function marquerLigne(signe, etat, input) {
+  const cible = signe.dataset.premier ? input : signe;
+  if (!signe.dataset.premier) signe.textContent = etat === 'faux' ? '≠' : etat === 'invalide' ? '?' : '=';
+  cible.classList.toggle('faux', etat === 'faux');
+  cible.classList.toggle('invalide', etat === 'invalide');
+}
+
+/** Ligne de saisie "= [champ]" ; valider(input, marquer) sur Entrée. */
+function ligneSaisie(chaine, placeholder, valider) {
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'etape-input';
+  input.placeholder = placeholder;
+  const signe = ajouterLigne(chaine, input);
+  const marquer = (etat) => marquerLigne(signe, etat, input);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(input, marquer); });
+  input.addEventListener('input', () => marquer('neutre'));
+  input.focus();
+  return input;
 }
 
 /**
- * Widget principal : deux compteurs (+/-) pour choisir le nombre de chaque
- * fruit, un aperçu visuel et l'équation qui se mettent à jour en direct, et
- * un champ pour la masse totale devinée/calculée.
+ * Saisie de la masse d'une pesée : toujours un calcul fait avec les masses
+ * du tableau. "Avec calcul" : l'appli fait le calcul. "Sans calcul" :
+ * l'appli valide le calcul, puis une seconde ligne "=" demande le résultat.
+ *  - masseAttendue() : masse en grammes, ou null si la pesée n'est pas
+ *    acceptable telle quelle (ex: plateau vide) ;
+ *  - onCalculValide() : appelé quand le calcul est accepté (Sans calcul,
+ *    avant le résultat) ;
+ *  - onReussi(expr) : la pesée est trouvée.
  */
-class ConstructeurPesee {
+function saisieMasse(chaine, { masseAttendue, onCalculValide = () => {}, onReussi }) {
+  ligneSaisie(chaine, theme().libelleTotalMin, (input, marquer) => {
+    const texte = normaliserOperateurs(input.value);
+    if (!texte) return;
+    const attendue = masseAttendue();
+    if (attendue === null || !estExpressionDesMasses(texte, massesConnues())) { marquer('invalide'); return; }
+    if (validerMasseTexte(texte, attendue) !== 'ok') { marquer('faux'); return; }
+    if (calculActif) { onReussi(texte); return; }
+
+    onCalculValide();
+    input.replaceWith(document.createTextNode(cosmetique(texte)));
+    ligneSaisie(chaine, 'résultat', (champ, marquerRes) => {
+      const res = normaliserOperateurs(champ.value);
+      if (!res) return;
+      // Un nombre seul : le résultat, pas un nouveau calcul.
+      let tokens = [];
+      try { tokens = tokeniserMembre(res); } catch (e) { /* invalide */ }
+      if (tokens.length !== 1) { marquerRes('invalide'); return; }
+      if (validerMasseTexte(res, attendue) !== 'ok') { marquerRes('faux'); return; }
+      onReussi(texte);
+    });
+  });
+}
+
+/** Marque a / b comme trouvés si la pesée (n, m) isole un seul objet. */
+function noterTrouve(n, m) {
+  if (n === 1 && m === 0) aTrouve = true;
+  else if (n === 0 && m === 1) bTrouve = true;
+}
+
+/** Fin de l'exercice : tableau complet, saisie retirée, victoire. */
+function terminerExercice(container) {
+  rendreTableau();
+  container.innerHTML = '';
+  afficherVictoire(container);
+}
+
+/* ==============================================
+   CHEMIN IMPOSÉ
+================================================= */
+
+/**
+ * La résolution est découpée en étapes (voir calculerChemin) : à chaque
+ * étape, la pesée suivante (composition donnée) attend sa masse. L'opération
+ * à faire n'est pas affichée : c'est à l'élève de la trouver en comparant
+ * les pesées du tableau. Chaque étape réussie rejoint cartesSupplementaires
+ * (même numérotation que les étapes).
+ */
+class EtapesImposees {
+  constructor(container) {
+    this.container = container;
+    this.etapes = calculerChemin(peseeActuelle);
+    this.index = 0;
+    etapesEnCours = this;
+    this._afficher();
+  }
+
+  /** Redessine l'étape en cours (ex: bouton Avec/Sans calcul). */
+  rafraichir() {
+    if (this.index < this.etapes.length) this._afficher();
+    else rendreTableau();
+  }
+
+  _afficher() {
+    const etape = this.etapes[this.index];
+    document.getElementById('peseeIntro').textContent = `Étape ${this.index + 1} / ${this.etapes.length}`;
+    this.container.innerHTML = '';
+
+    const cible = carteFruits(etape.num, etape.n, etape.m);
+    cible.classList.add('pesee-carte-cible');
+    const chaine = creerChaine();
+    cible.appendChild(chaine);
+    rendreTableau(cible);
+
+    saisieMasse(chaine, {
+      masseAttendue: () => masseDe(etape.n, etape.m),
+      onReussi: (expr) => this._etapeReussie(expr),
+    });
+  }
+
+  _etapeReussie(expr) {
+    const etape = this.etapes[this.index];
+    cartesSupplementaires.push({ n: etape.n, m: etape.m, expr });
+    noterTrouve(etape.n, etape.m);
+    this.index++;
+    // Chemin terminé : les deux valeurs sont connues (même si l'une était
+    // donnée directement par une pesée de départ).
+    if (this.index >= this.etapes.length) { aTrouve = true; bTrouve = true; }
+    majStatutVariables();
+
+    if (this.index < this.etapes.length) this._afficher();
+    else terminerExercice(this.container);
+  }
+}
+
+/* ==============================================
+   CHEMIN LIBRE — saisie Construction
+================================================= */
+
+/**
+ * L'élève compose lui-même la pesée suivante, directement dans sa case du
+ * tableau (− / + sur chaque ligne de fruits), puis donne sa masse par un
+ * calcul fait avec les masses du tableau (même saisie que le chemin imposé).
+ */
+class ConstructionLibre {
   constructor(container) {
     this.container = container;
     this.nA = 0;
     this.nB = 0;
-
-    this.wrapper = document.createElement('div');
-    this.wrapper.className = 'pesee-carte constructeur-carte';
-
-    const titre = document.createElement('div');
-    titre.className = 'pesee-titre';
-    titre.textContent = theme().titreConstruction;
-
-    this.ligneA = this._construireLigneCompteur('a');
-    this.ligneB = this._construireLigneCompteur('b');
-
-    this.apercuDiv = document.createElement('div');
-    this.apercuDiv.className = 'pesee-fruits constructeur-apercu';
-
-    const masseZone = document.createElement('div');
-    masseZone.className = 'constructeur-masse-zone';
-
-    this.masseInput = document.createElement('input');
-    this.masseInput.type = 'text';
-    this.masseInput.className = 'constructeur-masse-input';
-    this.masseInput.placeholder = placeholderMasse();
-    this.masseInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') this.valider();
-    });
-
-    const btnValider = document.createElement('button');
-    btnValider.type = 'button';
-    btnValider.className = 'constructeur-valider';
-    btnValider.textContent = 'Valider';
-    btnValider.onclick = () => this.valider();
-
-    const btnInit = document.createElement('button');
-    btnInit.type = 'button';
-    btnInit.className = 'constructeur-init';
-    btnInit.textContent = 'Init';
-    btnInit.onclick = () => this.reinitialiser();
-
-    masseZone.append(this.masseInput, btnValider, btnInit);
-
-    this.feedbackDiv = document.createElement('div');
-    this.feedbackDiv.className = 'constructeur-feedback';
-
-    this.wrapper.append(titre, this.ligneA, this.ligneB, this.apercuDiv, masseZone, this.feedbackDiv);
-    this.container.appendChild(this.wrapper);
-
-    this._rafraichir();
-    this.masseInput.focus();
+    constructionEnCours = this;
+    this._afficher();
   }
 
-  _construireLigneCompteur(lettre) {
-    const ligne = document.createElement('div');
-    ligne.className = 'constructeur-ligne';
+  /** Redessine (ex: bouton Avec/Sans calcul) en gardant la composition. */
+  rafraichir() {
+    if (aTrouve && bTrouve) rendreTableau();
+    else this._afficher();
+  }
 
-    const fruit = peseeActuelle[lettre === 'a' ? 'fruitA' : 'fruitB'];
+  _afficher() {
+    rendreIntro();
+    this.container.innerHTML = '';
+    const { fruitA, fruitB } = peseeActuelle;
 
-    const emojiSpan = document.createElement('span');
-    emojiSpan.className = 'constructeur-emoji';
-    emojiSpan.textContent = fruit.emoji;
+    const cible = document.createElement('div');
+    cible.className = 'pesee-carte pesee-carte-cible';
+    cible.innerHTML = `<div class="pesee-titre">${theme().nomExercice(3 + cartesSupplementaires.length)}</div>`;
+    this.lignes = {};
+    [['a', fruitA], ['b', fruitB]].forEach(([lettre, fruit]) => {
+      const rangee = document.createElement('div');
+      rangee.className = 'compteur-rangee';
+      const moins = this._bouton('−', () => this._changer(lettre, -1));
+      const plus = this._bouton('+', () => this._changer(lettre, +1));
+      const ligne = ligneFruit(fruit, lettre === 'a' ? this.nA : this.nB);
+      rangee.append(moins, ligne, plus);
+      cible.appendChild(rangee);
+      this.lignes[lettre] = { rangee, ligne, fruit };
+    });
 
-    const btnMoins = document.createElement('button');
-    btnMoins.type = 'button';
-    btnMoins.className = 'cpt-btn';
-    btnMoins.textContent = '−';
-    btnMoins.onclick = () => this._changer(lettre, -1);
+    const chaine = creerChaine();
+    cible.appendChild(chaine);
+    rendreTableau(cible);
+    this.cible = cible;
 
-    const valeurSpan = document.createElement('span');
-    valeurSpan.className = 'cpt-valeur';
+    saisieMasse(chaine, {
+      masseAttendue: () => {
+        if (this.nA === 0 && this.nB === 0) return null;
+        // Pesée déjà au tableau : rien de nouveau à trouver.
+        if (peseesConnues().some(q => q.n === this.nA && q.m === this.nB)) return null;
+        return masseDe(this.nA, this.nB);
+      },
+      // Sans calcul : la composition est figée une fois le calcul accepté.
+      onCalculValide: () => cible.classList.add('compteurs-figes'),
+      onReussi: (expr) => this._reussi(expr),
+    });
+  }
 
-    const btnPlus = document.createElement('button');
-    btnPlus.type = 'button';
-    btnPlus.className = 'cpt-btn';
-    btnPlus.textContent = '+';
-    btnPlus.onclick = () => this._changer(lettre, +1);
-
-    ligne.append(emojiSpan, btnMoins, valeurSpan, btnPlus);
-    ligne._valeurSpan = valeurSpan;
-    return ligne;
+  _bouton(texte, action) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cpt-btn';
+    b.textContent = texte;
+    b.onclick = action;
+    return b;
   }
 
   _changer(lettre, delta) {
+    if (this.cible.classList.contains('compteurs-figes')) return;
     if (lettre === 'a') this.nA = Math.min(COMPTEUR_MAX, Math.max(0, this.nA + delta));
     else this.nB = Math.min(COMPTEUR_MAX, Math.max(0, this.nB + delta));
-    this._rafraichir();
+    const { rangee, ligne, fruit } = this.lignes[lettre];
+    rangee.replaceChild(ligneFruit(fruit, lettre === 'a' ? this.nA : this.nB), ligne);
+    this.lignes[lettre].ligne = rangee.children[1];
+    this.cible.querySelector('.etape-input')?.focus();
   }
 
-  _rafraichir() {
-    this.ligneA._valeurSpan.textContent = this.nA;
-    this.ligneB._valeurSpan.textContent = this.nB;
-
-    const { fruitA, fruitB } = peseeActuelle;
-    this.apercuDiv.textContent = [
-      this.nA > 0 ? fruitA.emoji.repeat(this.nA) : '',
-      this.nB > 0 ? fruitB.emoji.repeat(this.nB) : '',
-    ].filter(Boolean).join(' ') || '—';
-  }
-
-  _afficherFeedback(texte, classe) {
-    this.feedbackDiv.className = 'constructeur-feedback ' + classe;
-    this.feedbackDiv.textContent = texte;
-  }
-
-  /** Remet le constructeur à son état initial (0 fruit de chaque, masse
-   *  vide) — bouton "Init", pour repartir de zéro sans changer d'exercice. */
-  reinitialiser() {
+  _reussi(expr) {
+    cartesSupplementaires.push({ n: this.nA, m: this.nB, expr });
+    noterTrouve(this.nA, this.nB);
+    majStatutVariables();
     this.nA = 0;
     this.nB = 0;
-    this._rafraichir();
-    this.masseInput.value = '';
-    this._afficherFeedback('', '');
-    this.masseInput.focus();
-  }
-
-  valider() {
-    const t = theme();
-    if (this.nA === 0 && this.nB === 0) {
-      this._afficherFeedback(`Il faut au moins ${t.articleUn} ${t.nomItemUnique} ${t.zonePhrase}.`, 'erreur');
-      return;
-    }
-
-    const texte = this.masseInput.value.trim();
-    if (!texte) {
-      this._afficherFeedback(`Tape ${t.article} ${t.libelleTotalMin} (ou un calcul).`, 'erreur');
-      return;
-    }
-
-    const masseReelle = this.nA * peseeActuelle.aGrammes + this.nB * peseeActuelle.bGrammes;
-    const statut = validerMasseTexte(texte, masseReelle);
-
-    if (statut === 'invalide') {
-      this._afficherFeedback('Expression invalide.', 'erreur');
-      return;
-    }
-    if (statut === 'faux') {
-      this._afficherFeedback(`Ce n'est pas ${t.article === 'une' ? 'la' : 'le'} ${t.adjectifBon} ${t.libelleTotalMin} pour cette ${t.nomExerciceMin}.`, 'erreur');
-      return;
-    }
-
-    if (expressionObligatoire && !utiliseUniquementLesMassesDeDepart(texte)) {
-      const m1 = formaterValeur(peseeActuelle.mass1);
-      const m2 = formaterValeur(peseeActuelle.mass2);
-      this._afficherFeedback(`Utilise seulement les ${t.libelleTotalMin}s de la ${t.nomExerciceMin} 1 (${m1}) et de la ${t.nomExerciceMin} 2 (${m2}).`, 'erreur');
-      return;
-    }
-
-    ajouterCarteSiNouvelle(this.nA, this.nB, texte);
-    if (this.nA === 1 && this.nB === 0) aTrouve = true;
-    else if (this.nA === 0 && this.nB === 1) bTrouve = true;
-    majStatutVariables();
-
-    if (aTrouve && bTrouve) {
-      this.wrapper.remove();
-      afficherVictoire(this.container);
-    } else {
-      this._afficherFeedback('', '');
-      this.masseInput.value = '';
-      this.masseInput.focus();
-    }
+    if (aTrouve && bTrouve) terminerExercice(this.container);
+    else this._afficher();
   }
 }
+
+/* ==============================================
+   CHEMIN LIBRE — saisie Équation
+================================================= */
 
 /** Détecte si un membre de texte a la forme d'une pesée à un ou deux fruits :
  *  "na+mb"/"mb+na" (deux fruits) ou "na"/"mb" seul (un seul fruit, y compris
@@ -356,248 +544,98 @@ function detecterFormePesee(texte) {
   return null;
 }
 
+/** true si le membre contient a ou b. */
+function contientInconnue(texte) {
+  try { return tokeniserMembre(texte).some(t => t.type === 'ident'); } catch (e) { return false; }
+}
+
 /**
- * Mode "Équation" : au lieu de construire la pesée avec des compteurs,
- * l'élève tape directement une égalité algébrique ("3a+2b=560g", "a=50g",
- * ...). Une capsule par égalité tapée ; une nouvelle capsule vide est créée
- * après chaque validation, jusqu'à ce que a et b soient tous les deux
- * trouvés. Diagnostic délégué à EgaliteMasses (moteur partagé, inchangé).
+ * L'élève tape directement des égalités ("3a+2b=560g", "a=546g-423g"...),
+ * une par ligne. Une égalité vraie qui a la forme d'une pesée, avec un
+ * membre sans inconnue, devient une carte du tableau ; une autre égalité
+ * vraie reste en ligne. Retour par la bordure du champ, comme ailleurs :
+ * rouge si l'égalité est fausse, orange si elle est invalide. Diagnostic
+ * délégué à EgaliteMasses (moteur partagé).
  */
 class SaisieEquation {
   constructor(container) {
     this.container = container;
-
-    this.wrapper = document.createElement('div');
-    this.wrapper.className = 'capsule-wrapper';
-
-    this.equivZone = document.createElement('div');
-    this.equivZone.className = 'equiv-zone';
-
-    this.equationZone = document.createElement('div');
-    this.equationZone.className = 'equation-zone';
-
-    this.leftPart = document.createElement('div');
-    this.leftPart.className = 'side-left';
-
-    this.symbolPart = document.createElement('div');
-    this.symbolPart.className = 'symbol-zone';
-    this.symbolPart.textContent = '=';
-
-    this.rightPart = document.createElement('div');
-    this.rightPart.className = 'side-right';
-
-    this.equationZone.append(this.leftPart, this.symbolPart, this.rightPart);
-
-    this.commentPart = document.createElement('div');
-    this.commentPart.className = 'feedback-zone';
-
-    this.wrapper.append(this.equivZone, this.equationZone, this.commentPart);
-    this.container.appendChild(this.wrapper);
-
-    this.renderInput();
+    this.liste = document.createElement('div');
+    this.liste.className = 'equation-liste';
+    container.appendChild(this.liste);
+    this._nouvelleLigne();
   }
 
-  renderInput() {
-    const t = theme();
-    this.input = document.createElement('input');
-    this.input.className = 'input-full';
-    this.input.placeholder = `Tape une égalité (ex: 3a+2b=200${t.unite ? 'g' : ''})`;
-
-    this.leftPart.style.gridColumn = "1 / span 3";
-    this.symbolPart.style.display = "none";
-    this.rightPart.style.display = "none";
-
-    this.leftPart.appendChild(this.input);
-    this.input.focus();
-    this.input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && this.input.value.includes('=')) {
-        this.validate();
-      }
-    });
+  _nouvelleLigne() {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'etape-input equation-input';
+    input.placeholder = 'égalité';
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._valider(input); });
+    input.addEventListener('input', () => input.classList.remove('faux', 'invalide'));
+    this.liste.appendChild(input);
+    input.focus();
   }
 
-  renderStatic(lhsTexte, rhsTexte) {
-    if (this.input) this.input.remove();
-    this.leftPart.style.gridColumn = "1";
-    this.symbolPart.style.display = "block";
-    this.rightPart.style.display = "block";
+  _valider(input) {
+    const marquer = (etat) => {
+      input.classList.toggle('faux', etat === 'faux');
+      input.classList.toggle('invalide', etat === 'invalide');
+    };
+    const parts = normaliserOperateurs(input.value).split('=');
+    if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) { marquer('invalide'); return; }
+    const [lhs, rhs] = parts.map(x => x.trim());
 
-    this.leftPart.innerHTML = colorerLettres(cosmetique(lhsTexte));
-    this.rightPart.innerHTML = colorerLettres(cosmetique(rhsTexte));
-  }
+    // Les inconnues sont injectées dans l'unité choisie (g ou kg).
+    const unite = theme().unite ? uniteMasse : null;
+    const f = unite === 'kg' ? 1000 : 1;
+    const diag = new EgaliteMasses(lhs, rhs)
+      .diagnostiquer(peseeActuelle.aGrammes / f, peseeActuelle.bGrammes / f, unite);
+    if (diag.statut === 'faux') { marquer('faux'); return; }
+    if (diag.statut !== 'ok') { marquer('invalide'); return; }
 
-  afficherValide() {
-    this.equivZone.classList.remove('non-equiv');
-    this.equivZone.textContent = '✓';
-  }
+    // Forme de pesée d'un côté, aucune inconnue de l'autre : nouvelle carte.
+    let forme = null, autre = null;
+    if (detecterFormePesee(lhs) && !contientInconnue(rhs)) { forme = detecterFormePesee(lhs); autre = rhs; }
+    else if (detecterFormePesee(rhs) && !contientInconnue(lhs)) { forme = detecterFormePesee(rhs); autre = lhs; }
 
-  validate() {
-    const val = this.input.value;
-    const parts = val.split('=');
-    if (parts.length !== 2) return;
-
-    const unite = theme().unite ? 'g' : null;
-    const [lhsTexte, rhsTexte] = parts;
-    const egalite = new EgaliteMasses(lhsTexte, rhsTexte);
-    const diag = egalite.diagnostiquer(peseeActuelle.aGrammes, peseeActuelle.bGrammes, unite);
-
-    this.renderStatic(lhsTexte, rhsTexte);
-
-    if (diag.statut === 'ok') {
-      const variable = egalite.variableIsolee(peseeActuelle.aGrammes, peseeActuelle.bGrammes, unite);
-      const nouvelleDecouverte = (variable === 'a' && !aTrouve) || (variable === 'b' && !bTrouve);
-
-      // "a=..." / "b=..." compte aussi comme une forme de pesée (un seul
-      // fruit sur le plateau) : elle mérite sa carte au même titre que
-      // "na+mb=...", pas seulement le statut "trouvé" dans la capsule.
-      const formeGauche = detecterFormePesee(lhsTexte);
-      const formeDroite = detecterFormePesee(rhsTexte);
-      const estFormePesee = !!(formeGauche || formeDroite);
-      if (formeGauche) ajouterCarteSiNouvelle(formeGauche.n, formeGauche.m, rhsTexte);
-      else if (formeDroite) ajouterCarteSiNouvelle(formeDroite.n, formeDroite.m, lhsTexte);
-
-      if (variable === 'a') aTrouve = true;
-      else if (variable === 'b') bTrouve = true;
-
-      if (estFormePesee) {
-        // Déjà affichée comme carte de pesée juste au-dessus : la capsule
-        // ne sert plus à rien, elle ferait doublon.
-        this.wrapper.remove();
-      } else {
-        this.afficherValide();
-        if (variable === 'a' && nouvelleDecouverte) {
-          this.commentPart.innerHTML = "<span style='color:var(--succes); font-weight:bold;'>a trouvé !</span>";
-        } else if (variable === 'b' && nouvelleDecouverte) {
-          this.commentPart.innerHTML = "<span style='color:var(--succes); font-weight:bold;'>b trouvé !</span>";
-        } else {
-          this.commentPart.innerHTML = "Égalité valable";
-        }
-      }
-
-      majStatutVariables();
-
-      if (aTrouve && bTrouve) {
-        if (!estFormePesee) this.wrapper.classList.add('capsule-wrapper-final');
-        afficherVictoire(this.container);
-      } else {
-        new SaisieEquation(this.container);
-      }
+    if (forme) {
+      ajouterCarteSiNouvelle(forme.n, forme.m, autre);
+      noterTrouve(forme.n, forme.m);
+      input.remove();
     } else {
-      const messages = {
-        invalide: "Expression invalide.",
-        disparu: "Il ne reste plus ni a ni b : ce n'est pas une égalité entre les deux grandeurs.",
-        faux: "Cette égalité n'est pas vérifiée par les deux pesées.",
-      };
-      this.equivZone.classList.add('non-equiv');
-      this.equivZone.textContent = '✗';
-      this.commentPart.innerHTML = messages[diag.statut] || "Égalité incorrecte.";
-
-      const btnX = document.createElement('button');
-      btnX.className = "delete-button";
-      btnX.innerHTML = "❌";
-      btnX.onclick = () => {
-        this.wrapper.remove();
-        new SaisieEquation(this.container);
-      };
-      this.commentPart.appendChild(btnX);
+      const ligne = document.createElement('div');
+      ligne.className = 'equation-ligne';
+      ligne.innerHTML = colorerLettres(`${cosmetique(lhs)} = ${cosmetique(rhs)}`);
+      input.replaceWith(ligne);
     }
+    majStatutVariables();
+
+    if (aTrouve && bTrouve) terminerExercice(this.container);
+    else this._nouvelleLigne();
   }
 }
 
-/** Construit l'affichage illustré d'une pesée (un des deux plateaux, ou une
- *  carte construite par l'élève). `exprBrute` n'existe que pour les cartes
- *  construites par l'élève (jamais pour les pesées 1/2, données telles
- *  quelles) : c'est le texte qu'il a tapé pour la masse. `validee` ajoute le
- *  halo vert (uniquement pour ces cartes construites, jamais les pesées
- *  1/2 : elles ne sont pas "validées", juste données). */
-function rendrePeseeCarte(titre, fruitA, nA, fruitB, nB, masse, exprBrute, validee = false, avecEquation = false) {
-  const carte = document.createElement('div');
-  carte.className = 'pesee-carte' + (validee ? ' pesee-carte-validee' : '');
-
-  const titreDiv = document.createElement('div');
-  titreDiv.className = 'pesee-titre';
-  titreDiv.textContent = titre;
-
-  // Un fruit peut être absent (niveau "Très facile" : une seule sorte par
-  // pesée) — on omet alors sa part dans l'illustration.
-  const fruitsDiv = document.createElement('div');
-  fruitsDiv.className = 'pesee-fruits';
-  fruitsDiv.textContent = [
-    nA > 0 ? fruitA.emoji.repeat(nA) : '',
-    nB > 0 ? fruitB.emoji.repeat(nB) : '',
-  ].filter(Boolean).join(' ');
-
-  const membreDroit = (!calculActif && exprBrute) ? cosmetique(exprBrute) : formaterValeur(masse);
-
-  const masseDiv = document.createElement('div');
-  masseDiv.className = 'pesee-masse';
-  masseDiv.textContent = `${theme().libelleTotal} : ${membreDroit}`;
-
-  carte.append(titreDiv, fruitsDiv, masseDiv);
-
-  // Mode équation : l'élève doit voir l'écriture algébrique de la pesée pour
-  // pouvoir combiner les deux — inutile en mode construction (les compteurs
-  // suffisent).
-  if (avecEquation) {
-    const termes = [];
-    if (nA > 0) termes.push(nA === 1 ? 'a' : `${nA}a`);
-    if (nB > 0) termes.push(nB === 1 ? 'b' : `${nB}b`);
-    const eqDiv = document.createElement('div');
-    eqDiv.className = 'pesee-equation';
-    eqDiv.innerHTML = colorerLettres(`${termes.join(' + ')} = ${membreDroit}`);
-    carte.appendChild(eqDiv);
-  }
-
-  return carte;
-}
-
+/** Redessine le tableau (et l'intro) selon le mode en cours. */
 function rendrePesees() {
-  const intro = document.getElementById('peseeIntro');
-  const grille = document.getElementById('peseesGrille');
-  if (!intro || !grille) return;
-
-  const { fruitA, fruitB, n1a, n1b, mass1, n2a, n2b, mass2 } = peseeActuelle;
-  const t = theme();
-
-  intro.innerHTML = t.introTexte(fruitA, fruitB);
-
-  const avecEquation = modeSaisie === 'equation';
-
-  grille.innerHTML = '';
-  grille.appendChild(rendrePeseeCarte(t.nomExercice(1), fruitA, n1a, fruitB, n1b, mass1, undefined, false, avecEquation));
-  grille.appendChild(rendrePeseeCarte(t.nomExercice(2), fruitA, n2a, fruitB, n2b, mass2, undefined, false, avecEquation));
-
-  // Pesées supplémentaires construites par l'élève (voir ajouterCarteSiNouvelle).
-  cartesSupplementaires.forEach((carte, i) => {
-    const masse = carte.n * peseeActuelle.aGrammes + carte.m * peseeActuelle.bGrammes;
-    grille.appendChild(rendrePeseeCarte(t.nomExercice(3 + i), fruitA, carte.n, fruitB, carte.m, masse, carte.expr, true, avecEquation));
-  });
-}
-
-/** Coefficients (n, m) des deux pesées de départ (jamais dupliquées : elles
- *  restent générées, pas construites par l'élève). */
-function coefficientsDesPeseesDeDepart() {
-  if (!peseeActuelle) return [];
-  return [
-    { n: peseeActuelle.n1a, m: peseeActuelle.n1b },
-    { n: peseeActuelle.n2a, m: peseeActuelle.n2b },
-  ];
+  if (!peseeActuelle) return;
+  if (cheminImpose && etapesEnCours) { etapesEnCours.rafraichir(); return; }
+  if (!cheminImpose && modeSaisie === 'construction' && constructionEnCours) { constructionEnCours.rafraichir(); return; }
+  rendreIntro();
+  rendreTableau();
 }
 
 /**
- * Quand l'élève valide une pesée construite (nA fruits A, nB fruits B, avec
- * la bonne masse), on la matérialise en une nouvelle carte, ajoutée sous
- * les deux premières. Rien de nouveau si ces coefficients correspondent à
- * une des deux pesées de départ ; si une carte existe déjà pour ces mêmes
- * coefficients, on remplace juste son expression (nouvelle formulation).
+ * Ajoute une pesée trouvée par l'élève au tableau (saisie Équation). Rien
+ * de nouveau si elle y est déjà (on remplace juste son calcul).
  */
 function ajouterCarteSiNouvelle(n, m, expr) {
-  if (coefficientsDesPeseesDeDepart().some(p => p.n === n && p.m === m)) return;
-
-  const existante = cartesSupplementaires.find(c => c.n === n && c.m === m);
-  if (existante) existante.expr = expr;
-  else cartesSupplementaires.push({ n, m, expr });
-
+  const existante = peseesConnues().find(q => q.n === n && q.m === m);
+  if (existante) {
+    if (existante.num > 2) cartesSupplementaires[existante.num - 3].expr = expr;
+  } else {
+    cartesSupplementaires.push({ n, m, expr });
+  }
   rendrePesees();
 }
 
@@ -664,7 +702,7 @@ function demarrerQuestion() {
   if (etatJeu === 'quiz' && !quizDemarre) return;
   if (etatJeu === 'quiz' && questionCount >= 10) { showScore(); return; }
 
-  demarrerExercice(genererPesee(niveauActuel, theme().banque));
+  demarrerExercice(genererPesee(niveauActuel, theme().banque, cheminImpose ? N_MAX_SIMPLE : N_MAX));
 
   if (etatJeu === 'quiz') {
     questionCount++;
@@ -802,6 +840,28 @@ function construireBoutonsSaisie(disabled = false) {
   return conteneur;
 }
 
+/** Unité des masses (thème "Masse" seulement) : g ou kg. Change seulement
+ *  l'affichage et l'unité implicite des nombres tapés, pas l'exercice. */
+function construireBoutonsUnite(disabled = false) {
+  const conteneur = document.createElement('div');
+  conteneur.className = 'param-buttons';
+  ['g', 'kg'].forEach(u => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'param-btn' + (u === uniteMasse ? ' active' : '');
+    btn.disabled = disabled;
+    btn.textContent = u;
+    btn.onclick = () => {
+      if (uniteMasse === u) return;
+      uniteMasse = u;
+      [...conteneur.children].forEach(c => c.classList.toggle('active', c === btn));
+      if (peseeActuelle) rendrePesees();
+    };
+    conteneur.appendChild(btn);
+  });
+  return conteneur;
+}
+
 /** Bascule exclusive entre les deux thèmes (Masse / Point) — change la
  *  banque d'illustrations, l'unité et tout le vocabulaire (voir THEMES dans
  *  Pesee.js). Ferme aussi "Expression obligatoire", qui repose sur l'unité
@@ -818,7 +878,6 @@ function construireBoutonsTheme(disabled = false) {
     btn.onclick = () => {
       if (themeActuel === t.id) return;
       themeActuel = t.id;
-      if (!t.unite) expressionObligatoire = false;
       renderPanneauLateral();
       demarrerQuestion();
     };
@@ -827,29 +886,29 @@ function construireBoutonsTheme(disabled = false) {
   return conteneur;
 }
 
-function construireBoutonsExpression(disabled = false) {
+/** Bascule "Libre" (l'élève choisit ses pesées) / "Imposé" (l'appli impose
+ *  chaque étape de la résolution, l'élève calcule seulement la masse). Le
+ *  chemin imposé passe par les compteurs : il force la saisie Construction. */
+function construireBoutonsChemin(disabled = false) {
   const conteneur = document.createElement('div');
   conteneur.className = 'param-buttons';
-  // Repose sur l'unité "g" collée aux nombres (voir utiliseUniquementLesMassesDeDepart) :
-  // sans objet en thème "Point" (sans unité), donc désactivé dans ce cas. Sans
-  // objet non plus en mode "Équation" : pas de champ masse séparé à contraindre.
-  disabled = disabled || !theme().unite || modeSaisie === 'equation';
   const options = [
+    { id: 'impose', label: 'Imposé' },
     { id: 'libre', label: 'Libre' },
-    { id: 'obligatoire', label: 'Expression obligatoire' },
   ];
   options.forEach(opt => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'param-btn' + ((opt.id === 'obligatoire') === expressionObligatoire ? ' active' : '');
+    btn.className = 'param-btn' + ((opt.id === 'impose') === cheminImpose ? ' active' : '');
     btn.disabled = disabled;
     btn.textContent = opt.label;
     btn.onclick = () => {
-      expressionObligatoire = (opt.id === 'obligatoire');
-      [...conteneur.children].forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      const input = document.querySelector('.constructeur-masse-input');
-      if (input) input.placeholder = placeholderMasse();
+      const impose = opt.id === 'impose';
+      if (impose === cheminImpose) return;
+      cheminImpose = impose;
+      if (impose) modeSaisie = 'construction';
+      renderPanneauLateral();
+      demarrerQuestion();
     };
     conteneur.appendChild(btn);
   });
@@ -962,16 +1021,19 @@ function demarrerFormulairePersonnalise() {
 /** Démarre (ou redémarre) l'exercice à partir d'un objet pesée déjà construit. */
 function demarrerExercice(pesee) {
   peseeActuelle = pesee;
+  etapesEnCours = null;
+  constructionEnCours = null;
   reinitialiserTrouve();
   cartesSupplementaires = [];
 
+  const cont = document.getElementById('inputContainer');
+  cont.innerHTML = '';
   rendrePesees();
   majStatutVariables();
 
-  const cont = document.getElementById('inputContainer');
-  cont.innerHTML = '';
-  if (modeSaisie === 'equation') new SaisieEquation(cont);
-  else new ConstructeurPesee(cont);
+  if (cheminImpose) new EtapesImposees(cont);
+  else if (modeSaisie === 'equation') new SaisieEquation(cont);
+  else new ConstructionLibre(cont);
 }
 
 /** Construit le contenu du panneau latéral selon l'état courant (atelier / quiz avant ou après lancement). */
@@ -1001,13 +1063,18 @@ function renderPanneauLateral() {
 
   ajouterGroupe('Thème', construireBoutonsTheme(verrouille));
   ajouterFilet();
-  ajouterGroupe('Saisie', construireBoutonsSaisie(verrouille));
+  // Unité : seulement pour le thème "Masse" (le thème "Point" n'en a pas).
+  if (theme().unite) {
+    ajouterGroupe('Unité', construireBoutonsUnite(verrouille));
+    ajouterFilet();
+  }
+  ajouterGroupe('Chemin', construireBoutonsChemin(verrouille));
+  ajouterFilet();
+  ajouterGroupe('Saisie', construireBoutonsSaisie(verrouille || cheminImpose));
   ajouterFilet();
   ajouterGroupe('Niveau', construireBoutonsNiveau(verrouille));
   ajouterFilet();
   ajouterGroupe('Calcul', construireBoutonsCalcul(verrouille));
-  ajouterFilet();
-  ajouterGroupe('Expression', construireBoutonsExpression(verrouille));
   ajouterFilet();
 
   // Pesée personnalisée : uniquement en atelier — en quiz, les questions

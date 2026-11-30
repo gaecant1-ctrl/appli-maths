@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copies au tableau – installation du favori</title>
+<style>
+  body { font-family: system-ui, "Segoe UI", Arial, sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.55; color: #1c1c1c; background: #fafafa; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.15rem; margin-top: 2em; }
+  .favori { display: inline-block; padding: 12px 22px; margin: 10px 0; background: #000091; color: #fff; border-radius: 8px; font-weight: 600; text-decoration: none; cursor: grab; font-size: 1.05rem; }
+  .cadre { background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+  textarea { width: 100%; height: 90px; font-family: Consolas, monospace; font-size: 12px; box-sizing: border-box; }
+  button { padding: 8px 16px; font-size: 1rem; cursor: pointer; }
+  kbd { background: #eee; border: 1px solid #ccc; border-radius: 4px; padding: 1px 6px; font-size: .9em; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+
+<h1>Copies au tableau</h1>
+<p>Ce favori transforme votre dossier du Nuage en afficheur : la dernière copie photographiée
+s'affiche toute seule en plein écran, sans recharger ni cliquer.</p>
+
+<h2>1. Installer le favori (une seule fois, sur le PC de la classe)</h2>
+<div class="cadre">
+  <ol>
+    <li>Dans Chrome, affichez la barre de favoris : <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>B</kbd>.</li>
+    <li>Faites glisser ce bouton bleu dans la barre de favoris :</li>
+  </ol>
+  <p style="text-align:center"><a class="favori" id="lien" href="#">📷 Copies au tableau</a></p>
+</div>
+
+<div class="cadre">
+  <p><strong>Si le glisser-déposer ne marche pas :</strong> clic droit sur la barre de favoris →
+  « Ajouter une page… », donnez un nom, puis collez le code ci-dessous dans le champ « URL ».</p>
+  <textarea id="code" readonly></textarea>
+  <p><button id="copier">Copier le code</button> <span id="ok"></span></p>
+</div>
+
+<h2>2. En classe</h2>
+<div class="cadre">
+  <ol>
+    <li>Ouvrez le Nuage dans Chrome et entrez dans le dossier « Copies au tableau ».</li>
+    <li>Cliquez sur le favori <strong>📷 Copies au tableau</strong>.</li>
+    <li>Photographiez une copie avec l'appli Nextcloud du téléphone : elle apparaît au tableau en quelques secondes.</li>
+  </ol>
+  <p>Commandes : molette = zoom, glisser = déplacer, double-clic = ajuster à l'écran.<br>
+  Clavier : <kbd>←</kbd> <kbd>→</kbd> copie précédente / suivante, <kbd>R</kbd> pivoter,
+  <kbd>+</kbd> <kbd>−</kbd> zoom, <kbd>0</kbd> ajuster, <kbd>F</kbd> plein écran.</p>
+  <p>Pour quitter : bouton « Fermer », ou recliquez sur le favori.</p>
+</div>
+
+<script type="text/plain" id="src">
+(function () {
+  if (window.__copiesTableau) { window.__copiesTableau.close(); return; }
+
+  var head = document.head;
+  var OCg = window.OC || {};
+  var user = OCg.getCurrentUser && OCg.getCurrentUser();
+  var uid = (user && user.uid) || OCg.currentUser || (head && head.getAttribute('data-user'));
+  if (!uid) {
+    alert("Ouvrez d'abord votre dossier dans le Nuage (en étant connecté), puis recliquez sur ce favori.");
+    return;
+  }
+  var webroot = OCg.webroot || window._oc_webroot || '';
+  var dir = new URLSearchParams(location.search).get('dir') || '/';
+  if (dir.charAt(0) !== '/') dir = '/' + dir;
+  var base = webroot + '/remote.php/dav/files/' + encodeURIComponent(uid) +
+    dir.split('/').map(encodeURIComponent).join('/');
+  if (base.slice(-1) !== '/') base += '/';
+
+  var BODY = '<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">' +
+    '<d:prop><d:getlastmodified/><d:getcontenttype/><oc:fileid/></d:prop></d:propfind>';
+
+  function token() {
+    return (window.OC && window.OC.requestToken) || (head && head.getAttribute('data-requesttoken')) || '';
+  }
+  function txt(node, ns, name) {
+    var e = node.getElementsByTagNameNS(ns, name)[0];
+    return e ? e.textContent : '';
+  }
+  function list() {
+    return fetch(base, {
+      method: 'PROPFIND',
+      credentials: 'same-origin',
+      headers: { 'Depth': '1', 'Content-Type': 'application/xml', 'requesttoken': token() },
+      body: BODY
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (t) {
+      var doc = new DOMParser().parseFromString(t, 'application/xml');
+      var rs = doc.getElementsByTagNameNS('DAV:', 'response');
+      var out = [];
+      for (var i = 0; i < rs.length; i++) {
+        var ct = txt(rs[i], 'DAV:', 'getcontenttype');
+        if (!/^image\//i.test(ct)) continue;
+        var href = txt(rs[i], 'DAV:', 'href');
+        var id = txt(rs[i], 'http://owncloud.org/ns', 'fileid');
+        var heic = /hei[cf]/i.test(ct);
+        out.push({
+          href: href,
+          t: Date.parse(txt(rs[i], 'DAV:', 'getlastmodified')) || 0,
+          src: (heic && id) ? webroot + '/core/preview?fileId=' + id + '&x=3000&y=3000&a=1' : href
+        });
+      }
+      out.sort(function (a, b) { return (b.t - a.t) || (a.href < b.href ? 1 : -1); });
+      return out;
+    });
+  }
+
+  function el(tag, css, text) {
+    var e = document.createElement(tag);
+    e.style.cssText = css;
+    if (text) e.textContent = text;
+    return e;
+  }
+
+  var overlay = el('div', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;background:#111;color:#fff;font:16px system-ui,Segoe UI,Arial,sans-serif;');
+  var stage = el('div', 'position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;cursor:grab;touch-action:none;');
+  var img = el('img', 'position:absolute;left:50%;top:50%;max-width:none;max-height:none;user-select:none;transform-origin:50% 50%;display:none;');
+  img.draggable = false;
+  var msg = el('div', 'position:absolute;left:0;right:0;top:45%;text-align:center;font-size:26px;color:#bbb;pointer-events:none;');
+  var info = el('div', 'position:absolute;left:12px;top:10px;padding:5px 12px;border-radius:6px;background:rgba(0,0,0,.6);font-size:15px;pointer-events:none;');
+  var bar = el('div', 'position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:10px;background:rgba(0,0,0,.6);white-space:nowrap;');
+  stage.appendChild(img);
+  overlay.appendChild(stage);
+  overlay.appendChild(msg);
+  overlay.appendChild(info);
+  overlay.appendChild(bar);
+
+  var items = [], idx = 0, rot = 0, zoom = 1, px = 0, py = 0, busy = false, closed = false;
+
+  function layout() {
+    if (!img.naturalWidth) return;
+    var w = img.naturalWidth, h = img.naturalHeight;
+    if (rot % 180) { var s0 = w; w = h; h = s0; }
+    var s = Math.min(stage.clientWidth / w, stage.clientHeight / h) * zoom;
+    img.style.transform = 'translate(-50%,-50%) translate(' + px + 'px,' + py + 'px) rotate(' + rot + 'deg) scale(' + s + ')';
+  }
+  function fit() { zoom = 1; px = 0; py = 0; layout(); }
+  function setInfo() {
+    info.textContent = items.length ? 'Copie ' + (items.length - idx) + ' / ' + items.length : decodeURIComponent(dir);
+  }
+  function show(i) {
+    idx = i; rot = 0; zoom = 1; px = 0; py = 0;
+    msg.textContent = 'Chargement…';
+    img.style.display = 'none';
+    img.src = items[i].src;
+    setInfo();
+  }
+  img.addEventListener('load', function () { msg.textContent = ''; img.style.display = 'block'; layout(); });
+  img.addEventListener('error', function () { msg.textContent = "Impossible d'afficher cette image."; });
+
+  function refresh() {
+    if (busy || closed) return;
+    busy = true;
+    list().then(function (n) {
+      busy = false;
+      if (closed) return;
+      var newest = items[0] && items[0].href;
+      var cur = items[idx] && items[idx].href;
+      items = n;
+      if (!n.length) {
+        idx = 0; img.style.display = 'none'; img.removeAttribute('src');
+        msg.textContent = "En attente d'une copie…";
+        setInfo();
+        return;
+      }
+      if (n[0].href !== newest) { show(0); return; }
+      var j = -1;
+      for (var k = 0; k < n.length; k++) if (n[k].href === cur) { j = k; break; }
+      if (j < 0) show(0); else { idx = j; setInfo(); }
+    }).catch(function (e) {
+      busy = false;
+      if (!items.length) msg.textContent = 'Dossier inaccessible (' + e.message + '). Rechargez la page du Nuage puis recliquez sur le favori.';
+    });
+  }
+
+  function older() { if (idx < items.length - 1) show(idx + 1); }
+  function newer() { if (idx > 0) show(idx - 1); }
+  function rotate(d) { rot = (rot + d + 360) % 360; px = 0; py = 0; layout(); }
+  function zoomBy(f) { zoom = Math.max(0.2, Math.min(12, zoom * f)); layout(); }
+  function full() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (overlay.requestFullscreen) overlay.requestFullscreen();
+  }
+  function close() {
+    closed = true;
+    clearInterval(timer);
+    window.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('resize', layout);
+    if (document.fullscreenElement) document.exitFullscreen();
+    overlay.remove();
+    delete window.__copiesTableau;
+  }
+
+  function button(label, title, fn) {
+    var b = el('button', 'all:unset;cursor:pointer;padding:8px 14px;border-radius:7px;background:#2b2b2b;color:#fff;font:16px system-ui,Segoe UI,Arial,sans-serif;', label);
+    b.title = title;
+    b.addEventListener('click', function (e) { e.stopPropagation(); fn(); });
+    bar.appendChild(b);
+  }
+  button('◀ Précédente', 'Copie précédente (←)', older);
+  button('Suivante ▶', 'Copie suivante (→)', newer);
+  button('⟲', 'Pivoter à gauche', function () { rotate(-90); });
+  button('⟳ Pivoter', 'Pivoter à droite (R)', function () { rotate(90); });
+  button('−', 'Dézoomer (−)', function () { zoomBy(1 / 1.25); });
+  button('+', 'Zoomer (+)', function () { zoomBy(1.25); });
+  button('Ajuster', "Ajuster à l'écran (0)", fit);
+  button('Plein écran', 'Plein écran (F)', full);
+  button('Fermer ✕', 'Revenir au Nuage', close);
+
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'ArrowLeft') older();
+    else if (k === 'ArrowRight') newer();
+    else if (k === 'r' || k === 'R') rotate(90);
+    else if (k === '+' || k === '=') zoomBy(1.25);
+    else if (k === '-') zoomBy(1 / 1.25);
+    else if (k === '0') fit();
+    else if (k === 'f' || k === 'F') full();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+  window.addEventListener('keydown', onKey, true);
+  window.addEventListener('resize', layout);
+
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 1.15 : 1 / 1.15);
+  }, { passive: false });
+  var drag = null;
+  stage.addEventListener('pointerdown', function (e) {
+    drag = { x: e.clientX - px, y: e.clientY - py };
+    stage.setPointerCapture(e.pointerId);
+    stage.style.cursor = 'grabbing';
+  });
+  stage.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    px = e.clientX - drag.x; py = e.clientY - drag.y;
+    layout();
+  });
+  function endDrag() { drag = null; stage.style.cursor = 'grab'; }
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('dblclick', fit);
+
+  document.body.appendChild(overlay);
+  msg.textContent = 'Recherche des copies…';
+  setInfo();
+  var timer = setInterval(refresh, 3000);
+  window.__copiesTableau = { close: close };
+  refresh();
+})();
+</script>
+
+<script>
+  var source = document.getElementById('src').textContent.trim();
+  var url = 'javascript:' + encodeURIComponent(source + 'void 0;');
+  document.getElementById('lien').href = url;
+  var zone = document.getElementById('code');
+  zone.value = url;
+  document.getElementById('lien').addEventListener('click', function (e) {
+    e.preventDefault();
+    alert("Ne cliquez pas ici : faites glisser ce bouton dans la barre de favoris, puis utilisez-le depuis votre dossier du Nuage.");
+  });
+  document.getElementById('copier').addEventListener('click', function () {
+    zone.select();
+    var fait = function () { document.getElementById('ok').textContent = 'Code copié ✓'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(fait, function () { document.execCommand('copy'); fait(); });
+    } else { document.execCommand('copy'); fait(); }
+  });
+</script>
+</body>
+</html>

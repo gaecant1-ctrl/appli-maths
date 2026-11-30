@@ -56,34 +56,32 @@ class GuideAppli {
     contenu.id = 'guideContenu';
     contenu.innerHTML = `
       <h3>Objectif</h3>
-      <p>Deux pesées de fruits te donnent chacune une masse totale. En combinant les deux, retrouve la masse
-      d'un fruit puis de l'autre.</p>
+      <p>Deux pesées de fruits sont données. En les combinant, retrouve la masse d'un fruit puis de l'autre.</p>
 
-      <h3>Construis ta pesée</h3>
-      <p>Utilise les boutons <b>+</b> / <b>−</b> pour choisir combien de fruits de chaque sorte tu mets sur le
-      plateau, puis tape la masse totale correspondante (un nombre, ou un calcul comme <b>500g+50g</b>) et valide
-      avec « Valider » ou la touche Entrée. Le bouton « Init » remet le plateau à zéro.</p>
-      <p>Mettre <b>1 seul fruit</b> d'une sorte (aucun de l'autre) et la bonne masse permet de le marquer comme
-      trouvé.</p>
+      <h3>Le tableau des pesées</h3>
+      <p>Les pesées connues restent affichées. La pesée suivante prend la case libre : tape le calcul de sa masse
+      avec les masses du tableau (ex. <b>606g-258g</b>, <b>2×573g</b>, <b>765g:5</b>), puis Entrée. Le comptage d'une
+      ligne de fruits s'affiche au survol.<br>
+      Bordure rouge : calcul faux. Bordure orange ou <b>?</b> : saisie invalide (pas un calcul, ou une masse qui
+      n'est pas dans le tableau).</p>
 
       <h3>Atelier / Quiz</h3>
-      <p><b>Atelier</b> : entraînement libre, exercices illimités, sans score. Le bouton « Renoncer » du panneau
-      passe directement à une nouvelle pesée aléatoire.<br>
-      <b>Quiz</b> : clique sur « Commencer le Quiz » pour répondre à une série de questions ; le score s'affiche à
-      la fin.</p>
+      <p><b>Atelier</b> : entraînement libre, exercices illimités, sans score. « Renoncer » passe à une nouvelle
+      pesée.<br>
+      <b>Quiz</b> : « Commencer le Quiz » lance une série de questions ; le score s'affiche à la fin.</p>
 
       <h3>Réglages du panneau</h3>
-      <p><b>Thème</b> : « Masse » (fruits, en grammes) ou « Point » (objets de jeu vidéo, sans unité — la masse
-      devient un score en points). Change aussi l'exercice en cours.<br>
-      <b>Saisie</b> : « Construction » (compteurs +/- puis masse totale, comme ci-dessus) ou « Équation » (taper
-      directement une égalité comme <b>3a+2b=560g</b> — l'appli vérifie si elle est vraie et si elle isole a ou
-      b).<br>
-      <b>Niveau</b> : ajuste la difficulté des pesées générées.<br>
-      <b>Calcul</b> : « Avec calcul » affiche la masse totale déjà calculée, « Sans calcul » affiche le détail
-      (ex : 500g+50g) à additionner soi-même.<br>
-      <b>Expression obligatoire</b> : impose de combiner les masses des pesées 1 et 2 plutôt que de taper un
-      nombre libre.<br>
-      « Pesée personnalisée » permet de choisir soi-même l'exercice en cours (atelier uniquement).</p>
+      <p><b>Thème</b> : « Masse » (fruits) ou « Point » (objets de jeu vidéo, la masse devient un score).<br>
+      <b>Unité</b> (thème Masse) : g ou kg.<br>
+      <b>Chemin</b> : « Imposé » (par défaut : la pesée suivante est donnée, étape par étape) ou « Libre ».<br>
+      <b>Saisie</b> (chemin Libre) : « Construction » (compose la pesée suivante avec <b>−</b> / <b>+</b> sur chaque
+      ligne de fruits) ou « Équation » (tape une égalité comme <b>3a+2b=560g</b> ; si elle donne une pesée, celle-ci
+      rejoint le tableau).<br>
+      <b>Niveau</b> : la méthode nécessaire, de la lecture directe (T.facile) à la double multiplication
+      (Difficile).<br>
+      <b>Calcul</b> : « Avec calcul » : l'appli fait ton calcul ; « Sans calcul » : tu tapes ensuite le résultat
+      sur la ligne <b>=</b>.<br>
+      « Pesée personnalisée » permet de choisir soi-même l'exercice (atelier uniquement).</p>
 
       <h3>Fiche papier</h3>
       <p>Génère une fiche imprimable d'exercices (à imprimer ou à exporter en LaTeX).</p>
