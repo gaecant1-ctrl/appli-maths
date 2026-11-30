@@ -88,7 +88,29 @@ main {
   color: var(--encre); cursor: pointer; text-align: left;
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
-.panel-btn-sous { margin-left: 18px; width: calc(100% - 18px); padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; }
+.panel-cat-sous { margin-left: 16px; }
+.panel-cat-sous .panel-btn { padding-top: 6px; padding-bottom: 6px; font-size: 12.5px; }
+.panel-btn-sous2 { margin-left: 32px; width: calc(100% - 32px); padding-top: 5px; padding-bottom: 5px; font-size: 12px; font-weight: 600; }
+.panel-btn-reglages { text-align: center; border-style: dashed; }
+/* Overlay Réglages : catégorie → sous-menu → types */
+#overlayReglages { position: fixed; inset: 0; background: rgba(74, 45, 13, .45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+#overlayReglages.ouvert { display: flex; }
+#reglagesCarte { background: var(--papier); border-radius: var(--rayon); width: min(1180px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+#reglagesTete { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 2px solid var(--grille); background: var(--papier-panel); }
+#reglagesTete h2 { margin: 0; font-size: 1.15rem; }
+#reglagesBilan { flex: 1 1 auto; font-size: 13px; color: var(--encre-douce); font-style: italic; }
+#reglagesTete .panel-btn-half { flex: none; padding-left: 14px; padding-right: 14px; }
+#btnFermerReglages { border: none; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: var(--encre-douce); }
+#reglagesCorps { overflow: auto; padding: 16px 18px; columns: 330px; column-gap: 16px; }
+.reg-cat { break-inside: avoid; margin: 0 0 16px; padding: 10px; border: 2px solid var(--grille); border-radius: var(--rayon); background: var(--papier-panel); }
+.reg-sous { margin-top: 10px; }
+.reg-sous-btn, .reg-type { font-family: inherit; cursor: pointer; border: 2px solid var(--grille); background: var(--papier); color: var(--encre-douce); transition: border-color .15s, color .15s, background-color .15s; }
+.reg-sous-btn { display: block; width: 100%; text-align: left; padding: 5px 10px; border-radius: var(--rayon-petit); font-size: 12.5px; font-weight: 700; }
+.reg-sous-btn.active { background: var(--accent-clair); border-color: var(--accent); color: var(--accent-hover); }
+.reg-types { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 0 10px; }
+.reg-type { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.reg-type.active { background: var(--accent); border-color: var(--accent); color: var(--papier); }
+.reg-sous-btn:hover, .reg-type:hover { border-color: var(--accent); }
 .panel-btn-half { flex: 1 1 0; width: auto; text-align: center; padding: 8px 6px; font-size: 12.5px; }
 .panel-btn:hover { border-color: var(--accent); color: var(--accent); }
 .panel-btn.active { background-color: var(--accent); border-color: var(--accent); color: var(--papier); }
@@ -253,12 +275,26 @@ input.rep.expo { font-size: .7em; vertical-align: .7em; }
     </main>
   </div>
 
+  <div id="overlayReglages">
+    <div id="reglagesCarte" role="dialog" aria-label="Types de questions">
+      <div id="reglagesTete">
+        <h2>Types de questions</h2>
+        <span id="reglagesBilan"></span>
+        <button type="button" class="panel-btn panel-btn-half" id="btnRegToutCocher">Tout cocher</button>
+        <button type="button" class="panel-btn panel-btn-half" id="btnRegToutDecocher">Tout décocher</button>
+        <button type="button" class="panel-btn panel-btn-half active" id="btnTermineReglages">Terminé</button>
+        <button id="btnFermerReglages" type="button" aria-label="Fermer">×</button>
+      </div>
+      <div id="reglagesCorps"></div>
+    </div>
+  </div>
   <div id="overlayGuide">
     <div id="guideCarte">
       <button id="btnFermerGuide" type="button" aria-label="Fermer">×</button>
       <h2>Mode d'emploi</h2>
       <h3>Objectif</h3>
-      <p>Répondre vite et bien aux automatismes de 3<sup>e</sup> : environ 86 types de questions, répartis en huit catégories : les sept de la sélection d'automatismes de MathALÉA, plus les conversions (avec une sous-classe « Durées »), présentes dans chaque quiz.</p>
+      <p>Répondre vite et bien aux automatismes de 3<sup>e</sup> : environ 86 types de questions, répartis en dix catégories. La géométrie plane et l'espace sont séparés, et les conversions forment une catégorie à part, présente dans chaque quiz.</p>
+      <p><b>Cibler une révision :</b> le bouton « Choisir les types de questions… » ouvre les réglages sur trois niveaux (catégorie, sous-menu, type de question) ; coche seulement ce qui est à travailler. L'adresse de la page retient la sélection : on peut la garder en favori ou la donner aux élèves.</p>
       <h3>Catégories</h3>
       <p>Choisis dans le panneau de gauche les catégories à travailler ; le nombre indique combien d'automatismes différents chacune contient. Avec les sept cochées, un quiz pose 2 questions de géométrie, 1 d'algorithmique, 2 de mesures, 2 de nombres, 1 de calcul littéral, 1 de proportionnalité et 1 de statistiques ou probabilités.</p>
       <h3>Atelier / Quiz</h3>
@@ -423,15 +459,15 @@ function genSci() {
 
 /** N et P sont-ils divisibles par 3 (ou 9) ? */
 function genDivisibilite() {
-  const d = pick([3, 9]), cas = R(0, 3);           // 0 : les deux, 1 : aucun, 2 : N seul, 3 : P seul
+  const d = pick([3, 9]), cas = R(0, 3);           // 0 : les deux, 1 : aucun, 2 : le premier seul, 3 : le second seul
   const nombre = divisible => { let x; do { x = R(1001, 9999); } while ((x % d === 0) !== divisible || x % 10 === 0); return x; };
   const somme = x => String(x).split('').reduce((s, c) => s + +c, 0);
   let N, P;
   do { N = nombre(cas === 0 || cas === 2); P = nombre(cas === 0 || cas === 3); } while (N === P);
-  const N_ = '<i>N</i>', P_ = '<i>P</i>';
+  const N_ = ex(fmt(N)), P_ = ex(fmt(P));         // les nombres sont cités tels quels : pas de lettres dans « Nombres et calculs »
   const phrase = (x, l) => `${l} : ${String(x).split('').join(' + ')} = ${somme(x)}, ${somme(x) % d === 0 ? 'qui est' : "qui n'est pas"} dans la table de ${d}`;
   return {
-    html: `<p>On s'intéresse à la divisibilité par ${d} des nombres <span class="expr">${N_} = ${fmt(N)}</span> et <span class="expr">${P_} = ${fmt(P)}</span>.</p>`,
+    html: `<p>On s'intéresse à la divisibilité par ${d} des nombres ${N_} et ${P_}.</p>`,
     qcm: { col1: true, bonne: cas, choix: [
       `${N_} et ${P_} sont tous les deux divisibles par ${d}`,
       `Aucun des deux nombres n'est divisible par ${d}`,
@@ -539,7 +575,7 @@ function genVolume() {
   return {
     html: `<p>Un pavé droit a pour dimensions : ${fmt(l1)} ${u} de long, ${fmt(l2)} ${u} de large et ${fmt(h)} ${u} de haut.<br>Le volume de ce pavé est de :</p>`,
     qcm: { bonne: vals.indexOf(V), choix: vals.map(v => `${fmt(v)} ${u}<sup>3</sup>`) },
-    correction: `Volume = longueur × largeur × hauteur = ${fmt(l1)} × ${fmt(l2)} × ${fmt(h)} = ${fmt(V)} ${u}<sup>3</sup>.`,
+    correction: `Volume = longueur × largeur × hauteur = ${fmt(l1)} ${u} × ${fmt(l2)} ${u} × ${fmt(h)} ${u} = ${fmt(V)} ${u}<sup>3</sup>.`,
   };
 }
 
@@ -642,8 +678,8 @@ function qcmDe(bon, leurres, col1) {
   return { choix, bonne: choix.indexOf(bon), col1 };
 }
 const ouiNon = oui => ({ choix: ['Oui', 'Non'], bonne: oui ? 0 : 1 });
-/** Durée en minutes → « 2 h 30 min » */
-const hm = m => [Math.floor(m / 60) ? `${Math.floor(m / 60)} h` : '', m % 60 ? `${m % 60} min` : ''].filter(Boolean).join(' ');
+/** Durée en minutes → « 2 h + 30 min » */
+const hm = m => [Math.floor(m / 60) ? `${Math.floor(m / 60)} h` : '', m % 60 ? `${m % 60} min` : ''].filter(Boolean).join(' + ');   // 1 h + 5 min : toujours avec le « + »
 /** Fraction irréductible attendue, saisie a/b. */
 const fracOk = (n, d, irred) => s => {
   const m = /^(-?\d+)\/(\d+)$/.exec(String(s).replace(/\s/g, '').replace(/[−–]/g, '-'));
@@ -745,7 +781,7 @@ function gThales() {
       </div><div>${svg}<p class="aide">La figure n'est pas à l'échelle.</p></div></div>`,
     champs: [N(chercheGrand ? s * k : s)],
     correction: `D'après le théorème de Thalès, ${fr(it(A + M), it(A + B))} = ${fr(it(A + P), it(A + C))} = ${fr(it(M + P), it(B + C))}. Comme ${it(A + B)} = ${fmt(k)} × ${it(A + M)}, on a ${chercheGrand
-      ? `${it(grand)} = ${fmt(k)} × ${s} = <b>${fmt(s * k)} cm</b>` : `${it(petit)} = ${fmt(s * k)} : ${fmt(k)} = <b>${s} cm</b>`}.`,
+      ? `${it(grand)} = ${fmt(k)} × ${s} cm = <b>${fmt(s * k)} cm</b>` : `${it(petit)} = ${fmt(s * k)} cm : ${fmt(k)} = <b>${s} cm</b>`}.`,
   };
 }
 function gTrigo() {
@@ -820,19 +856,19 @@ function mMinutes() {
   let m; do { m = R(61, 599); } while (m % 60 === 0);
   const h = Math.floor(m / 60);
   return {
-    html: `<p>Convertir ${ex(m + ' min')} en heures et minutes.</p>${rep(`${m} min = ${champ(0, 70, 'numeric')} h ${champ(1, 70, 'numeric')} min`)}`,
+    html: `<p>Convertir ${ex(m + ' min')} en heures et minutes.</p>${rep(`${m} min = ${champ(0, 70, 'numeric')} h + ${champ(1, 70, 'numeric')} min`)}`,
     champs: [N(h), N(m % 60)],
-    correction: `${m} = ${h} × 60 + ${m % 60}, donc ${m} min = <b>${hm(m)}</b>.`,
+    correction: `${m} min = ${h} × 60 min + ${m % 60} min = <b>${hm(m)}</b>.`,
   };
 }
 function mDuree() {
   const t = R(0, 4);
   let q, r, u, expl;
-  if (t === 0) { const h = R(1, 5), mi = pick([5, 10, 15, 20, 25, 35, 40, 45, 50]); q = `${h} h ${mi} min`; r = 60 * h + mi; u = 'min'; expl = `${h} × 60 + ${mi}`; }
-  else if (t === 1) { const h = R(0, 4) + pick([0.25, 0.5, 0.75]); q = `${fmt(h)} h`; r = h * 60; u = 'min'; expl = `${fmt(h)} × 60`; }
-  else if (t === 2) { const mi = R(2, 15); q = `${mi} min`; r = 60 * mi; u = 's'; expl = `${mi} × 60`; }
-  else if (t === 3) { const j = R(2, 7); q = `${j} jours`; r = 24 * j; u = 'h'; expl = `${j} × 24`; }
-  else { const mi = R(2, 12); q = `${60 * mi} s`; r = mi; u = 'min'; expl = `${60 * mi} : 60`; }
+  if (t === 0) { const h = R(1, 5), mi = pick([5, 10, 15, 20, 25, 35, 40, 45, 50]); q = `${h} h + ${mi} min`; r = 60 * h + mi; u = 'min'; expl = `${h} × 60 min + ${mi} min`; }
+  else if (t === 1) { const h = R(0, 4) + pick([0.25, 0.5, 0.75]); q = `${fmt(h)} h`; r = h * 60; u = 'min'; expl = `${fmt(h)} × 60 min`; }
+  else if (t === 2) { const mi = R(2, 15); q = `${mi} min`; r = 60 * mi; u = 's'; expl = `${mi} × 60 s`; }
+  else if (t === 3) { const j = R(2, 7); q = `${j} jours`; r = 24 * j; u = 'h'; expl = `${j} × 24 h`; }
+  else { const mi = R(2, 12); q = `${60 * mi} s`; r = mi; u = 'min'; expl = `${mi} × 60 s`; }
   return {
     html: `<p>Compléter l'égalité :</p>${rep(`${ex(q)} = ${champ(0, 110)} ${ex(u)}`)}`,
     champs: [N(r)],
@@ -866,29 +902,29 @@ const mVolumesCubes = () => conversion(['m', 'dm', 'cm', 'mm'].map(u => `${u}<su
 function mPerimetre() {
   const t = R(0, 3), u = pick(['cm', 'm', 'dm']);
   if (t === 0) { const c = pick([R(2, 12), R(11, 99) / 10]);
-    return { html: `<p>Calculer le périmètre d'un carré de côté ${fmt(c)} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(4 * c)], correction: `4 × ${fmt(c)} = <b>${fmt(4 * c)} ${u}</b>.` }; }
+    return { html: `<p>Calculer le périmètre d'un carré de côté ${fmt(c)} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(4 * c)], correction: `4 × ${fmt(c)} ${u} = <b>${fmt(4 * c)} ${u}</b>.` }; }
   if (t === 1) { const L = R(5, 15), l = R(2, L - 1);
-    return { html: `<p>Calculer le périmètre d'un rectangle de longueur ${L} ${u} et de largeur ${l} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(2 * (L + l))], correction: `2 × (${L} + ${l}) = <b>${2 * (L + l)} ${u}</b>.` }; }
+    return { html: `<p>Calculer le périmètre d'un rectangle de longueur ${L} ${u} et de largeur ${l} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(2 * (L + l))], correction: `2 × (${L} ${u} + ${l} ${u}) = 2 × ${L + l} ${u} = <b>${2 * (L + l)} ${u}</b>.` }; }
   const d = t === 2 ? 2 * R(2, 9) : R(2, 15);
   return {
     html: `<p>Calculer le périmètre <b>exact</b> d'un cercle de ${t === 2 ? `rayon ${d / 2}` : `diamètre ${d}`} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u}`)}${AIDE_PI}`,
     champs: [PI(d)],
-    correction: `Périmètre = π × diamètre = ${t === 2 ? `π × 2 × ${d / 2} = ` : ''}<b>${d}π ${u}</b>.`,
+    correction: `Périmètre = π × diamètre = ${t === 2 ? `π × 2 × ${d / 2} ${u} = ` : `π × ${d} ${u} = `}<b>${d}π ${u}</b>.`,
   };
 }
 function mAire() {
   const t = R(0, 4), u = pick(['cm', 'm', 'dm']), u2 = `${u}<sup>2</sup>`;
   if (t === 0) { const c = R(2, 12);
-    return { html: `<p>Calculer l'aire d'un carré de côté ${c} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(c * c)], correction: `${c} × ${c} = <b>${c * c} ${u2}</b>.` }; }
+    return { html: `<p>Calculer l'aire d'un carré de côté ${c} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(c * c)], correction: `${c} ${u} × ${c} ${u} = <b>${c * c} ${u2}</b>.` }; }
   if (t === 1) { const L = R(5, 12), l = pick([R(2, 4), R(11, 49) / 10]);
-    return { html: `<p>Calculer l'aire d'un rectangle de longueur ${L} ${u} et de largeur ${fmt(l)} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(L * l)], correction: `${L} × ${fmt(l)} = <b>${fmt(L * l)} ${u2}</b>.` }; }
+    return { html: `<p>Calculer l'aire d'un rectangle de longueur ${L} ${u} et de largeur ${fmt(l)} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(L * l)], correction: `${L} ${u} × ${fmt(l)} ${u} = <b>${fmt(L * l)} ${u2}</b>.` }; }
   if (t === 2) { const b = 2 * R(2, 8), h = R(3, 11);
-    return { html: `<p>Calculer l'aire d'un triangle dont un côté mesure ${b} ${u} et la hauteur associée ${h} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(b * h / 2)], correction: `(${b} × ${h}) : 2 = <b>${b * h / 2} ${u2}</b>.` }; }
+    return { html: `<p>Calculer l'aire d'un triangle dont un côté mesure ${b} ${u} et la hauteur associée ${h} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(b * h / 2)], correction: `(${b} ${u} × ${h} ${u}) : 2 = ${b * h} ${u2} : 2 = <b>${b * h / 2} ${u2}</b>.` }; }
   const r = R(2, 9);
   return {
     html: `<p>Calculer l'aire <b>exacte</b> d'un disque de ${t === 3 ? `rayon ${r}` : `diamètre ${2 * r}`} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u2}`)}${AIDE_PI}`,
     champs: [PI(r * r)],
-    correction: `Aire = π × rayon<sup>2</sup> = π × ${r}<sup>2</sup> = <b>${r * r}π ${u2}</b>.`,
+    correction: `Aire = π × rayon<sup>2</sup> = π × (${r} ${u})<sup>2</sup> = <b>${r * r}π ${u2}</b>.`,
   };
 }
 function mAireTriRect() {
@@ -896,27 +932,27 @@ function mAireTriRect() {
   return {
     html: `<p>Le triangle ${it(A + B + C)} est rectangle en ${it(A)}, avec ${it(A + B)} = ${a} ${u} et ${it(A + C)} = ${b} ${u}.</p>${rep(`Son aire vaut ${champ(0)} ${u}<sup>2</sup>`)}`,
     champs: [N(a * b / 2)],
-    correction: `Les côtés de l'angle droit servent de base et de hauteur : (${a} × ${b}) : 2 = <b>${a * b / 2} ${u}<sup>2</sup></b>.`,
+    correction: `Les côtés de l'angle droit servent de base et de hauteur : (${a} ${u} × ${b} ${u}) : 2 = ${a * b} ${u}<sup>2</sup> : 2 = <b>${a * b / 2} ${u}<sup>2</sup></b>.`,
   };
 }
 function mVolumes() {
   const t = R(0, 4), u = pick(['cm', 'm', 'dm']), u3 = `${u}<sup>3</sup>`;
   if (t === 0) { const a = pick([2, 3, 4, 5, 10]);
-    return { html: `<p>Calculer le volume d'un cube d'arête ${a} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`, champs: [N(a ** 3)], correction: `${a} × ${a} × ${a} = <b>${fmt(a ** 3)} ${u3}</b>.` }; }
+    return { html: `<p>Calculer le volume d'un cube d'arête ${a} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`, champs: [N(a ** 3)], correction: `${a} ${u} × ${a} ${u} × ${a} ${u} = <b>${fmt(a ** 3)} ${u3}</b>.` }; }
   if (t === 1) { const r = R(2, 5), h = R(2, 10);
     return { html: `<p>Calculer le volume <b>exact</b> d'un cylindre de rayon ${r} ${u} et de hauteur ${h} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u3}`)}${AIDE_PI}`, champs: [PI(r * r * h)],
-      correction: `Volume = aire de la base × hauteur = π × ${r}<sup>2</sup> × ${h} = <b>${r * r * h}π ${u3}</b>.` }; }
+      correction: `Volume = aire de la base × hauteur = π × (${r} ${u})<sup>2</sup> × ${h} ${u} = <b>${r * r * h}π ${u3}</b>.` }; }
   if (t === 2) { const c = R(2, 9), h = 3 * R(1, 4);
     return { html: `<p>Calculer le volume d'une pyramide de hauteur ${h} ${u} dont la base est un carré de côté ${c} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`, champs: [N(c * c * h / 3)],
-      correction: `Volume = (aire de la base × hauteur) : 3 = (${c * c} × ${h}) : 3 = <b>${c * c * h / 3} ${u3}</b>.` }; }
+      correction: `Volume = (aire de la base × hauteur) : 3 = (${c * c} ${u}<sup>2</sup> × ${h} ${u}) : 3 = ${c * c * h} ${u3} : 3 = <b>${c * c * h / 3} ${u3}</b>.` }; }
   if (t === 3) { const r = R(2, 6), h = 3 * R(1, 4);
     return { html: `<p>Calculer le volume <b>exact</b> d'un cône de rayon ${r} ${u} et de hauteur ${h} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u3}`)}${AIDE_PI}`, champs: [PI(r * r * h / 3)],
-      correction: `Volume = (π × ${r}<sup>2</sup> × ${h}) : 3 = <b>${r * r * h / 3}π ${u3}</b>.` }; }
+      correction: `Volume = (π × (${r} ${u})<sup>2</sup> × ${h} ${u}) : 3 = ${r * r * h}π ${u3} : 3 = <b>${r * r * h / 3}π ${u3}</b>.` }; }
   const b = 2 * R(2, 6), hb = R(3, 9), h = 3 * R(1, 4);
   return {
     html: `<p>Calculer le volume d'une pyramide de hauteur ${h} ${u} dont la base est un triangle : un côté mesure ${b} ${u} et la hauteur associée ${hb} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`,
     champs: [N(b * hb / 2 * h / 3)],
-    correction: `Aire de la base : (${b} × ${hb}) : 2 = ${b * hb / 2} ${u}<sup>2</sup>. Volume = (${b * hb / 2} × ${h}) : 3 = <b>${b * hb / 2 * h / 3} ${u3}</b>.`,
+    correction: `Aire de la base : (${b} ${u} × ${hb} ${u}) : 2 = ${b * hb / 2} ${u}<sup>2</sup>. Volume = (${b * hb / 2} ${u}<sup>2</sup> × ${h} ${u}) : 3 = <b>${b * hb / 2 * h / 3} ${u3}</b>.`,
   };
 }
 
@@ -1009,7 +1045,7 @@ function nFracQuantite() {
   return {
     html: rep(`Calculer ${ex(fr(a, b))} de ${ex(`${fmt(q * b)} ${u}`)} : ${champ(0)} ${u}`),
     champs: [N(a * q)],
-    correction: `${fmt(q * b)} : ${b} = ${fmt(q)}, puis ${fmt(q)} × ${a} = <b>${fmt(a * q)} ${u}</b>.`,
+    correction: `${fmt(q * b)} ${u} : ${b} = ${fmt(q)} ${u}, puis ${fmt(q)} ${u} × ${a} = <b>${fmt(a * q)} ${u}</b>.`,
   };
 }
 function nPourcent() {
@@ -1196,7 +1232,7 @@ function pDistance() {
   return {
     html: `<p>Une voiture roule à la vitesse moyenne de ${v} km/h pendant ${hm(m)}.</p>${rep(`Distance parcourue : ${champ(0)} km`)}`,
     champs: [N(v * m / 60)],
-    correction: `En 60 min, elle parcourt ${v} km. En ${hm(m)} (${m} min), elle parcourt ${v} × ${m} : 60 = <b>${fmt(v * m / 60)} km</b>.`,
+    correction: `En 60 min, elle parcourt ${v} km. En ${hm(m)}${hm(m) === `${m} min` ? '' : ` (${m} min)`}, elle parcourt ${v} km × ${m} : 60 = <b>${fmt(v * m / 60)} km</b>.`,
   };
 }
 function pVitesse() {
@@ -1204,7 +1240,7 @@ function pVitesse() {
   return {
     html: `<p>On parcourt ${fmt(v * m / 60)} km en ${hm(m)}.</p>${rep(`Vitesse moyenne : ${champ(0)} km/h`)}`,
     champs: [N(v)],
-    correction: `${hm(m)} = ${fmt(m / 60)} h, et vitesse = distance : durée = ${fmt(v * m / 60)} : ${fmt(m / 60)} = <b>${v} km/h</b>.`,
+    correction: `${hm(m)} = ${fmt(m / 60)} h, et vitesse = distance : durée = ${fmt(v * m / 60)} km : ${fmt(m / 60)} h = <b>${v} km/h</b>.`,
   };
 }
 function pTemps() {
@@ -1212,7 +1248,7 @@ function pTemps() {
   return {
     html: `<p>Combien de temps faut-il pour parcourir ${fmt(v * m / 60)} km à la vitesse moyenne de ${v} km/h ?</p>${rep(`${champ(0)} min`)}`,
     champs: [N(m)],
-    correction: `À ${v} km/h, on parcourt ${v} km en 60 min. Durée = ${fmt(v * m / 60)} : ${v} × 60 = <b>${m} min</b>.`,
+    correction: `À ${v} km/h, on parcourt ${v} km en 60 min. Durée = (${fmt(v * m / 60)} : ${v}) × 60 min = <b>${m} min</b>.`,
   };
 }
 function pPourcentage() {
@@ -1229,7 +1265,7 @@ function pEchelle() {
   return {
     html: `<p>Sur une carte à l'échelle ${ex(fr(1, fmt(E)))}, deux villages sont distants de ${d} cm.</p>${rep(`Distance réelle : ${champ(0)} ${enKm ? 'km' : 'm'}`)}`,
     champs: [N(r)],
-    correction: `1 cm sur la carte représente ${fmt(E)} cm dans la réalité. ${d} × ${fmt(E)} = ${fmt(d * E)} cm = <b>${fmt(r)} ${enKm ? 'km' : 'm'}</b>.`,
+    correction: `1 cm sur la carte représente ${fmt(E)} cm dans la réalité. ${d} cm × ${fmt(E)} = ${fmt(d * E)} cm = <b>${fmt(r)} ${enKm ? 'km' : 'm'}</b>.`,
   };
 }
 function pNouveauPrix() {
@@ -1237,7 +1273,7 @@ function pNouveauPrix() {
   return {
     html: `<p>Un article coûte ${P} €. Son prix ${hausse ? 'augmente' : 'baisse'} de ${t} %.</p>${rep(`Nouveau prix : ${champ(0)} €`)}`,
     champs: [N(r)],
-    correction: `${t} % de ${P} € = ${fmt(P * t / 100)} €, donc le nouveau prix est ${P} ${hausse ? '+' : '−'} ${fmt(P * t / 100)} = <b>${fmt(r)} €</b>.`,
+    correction: `${t} % de ${P} € = ${fmt(P * t / 100)} €, donc le nouveau prix est ${P} € ${hausse ? '+' : '−'} ${fmt(P * t / 100)} € = <b>${fmt(r)} €</b>.`,
   };
 }
 function pCalculBaisse() {
@@ -1593,55 +1629,83 @@ function sGraphique() {
 }
 
 /* ================= Catalogue =================
-   Les sept catégories de la sélection d'automatismes de MathALÉA, plus « Conversions », sortie de
-   « Grandeurs et mesures » pour qu'un quiz en contienne toujours une ; poids = nombre de questions
-   de la catégorie dans un quiz de 10 quand tout est coché (total : 10).
-   Une catégorie peut être découpée en sous-classes (sous), que l'on coche séparément. */
+   Les catégories de la sélection d'automatismes de MathALÉA, avec deux aménagements : « Espace » est séparé de
+   « Géométrie plane » (il reçoit aussi les volumes), et « Conversions » est sortie de « Grandeurs et mesures ».
+   poids = nombre de places de la catégorie dans la pioche. Le total fait 12 : un tour de 10 questions laisse
+   de côté deux places au hasard, jamais celle d'une catégorie « garanti » (Conversions). */
 const CATEGORIES = [
-  { id: 'G', nom: 'Espace et géométrie', poids: 2, autos: [
-    ['Coordonnées dans un repère', genRepere], ['Nature d\'un parallélogramme', gParallelo], ['Angles aigus d\'un triangle rectangle', gAngleTriRect],
-    ['Angles complémentaires, supplémentaires', genAngles], ['Calculer un angle complémentaire ou supplémentaire', gAngleAutre], ['Angles particuliers', gAngleType],
-    ['Somme des angles d\'un triangle', gSommeTriangle], ['Pythagore : hypoténuse', gPythagoreHyp], ['Pythagore : côté de l\'angle droit', gPythagoreCote],
-    ['Théorème de Thalès', gThales], ['Cosinus, sinus, tangente', gTrigo], ['Quadrilatère codé', gQuadriCode], ['Reconnaître un solide', gSolide],
-    ['Retrouver un point par ses coordonnées', gPointCoord], ['Image par une translation', gTranslation]] },
-  { id: 'I', nom: 'Algorithmique', poids: 1, autos: [['Programme de calcul en blocs', genScratch], ['Programmer un polygone régulier', genPolygone], ['Tracer un parallélogramme', genParallelogramme]] },
-  { id: 'M', nom: 'Grandeurs et mesures', poids: 1, autos: [
-    ['Calculer un périmètre', mPerimetre], ['Calculer une aire', mAire], ['Aire d\'un triangle rectangle', mAireTriRect],
-    ['Volume du pavé droit', genVolume], ['Calculer un volume', mVolumes]] },
-  { id: 'C', nom: 'Conversions', poids: 1, sous: [
-    { id: 'CU', nom: 'Longueurs, aires, volumes', autos: [
-      ['Longueurs, masses, capacités', mLongueurs], ['Convertir des aires', mAires], ['Convertir des volumes', mVolumesCubes], ['Volumes et capacités', genConversion]] },
-    { id: 'CD', nom: 'Durées', autos: [
-      ['Minutes en heures et minutes', mMinutes], ['Convertir des durées', mDuree], ['Unités de durée', mUnitesDuree]] }] },
-  { id: 'N', nom: 'Nombres et calculs', poids: 2, autos: [
-    ['Écriture fractionnaire d\'un décimal', nDecFrac], ['Valeur décimale d\'une fraction', nFracDec], ['Somme de décimaux relatifs', nSommeDec], ['Comparer des relatifs', nComparer],
-    ['Opérations sur les relatifs', nOpRelatifs], ['Opérations sur les fractions', nOpFractions], ['Simplifier une fraction', nSimplifier], ['Tiers, quart, cinquième', nTiers],
-    ['Fraction d\'une quantité', nFracQuantite], ['Pourcentage d\'un nombre', nPourcent], ['Décomposer une fraction', nDecomposer], ['Décimal, fraction, pourcentage', nDecPourcent],
-    ['Notation scientifique', genSci], ['Notation scientifique → décimal', nSciInverse], ['Carrés', nCarre], ['Divisibilité par 3 ou 9', genDivisibilite],
-    ['Critères de divisibilité', nCritere], ['Écrire une expression littérale', nExprLitt], ['Équation du type ax + b = c', nEquation], ['Abscisse sur un axe gradué', nAxe], ['Abscisse relative sur un axe', nAxeRelatif]] },
-  { id: 'L', nom: 'Calcul littéral', poids: 1, autos: [
-    ['Réduire une expression', genReduire], ['Valeur d\'une expression', lValeur], ['Développer', lDevelopper], ['Factoriser', genFactoriser],
-    ['Produit remarquable', lRemarquable], ['Reconnaître une forme factorisée', lFormeFactorisee], ['Tester une solution', lEstSolution], ['Résoudre une équation', lEquation]] },
-  { id: 'P', nom: 'Proportionnalité', poids: 1, autos: [
-    ['Reconnaître la proportionnalité', pTableau], ['Quatrième proportionnelle', pQuatrieme], ['Distance = vitesse × durée', pDistance], ['Vitesse moyenne', pVitesse],
-    ['Temps de trajet', pTemps], ['Calculer un pourcentage', pPourcentage], ['Échelle d\'une carte', pEchelle], ['Nouveau prix', pNouveauPrix],
-    ['Calcul d\'une variation en pourcentage', pCalculBaisse], ['Coefficient multiplicateur', pCoefficient], ['Pourcentage restant', pRestant], ['Proportionnalité sur un graphique', pGraphProp],
-    ['Lire un graphique de trajet', pLectureTrajet], ['Distance de freinage', pFreinage], ['Lire un prix sur un graphique', pLecturePrix]] },
-  { id: 'S', nom: 'Statistiques et probabilités', poids: 1, autos: [
-    ['Probabilité : urne', sUrne], ['Probabilité : dé', sDe], ['Événement contraire', sContraire], ['Probabilité : cartes', sCartes],
-    ['Médiane', genMediane], ['Moyenne', sMoyenne], ['Fréquence', sFrequence], ['Lire un diagramme en barres', sDiagramme],
-    ['Médiane à partir d\'un diagramme', sDiagrammeMediane], ['Tableau à double entrée', sTableau], ['Diagramme semi-circulaire', sSemiCirculaire], ['Lire un graphique', sGraphique]] },
+  { id: 'G', nom: 'Géométrie plane', poids: 2, sous: [
+    ['Repère et translation', [['Coordonnées dans un repère', genRepere], ['Retrouver un point par ses coordonnées', gPointCoord], ['Image par une translation', gTranslation]]],
+    ['Angles', [['Angles complémentaires, supplémentaires', genAngles], ['Calculer un angle complémentaire ou supplémentaire', gAngleAutre], ['Angles particuliers', gAngleType],
+      ['Somme des angles d\'un triangle', gSommeTriangle], ['Angles aigus d\'un triangle rectangle', gAngleTriRect]]],
+    ['Pythagore, Thalès, trigonométrie', [['Pythagore : hypoténuse', gPythagoreHyp], ['Pythagore : côté de l\'angle droit', gPythagoreCote], ['Théorème de Thalès', gThales], ['Cosinus, sinus, tangente', gTrigo]]],
+    ['Quadrilatères', [['Nature d\'un parallélogramme', gParallelo], ['Quadrilatère codé', gQuadriCode]]]] },
+  { id: 'E', nom: 'Espace', poids: 1, sous: [
+    ['Solides', [['Reconnaître un solide', gSolide]]],
+    ['Volumes', [['Volume du pavé droit', genVolume], ['Calculer un volume', mVolumes]]]] },
+  { id: 'I', nom: 'Algorithmique', poids: 1, sous: [
+    ['Programmes de calcul', [['Programme de calcul en blocs', genScratch]]],
+    ['Tracés', [['Programmer un polygone régulier', genPolygone], ['Tracer un parallélogramme', genParallelogramme]]]] },
+  { id: 'M', nom: 'Grandeurs et mesures', poids: 1, sous: [
+    ['Périmètres', [['Calculer un périmètre', mPerimetre]]],
+    ['Aires', [['Calculer une aire', mAire], ['Aire d\'un triangle rectangle', mAireTriRect]]]] },
+  { id: 'C', nom: 'Conversions', poids: 1, garanti: true, sous: [
+    ['Longueurs, aires, volumes', [['Longueurs, masses, capacités', mLongueurs], ['Convertir des aires', mAires], ['Convertir des volumes', mVolumesCubes], ['Volumes et capacités', genConversion]]],
+    ['Durées', [['Minutes en heures et minutes', mMinutes], ['Convertir des durées', mDuree], ['Unités de durée', mUnitesDuree]]]] },
+  { id: 'N', nom: 'Nombres et calculs', poids: 2, sous: [
+    ['Fractions', [['Écriture fractionnaire d\'un décimal', nDecFrac], ['Valeur décimale d\'une fraction', nFracDec], ['Simplifier une fraction', nSimplifier], ['Opérations sur les fractions', nOpFractions],
+      ['Tiers, quart, cinquième', nTiers], ['Fraction d\'une quantité', nFracQuantite], ['Décomposer une fraction', nDecomposer], ['Abscisse sur un axe gradué', nAxe]]],
+    ['Nombres relatifs', [['Somme de décimaux relatifs', nSommeDec], ['Comparer des relatifs', nComparer], ['Opérations sur les relatifs', nOpRelatifs], ['Abscisse relative sur un axe', nAxeRelatif]]],
+    ['Pourcentages', [['Pourcentage d\'un nombre', nPourcent], ['Décimal, fraction, pourcentage', nDecPourcent]]],
+    ['Puissances', [['Notation scientifique', genSci], ['Notation scientifique → décimal', nSciInverse], ['Carrés', nCarre]]],
+    ['Divisibilité', [['Divisibilité par 3 ou 9', genDivisibilite], ['Critères de divisibilité', nCritere]]]] },
+  { id: 'L', nom: 'Calcul littéral', poids: 1, sous: [
+    ['Expressions', [['Écrire une expression littérale', nExprLitt], ['Réduire une expression', genReduire], ['Valeur d\'une expression', lValeur]]],
+    ['Développer, factoriser', [['Développer', lDevelopper], ['Factoriser', genFactoriser], ['Produit remarquable', lRemarquable], ['Reconnaître une forme factorisée', lFormeFactorisee]]]] },
+  { id: 'Q', nom: 'Équations', poids: 1, sous: [
+    ['Tester une solution', [['Tester une solution', lEstSolution]]],
+    ['Résoudre', [['Équation du type ax + b = c', nEquation], ['Résoudre une équation', lEquation]]]] },
+  { id: 'P', nom: 'Proportionnalité', poids: 1, sous: [
+    ['Tableaux et graphiques', [['Reconnaître la proportionnalité', pTableau], ['Quatrième proportionnelle', pQuatrieme], ['Échelle d\'une carte', pEchelle],
+      ['Proportionnalité sur un graphique', pGraphProp], ['Lire un prix sur un graphique', pLecturePrix]]],
+    ['Vitesse, distance, durée', [['Distance = vitesse × durée', pDistance], ['Vitesse moyenne', pVitesse], ['Temps de trajet', pTemps], ['Lire un graphique de trajet', pLectureTrajet], ['Distance de freinage', pFreinage]]],
+    ['Pourcentages', [['Calculer un pourcentage', pPourcentage], ['Nouveau prix', pNouveauPrix], ['Calcul d\'une variation en pourcentage', pCalculBaisse], ['Coefficient multiplicateur', pCoefficient], ['Pourcentage restant', pRestant]]]] },
+  { id: 'S', nom: 'Statistiques et probabilités', poids: 1, sous: [
+    ['Probabilités', [['Probabilité : urne', sUrne], ['Probabilité : dé', sDe], ['Probabilité : cartes', sCartes], ['Événement contraire', sContraire]]],
+    ['Statistiques', [['Médiane', genMediane], ['Moyenne', sMoyenne], ['Fréquence', sFrequence], ['Médiane à partir d\'un diagramme', sDiagrammeMediane]]],
+    ['Lecture de données', [['Lire un diagramme en barres', sDiagramme], ['Tableau à double entrée', sTableau], ['Diagramme semi-circulaire', sSemiCirculaire], ['Lire un graphique', sGraphique]]]] },
 ];
+// Trois niveaux : catégorie → sous-menu → type de question. Identifiants courts pour le lien de sélection.
 CATEGORIES.forEach(c => {
-  c.autos = c.sous ? c.sous.flatMap(s => s.autos.map(([nom, gen]) => ({ nom, gen, cat: c, sous: s })))
-                   : c.autos.map(([nom, gen]) => ({ nom, gen, cat: c }));
+  c.sous = c.sous.map(([nom, types], j) => ({ id: c.id + '_' + j, nom, cat: c, autos: types }));
+  c.autos = [];
+  c.sous.forEach(s => { s.autos = s.autos.map(([nom, gen]) => { const a = { nom, gen, cat: c, sous: s, id: c.id + c.autos.length }; c.autos.push(a); return a; }); });
 });
-const SOUS = CATEGORIES.flatMap(c => c.sous || []);
 
 /* ================= Réglages (panneau latéral) ================= */
-const actifs = new Set(CATEGORIES.map(c => c.id));   // catégories cochées, au moins une
-const sousActifs = new Set(SOUS.map(s => s.id));       // sous-classes cochées, au moins une par catégorie
-const autosActifs = c => c.autos.filter(a => !a.sous || sousActifs.has(a.sous.id));
+const actifs = new Set(CATEGORIES.map(c => c.id));   // catégories cochées (aucune : l'appli attend un choix)
+const typesExclus = new Set();                        // types de questions décochés (identifiants a.id)
+const autosActifs = c => c.autos.filter(a => !typesExclus.has(a.id));
+const toutRemettre = c => c.autos.forEach(a => typesExclus.delete(a.id));
+
+/** Sélection ↔ adresse : #sel=G,L1,L2,C4 liste les catégories entières (lettre seule) et les types cochés (rien quand tout est coché),
+ *  pour retrouver ou partager une révision ciblée. */
+function ecrireSelection() {
+  const complet = CATEGORIES.every(c => actifs.has(c.id)) && typesExclus.size === 0;
+  const sel = CATEGORIES.filter(c => actifs.has(c.id)).flatMap(c => autosActifs(c).length === c.autos.length ? [c.id] : autosActifs(c).map(a => a.id)).join(',');
+  try { history.replaceState(null, '', complet ? location.pathname + location.search : '#sel=' + sel); } catch (e) { /* adresse non modifiable */ }
+}
+function lireSelection() {
+  const m = /^#sel=([A-Za-z0-9,]+)$/.exec(location.hash);
+  if (!m) return;
+  const voulus = new Set(m[1].split(','));
+  CATEGORIES.forEach(c => { if (voulus.has(c.id)) c.autos.forEach(a => voulus.add(a.id)); });   // lettre seule = catégorie entière
+  const cats = CATEGORIES.filter(c => c.autos.some(a => voulus.has(a.id)));
+  if (!cats.length) return;
+  actifs.clear(); typesExclus.clear();
+  cats.forEach(c => { actifs.add(c.id); c.autos.forEach(a => { if (!voulus.has(a.id)) typesExclus.add(a.id); }); });
+}
+lireSelection();
 let sacs = {};                                        // par catégorie : automatismes pas encore tirés
 
 /* ================= Déroulement ================= */
@@ -1651,7 +1715,11 @@ const retourMsg = (cls, txt) => { const r = document.getElementById('retour'); r
 
 /** Tire une catégorie (selon son poids), puis un automatisme pas encore vu de cette catégorie. */
 function genererQuestion() {
-  if (piocheEnCours.length === 0) piocheEnCours = shuffle(CATEGORIES.filter(c => actifs.has(c.id)).flatMap(c => Array(c.poids).fill(c)));
+  if (piocheEnCours.length === 0) {
+    const places = shuffle(CATEGORIES.filter(c => actifs.has(c.id)).flatMap(c => Array(c.poids).fill(c)));
+    const sures = places.filter(c => c.garanti), autres = places.filter(c => !c.garanti);
+    piocheEnCours = shuffle([...sures, ...autres.slice(0, Math.max(0, 10 - sures.length))]);   // au plus 10 places par tour
+  }
   const cat = piocheEnCours.shift();
   if (!sacs[cat.id] || !sacs[cat.id].length) sacs[cat.id] = shuffle(autosActifs(cat));
   const a = sacs[cat.id].shift();
@@ -1667,6 +1735,11 @@ function genererQuestion() {
 function demarrerQuestion() {
   const c = cont();
   c.innerHTML = '';
+  if (actifs.size === 0) {           // rien de coché : on attend un choix
+    question = null;
+    c.innerHTML = `<div class="carte"><p>Aucun type de question n'est coché.</p><p class="aide">Coche une catégorie, ou ouvre « Choisir les types de questions… » pour cibler un sous-menu ou un type.</p></div>`;
+    return;
+  }
   if (etatJeu === 'quiz' && !quizDemarre) return;
   if (etatJeu === 'quiz' && questionCount >= NB_QUESTIONS) { showScore(); return; }
 
@@ -1688,7 +1761,7 @@ function demarrerQuestion() {
 
 /** Une seule tentative : la réponse est corrigée, puis on passe à la suite. */
 function valider() {
-  if (repondu) return;
+  if (repondu || !question) return;
   const q = question;
   let juste;
   if (q.qcm) {
@@ -1798,7 +1871,7 @@ function lancerQuiz() {
 
 /* ================= Panneau latéral ================= */
 /** Tout changement de réglage régénère immédiatement la question. */
-function reglageChange() { piocheEnCours = []; sacs = {}; demarrerQuestion(); }
+function reglageChange() { piocheEnCours = []; sacs = {}; ecrireSelection(); demarrerQuestion(); }
 
 function groupe(panneau, titre, contenu) {
   const g = document.createElement('div');
@@ -1813,51 +1886,91 @@ function groupe(panneau, titre, contenu) {
   panneau.appendChild(f);
 }
 
-/** Catégories : multi-sélection par bascule, au moins une active. */
+/* Sélection à trois niveaux : catégorie → sous-menu → type de question.
+   Le panneau latéral ne montre que les catégories ; l'overlay « Réglages » montre les trois niveaux. */
+const nbActifs = types => types.filter(a => actifs.has(a.cat.id) && !typesExclus.has(a.id)).length;
+/** Ne garder, dans la catégorie c, que ces types (sert quand la catégorie était décochée). */
+function seulement(c, types) { actifs.add(c.id); c.autos.forEach(x => typesExclus.add(x.id)); types.forEach(a => typesExclus.delete(a.id)); }
+/** Retirer des types ; si plus rien ne reste, la catégorie se décoche. */
+function retirer(c, types) {
+  types.forEach(a => typesExclus.add(a.id));
+  if (!autosActifs(c).length) { actifs.delete(c.id); toutRemettre(c); }
+}
+function basculerCategorie(c) { if (actifs.has(c.id)) actifs.delete(c.id); else actifs.add(c.id); toutRemettre(c); }
+function basculerGroupe(c, types) {      // un sous-menu (tous ses types) ou un seul type
+  if (!actifs.has(c.id)) seulement(c, types);
+  else if (nbActifs(types)) retirer(c, types);
+  else types.forEach(a => typesExclus.delete(a.id));
+}
+const compte = (n, total) => `<span class="panel-nb">${n && n < total ? `${n}/${total}` : total}</span>`;
+
+/** Panneau latéral : une bascule par catégorie. */
 function construireSelecteurCategories(disabled) {
   const wrap = document.createElement('div');
   wrap.className = 'panel-type-list';
   CATEGORIES.forEach(c => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'panel-btn' + (actifs.has(c.id) ? ' active' : '');
-    btn.innerHTML = `${c.nom} <span class="panel-nb">${autosActifs(c).length}</span>`;
-    btn.disabled = disabled;
-    btn.addEventListener('click', () => {
-      if (actifs.has(c.id)) {
-        if (actifs.size === 1) return;
-        actifs.delete(c.id);
-      } else actifs.add(c.id);
-      if (c.sous) renderPanneauLateral(); else btn.classList.toggle('active', actifs.has(c.id));
-      reglageChange();
-    });
-    wrap.appendChild(btn);
-    // Sous-classes : visibles quand la catégorie est cochée, au moins une active.
-    if (c.sous && actifs.has(c.id)) c.sous.forEach(s => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'panel-btn panel-btn-sous' + (sousActifs.has(s.id) ? ' active' : '');
-      b.innerHTML = `${s.nom} <span class="panel-nb">${s.autos.length}</span>`;
-      b.disabled = disabled;
-      b.addEventListener('click', () => {
-        if (sousActifs.has(s.id)) {
-          if (c.sous.filter(t => sousActifs.has(t.id)).length === 1) return;
-          sousActifs.delete(s.id);
-        } else sousActifs.add(s.id);
-        renderPanneauLateral(); reglageChange();
-      });
-      wrap.appendChild(b);
-    });
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'panel-btn' + (actifs.has(c.id) ? ' active' : ''); b.disabled = disabled;
+    b.innerHTML = `${c.nom} ${compte(nbActifs(c.autos), c.autos.length)}`;
+    b.addEventListener('click', () => { basculerCategorie(c); renderPanneauLateral(); reglageChange(); });
+    wrap.appendChild(b);
   });
   return wrap;
 }
 
-/** Tout cocher / Tout décocher (il reste alors la première catégorie). */
+/** Overlay « Réglages » : les trois niveaux d'un coup d'œil, pour cibler une révision. */
+let reglagesModifies = false;
+function renderReglages() {
+  const corps = document.getElementById('reglagesCorps');
+  corps.innerHTML = '';
+  const bouton = (cls, html, action) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = cls; b.innerHTML = html;
+    b.addEventListener('click', () => { action(); reglagesModifies = true; renderReglages(); renderPanneauLateral(); });
+    return b;
+  };
+  CATEGORIES.forEach(c => {
+    const carte = document.createElement('section');
+    carte.className = 'reg-cat';
+    carte.appendChild(bouton('panel-btn' + (actifs.has(c.id) ? ' active' : ''), `${c.nom} ${compte(nbActifs(c.autos), c.autos.length)}`, () => basculerCategorie(c)));
+    c.sous.forEach(s => {
+      const bloc = document.createElement('div');
+      bloc.className = 'reg-sous';
+      bloc.appendChild(bouton('reg-sous-btn' + (nbActifs(s.autos) ? ' active' : ''), `${s.nom} ${compte(nbActifs(s.autos), s.autos.length)}`, () => basculerGroupe(c, s.autos)));
+      const types = document.createElement('div');
+      types.className = 'reg-types';
+      s.autos.forEach(a => types.appendChild(bouton('reg-type' + (nbActifs([a]) ? ' active' : ''), a.nom, () => basculerGroupe(c, [a]))));
+      bloc.appendChild(types);
+      carte.appendChild(bloc);
+    });
+    corps.appendChild(carte);
+  });
+  const n = CATEGORIES.reduce((t, c) => t + nbActifs(c.autos), 0);
+  document.getElementById('reglagesBilan').textContent = n ? `${n} type${n > 1 ? 's' : ''} de questions coché${n > 1 ? 's' : ''}` : 'Aucun type coché';
+}
+function ouvrirReglages() { reglagesModifies = false; renderReglages(); document.getElementById('overlayReglages').classList.add('ouvert'); }
+function fermerReglages() {
+  const o = document.getElementById('overlayReglages');
+  if (!o.classList.contains('ouvert')) return;
+  o.classList.remove('ouvert');
+  if (reglagesModifies) reglageChange();
+}
+function setupReglages() {
+  const o = document.getElementById('overlayReglages');
+  o.addEventListener('click', e => { if (e.target === o) fermerReglages(); });
+  document.getElementById('btnFermerReglages').onclick = fermerReglages;
+  document.getElementById('btnTermineReglages').onclick = fermerReglages;
+  const tout = action => () => { action(); reglagesModifies = true; renderReglages(); renderPanneauLateral(); };
+  document.getElementById('btnRegToutCocher').onclick = tout(() => { CATEGORIES.forEach(c => actifs.add(c.id)); typesExclus.clear(); });
+  document.getElementById('btnRegToutDecocher').onclick = tout(() => { actifs.clear(); typesExclus.clear(); });
+}
+
+/** Tout cocher / Tout décocher (catégories et types). */
 function construireRaccourcis(disabled) {
   const wrap = document.createElement('div');
   wrap.className = 'panel-groupe-paire';
-  [['Tout cocher', () => { CATEGORIES.forEach(c => actifs.add(c.id)); SOUS.forEach(s => sousActifs.add(s.id)); }],
-   ['Tout décocher', () => { actifs.clear(); actifs.add(CATEGORIES[0].id); }]].forEach(([lib, action]) => {
+  [['Tout cocher', () => { CATEGORIES.forEach(c => actifs.add(c.id)); typesExclus.clear(); }],
+   ['Tout décocher', () => { actifs.clear(); typesExclus.clear(); }]].forEach(([lib, action]) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'panel-btn panel-btn-half';
@@ -1876,7 +1989,11 @@ function renderPanneauLateral() {
 
   const bloc = document.createElement('div');
   bloc.className = 'panel-groupe';
-  bloc.append(construireSelecteurCategories(verrouille), construireRaccourcis(verrouille));
+  const btnReglages = document.createElement('button');
+  btnReglages.type = 'button'; btnReglages.className = 'panel-btn panel-btn-reglages'; btnReglages.disabled = verrouille;
+  btnReglages.textContent = 'Choisir les types de questions…';
+  btnReglages.onclick = ouvrirReglages;
+  bloc.append(construireSelecteurCategories(verrouille), construireRaccourcis(verrouille), btnReglages);
   groupe(panneau, 'Catégories', bloc);
 
   const label = document.createElement('div');
@@ -1899,6 +2016,7 @@ function renderPanneauLateral() {
     btnCommencer.className = 'panel-btn active';
     btnCommencer.textContent = 'Commencer le Quiz';
     btnCommencer.onclick = lancerQuiz;
+    btnCommencer.disabled = actifs.size === 0;
     panneau.append(label, btnCommencer);
   } else {
     label.textContent = 'Quiz';
@@ -1968,7 +2086,7 @@ function setupGuide() {
 }
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.getElementById('overlayGuide').classList.remove('ouvert');
+  if (e.key === 'Escape') { document.getElementById('overlayGuide').classList.remove('ouvert'); fermerReglages(); }
   if (e.key === 'Enter' && e.target.tagName !== 'INPUT') {
     const nextBtn = document.getElementById('btnSuivant');
     if (nextBtn) { e.preventDefault(); nextBtn.click(); }
@@ -1979,7 +2097,7 @@ window.onload = () => {
   setupEtatToggle();
   renderPanneauLateral();
   setupBoutonNouvelOnglet();
-  setupGuide();
+  setupGuide(); setupReglages();
   demarrerQuestion();
 };
 </script>
