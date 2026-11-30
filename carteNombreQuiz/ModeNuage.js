@@ -124,11 +124,18 @@ export class ModeNuage {
     const dejaVu = new Set(bonnes.map(e => e.string));
     const pieges = [];
 
+    // erreurs classiques d'élèves, toujours présentes (3,8 ≠ 3 + 1/8)
+    for (const e of piegesClassiques(cible)) {
+      if (dejaVu.has(e.string)) continue;
+      dejaVu.add(e.string);
+      pieges.push(e);
+    }
+
     for (const n of shuffle(nombresPieges(cible))) {
 
       if (pieges.length >= 7) break;
 
-      const ecr = shuffle(ecrituresExactes(n)).slice(0, rand(1, 2));
+      const ecr = shuffle(ecrituresExactes(n, { avecDenominateur: false })).slice(0, rand(1, 2));
 
       for (const e of ecr) {
         if (dejaVu.has(e.string)) continue;
@@ -461,7 +468,7 @@ function genererNombre() {
 
 /* toutes les écritures exactes (sans doublon) d'un nombre */
 
-function ecrituresExactes(nombre) {
+function ecrituresExactes(nombre, { avecDenominateur = true } = {}) {
 
   const res = [];
   const deja = new Set();
@@ -477,12 +484,57 @@ function ecrituresExactes(nombre) {
     ajouter(Ecriture.generer(nombre, forme, {}));
   }
 
-  for (const k of shuffle([2, 3, 4, 5]).slice(0, 2)) {
+  // une seule fraction équivalente, avec un petit facteur (×2 ou ×3)
+  if (avecDenominateur) {
+
+    const k = rand(2, 3);
     ajouter(Ecriture.generer(nombre, "fractionDenominateur", { kDenom: k }));
+
+    // écriture mixte NON simplifiée :
+    //   décimal     → à partir de la fraction décimale (3,8 → 3 + 8/10)
+    //   non décimal → à partir de la fraction équivalente (8/3 → 2 + 4/6)
+    const { a, b } = nombre.valeurNum;
+    let num, den;
+
+    if (nombre.isDecimal()) {
+      const dec = nombre.getValDec(12, false);
+      const d = dec.includes(".") ? dec.split(".")[1].length : 0;
+      den = 10 ** d;
+      num = Math.round(a * den / b);
+    } else {
+      num = a * k;
+      den = b * k;
+    }
+
+    ajouter(mixteNonSimplifiee(num, den));
+
   }
 
   return res;
 
+}
+
+/* écriture mixte "e + r/den" sans simplifier r/den
+   (rien si le nombre est < 1, entier, ou si r/den est déjà irréductible) */
+
+function mixteNonSimplifiee(num, den) {
+
+  const e = Math.floor(num / den);
+  const r = num % den;
+
+  if (e === 0 || r === 0 || pgcd(r, den) === 1) return null;
+
+  return {
+    string: `${e}+${r}/${den}`,
+    latex: `${e}+\\dfrac{${r}}{${den}}`,
+    statut: "exact"
+  };
+
+}
+
+function pgcd(x, y) {
+  while (y) [x, y] = [y, x % y];
+  return x;
 }
 
 /* valeurs approchées d'un nombre non décimal.
@@ -544,6 +596,49 @@ function formaterEntierDecale(N, decimales) {
   if (decimales <= 0) return String(N);
   const s = String(N).padStart(decimales + 1, "0");
   return `${s.slice(0, -decimales)}.${s.slice(-decimales)}`;
+}
+
+/* erreurs classiques : confondre les chiffres après la virgule
+   avec un dénominateur, et inversement.
+     3,8  → 3 + 1/8      0,4  → 1/4      0,25 → 1/25
+     3 + 1/8 → 3,8       1/4  → 0,4
+   On vérifie que le piège n'est pas égal au nombre. */
+
+function piegesClassiques(cible) {
+
+  const { a, b } = cible.valeurNum;
+  const res = [];
+
+  const ajouter = (string, latex, pa, pb) => {
+    if (pa * b === a * pb) return;   // égal au nombre : pas un piège
+    res.push({ string, latex, statut: "exact" });
+  };
+
+  const e = Math.floor(a / b);
+
+  // décimal avec 1 ou 2 chiffres après la virgule → e + 1/(chiffres)
+  if (cible.isDecimal() && b !== 1) {
+    const dec = cible.getValDec(12, false);
+    const chiffres = dec.split(".")[1];
+    if (chiffres && chiffres.length <= 2) {
+      const d = Number(chiffres);
+      if (d >= 2) {
+        if (e === 0) ajouter(`1/${d}`, `\\dfrac{1}{${d}}`, 1, d);
+        else ajouter(`${e}+1/${d}`, `${e}+\\dfrac{1}{${d}}`, e * d + 1, d);
+      }
+    }
+  }
+
+  // e + 1/q (ou 1/q) → e,q
+  const r = a - e * b;
+  if (r === 1 && b >= 2 && b <= 99) {
+    const den = b < 10 ? 10 : 100;
+    const str = `${e}.${String(b).padStart(String(den).length - 1, "0")}`;
+    ajouter(str, str, e * den + b, den);
+  }
+
+  return res;
+
 }
 
 /* nombres "proches" pour fabriquer des pièges */
