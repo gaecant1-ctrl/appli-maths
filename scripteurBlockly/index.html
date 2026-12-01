@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Le scripteur — Programmation</title>
+
+  <!-- Importer Blockly -->
+  <script src="https://unpkg.com/blockly/blockly.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+  :root{
+    --bg:#f5f1e8;
+    --panel:#fffdf8;
+    --ink:#1f2430;
+    --muted:#6b6f7a;
+    --border:#d9d2c3;
+    --accent:#2f5fd0;
+    --var:#a55b5b;    --var-bg:#fbeeee;   /* couleur des blocs variables */
+    --ok:#1f8a4c;     --ok-bg:#e3f4e8;    --ok-b:#86c79a;
+    --ko:#c0392b;     --ko-bg:#fbe6e3;
+    --manque:#e67e22;
+  }
+  *{box-sizing:border-box;}
+  html{font-size:18px;}
+  body{
+    margin:0;min-height:100vh;
+    background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.45;
+  }
+  button{font:inherit;cursor:pointer;}
+
+  /* En-tête */
+  header{
+    display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;
+    padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--border);
+  }
+  header h1{font-size:1.25rem;margin:0;margin-right:auto;}
+  .pastilles{display:flex;gap:6px;flex-wrap:wrap;}
+  .pastille{
+    width:30px;height:30px;border-radius:50%;border:2px solid var(--border);
+    background:var(--bg);font-size:.8rem;color:var(--muted);padding:0;
+  }
+  .pastille:hover{border-color:var(--accent);}
+  .pastille.fait{background:var(--ok);border-color:var(--ok);color:#fff;}
+  .pastille.actif{border-color:var(--accent);color:var(--accent);font-weight:700;box-shadow:0 0 0 2px #dde7ff;}
+  .pastille.fait.actif{color:#fff;}
+  #eleveInfo{font-size:.85rem;font-weight:600;}
+  .onglet{border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:.85rem;}
+  .onglet:hover{border-color:var(--accent);}
+
+  main{
+    display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;
+    max-width:1480px;margin:0 auto;padding:24px;
+  }
+  @media (max-width:1200px){
+    main{grid-template-columns:minmax(0,1fr) 250px;gap:16px;padding:16px;}
+    .scene{padding:18px;}
+    .plateau{gap:16px;}
+    header{gap:8px 12px;padding:12px 16px;}
+  }
+  @media (max-width:860px){ main{grid-template-columns:1fr;} }
+
+  /* Scène : le tableau et le programme */
+  .scene{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px;}
+  .entete h2{margin:0 0 6px;font-size:1.3rem;}
+  .entete .titre{font-weight:400;color:var(--muted);font-size:1rem;}
+  .consigne{margin:0 0 18px;font-weight:600;font-size:1.1rem;}
+  .plateau{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+  .gauche{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .legende{font-size:.85rem;color:var(--muted);max-width:300px;text-align:center;}
+  .programme{flex:1;min-width:300px;}
+  @media (max-width:640px){ .programme{min-width:0;} }
+  #blocklyDiv{height:580px;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+
+  /* Le tableau de nombres */
+  #tableau{border-collapse:separate;border-spacing:0;background:#fff;border-radius:10px;overflow:hidden;
+    box-shadow:0 0 0 1px var(--border),0 6px 10px rgba(0,0,0,.12);font-family:ui-monospace,Menlo,Consolas,monospace;}
+  #tableau th{background:#e6eefc;color:#1d3b8f;font-size:.8rem;padding:6px 8px;white-space:nowrap;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  #tableau tbody th{background:#f3f1ea;color:var(--muted);font-weight:400;width:34px;}
+  #tableau td{width:82px;height:34px;text-align:center;font-size:1.05rem;font-weight:700;border-left:1px solid #e6e1d4;border-top:1px solid #eee9dd;}
+  #tableau td.fantome{color:#9db4e6;font-weight:400;font-style:italic;}
+  #tableau td.ecrit{color:var(--ink);}
+  #tableau td.juste{color:var(--ok);background:var(--ok-bg);}
+  #tableau td.faux{color:#fff;background:var(--ko);}
+  #tableau td.manque{color:var(--manque);background:#fdf0e3;box-shadow:inset 0 0 0 2px var(--manque);}
+  #tableau td.nouveau{animation:flashCase .6s ease;}
+  @keyframes flashCase{0%{background:#ffc400;}100%{background:#fff;}}
+
+  /* Bloc en cours d'exécution : contour jaune épais (Blockly ne le rend presque pas visible) */
+  .blocklyHighlighted > .blocklyPath{stroke:#ffc400;stroke-width:5px;filter:drop-shadow(0 0 6px #ffc400);}
+  .blocklyScrollbarVertical{display:none;}
+
+  /* Colonne de droite */
+  .colonne{display:flex;flex-direction:column;gap:16px;align-self:start;position:sticky;top:16px;}
+  aside{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 20px;}
+  aside h3{margin:0 0 10px;font-size:1rem;}
+  .blocs{font-size:.9rem;margin:0 0 12px;padding:6px 10px;border-radius:8px;background:#fff6d6;display:flex;justify-content:space-between;gap:8px;}
+  .boutons{display:flex;flex-direction:column;gap:8px;}
+  .suite{
+    background:var(--accent);color:#fff;border:none;border-radius:10px;
+    padding:12px 22px;font-size:1.05rem;font-weight:600;width:100%;
+  }
+  .suite:hover{background:#2550b5;}
+  .second{width:100%;background:none;border:1px solid var(--border);border-radius:10px;padding:10px;color:var(--ink);font-size:.95rem;}
+  .second:hover{border-color:var(--accent);color:var(--accent);}
+  .vitesse{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:.85rem;color:var(--muted);}
+  .vitesse input{flex:1;accent-color:var(--accent);}
+
+  /* Message après l'exécution */
+  #messageContainer{display:flex;align-items:flex-start;gap:8px;border-radius:10px;padding:12px 14px;font-size:.95rem;margin-top:14px;}
+  #messageContainer.hidden{display:none;}
+  #messageContainer.ok{background:var(--ok-bg);border-left:5px solid var(--ok);}
+  #messageContainer.ko{background:var(--ko-bg);border-left:5px solid var(--ko);}
+  #messageContainer.info{background:#e6eefc;border-left:5px solid var(--accent);}
+  #messageAlerte{flex:1;}
+  #closeAlert{cursor:pointer;color:var(--muted);font-size:.8rem;line-height:1.6;}
+  #closeAlert:hover{color:var(--ko);}
+
+  /* Variables : une étiquette par variable, qui clignote quand sa valeur change */
+  .liste-variables{display:flex;gap:10px;margin-bottom:10px;}
+  .variable{
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1rem;font-weight:700;
+    padding:4px 12px;background:#fff;border:2px solid var(--var);border-radius:8px;color:var(--ink);
+  }
+  .variable.change{animation:flashVariable .6s ease;}
+  @keyframes flashVariable{
+    0%{background:#ffc400;transform:scale(1.15);}
+    100%{background:#fff;transform:scale(1);}
+  }
+
+  /* Tableau de suivi des variables */
+  .suivi{max-height:300px;overflow:auto;border:1px solid #ecd6d6;border-radius:8px;background:#fff;}
+  .suivi table{border-collapse:collapse;width:100%;font-size:.8rem;}
+  .suivi th{position:sticky;top:0;background:var(--var-bg);color:#6d3030;padding:4px 6px;text-align:left;}
+  .suivi td{padding:3px 6px;border-bottom:1px solid #f3e9e9;}
+  .suivi td + td, .suivi th + th{text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;width:34px;padding:3px 2px;}
+  .suivi tr.test td{color:var(--muted);font-style:italic;}
+  .suivi tr:last-child td{background:#fff6cc;}
+  .suivi .vide{color:var(--muted);font-style:italic;padding:8px;}
+
+  /* Accueil : tant qu'il n'y a pas de nom, la zone de travail est cachée */
+  .accueil{display:none;grid-column:1 / -1;max-width:760px;}
+  body.sans-nom .accueil{display:block;}
+  body.sans-nom main > .scene:not(.accueil), body.sans-nom .colonne{display:none;}
+  .accueil h2{margin:0 0 12px;font-size:1.3rem;}
+  .accueil p{margin:6px 0;font-size:1.05rem;}
+  .accueil label{display:block;margin-top:20px;font-weight:600;}
+  #champNom{display:block;width:100%;max-width:420px;font:inherit;font-weight:400;padding:10px 12px;margin-top:6px;border:2px solid var(--border);border-radius:10px;}
+  #champNom:focus{outline:none;border-color:var(--accent);}
+  #erreurNom{color:var(--ko);font-size:.85rem;min-height:1.3em;margin:4px 0;}
+  .accueil .actions{display:flex;justify-content:flex-end;}
+  .accueil .suite{width:auto;}
+
+  /* --- Zone de blocs la plus grande possible --- */
+  body{display:flex;flex-direction:column;height:100vh;}
+  header{flex:none;}
+  main{flex:1;min-height:0;width:100%;max-width:none;grid-template-rows:minmax(0,1fr);}
+  main > .scene:not(.accueil){display:flex;flex-direction:column;min-height:0;}
+  .plateau{flex:1;min-height:0;align-items:stretch;}
+  .gauche{align-self:flex-start;}
+  .programme{display:flex;flex-direction:column;}
+  #blocklyDiv{flex:1;height:auto;min-height:260px;position:relative;}
+  #blocklyDiv .injectionDiv{position:absolute;inset:0;}
+  .colonne{position:static;max-height:100%;overflow:auto;}
+  @media (max-width:1200px){ header .txt{display:none;} }
+  @media (max-width:860px){
+    body{height:auto;min-height:100vh;}
+    main{grid-template-rows:none;}
+    #blocklyDiv{flex:none;height:60vh;}
+    .colonne{max-height:none;}
+  }
+  @media (max-height:600px){
+    body{height:auto;min-height:100vh;}
+    main{grid-template-rows:none;}
+    #blocklyDiv{flex:none;height:380px;}
+    .colonne{max-height:none;}
+  }
+  </style>
+</head>
+<body>
+<header>
+  <h1>✏️ Le scripteur</h1>
+  <div class="pastilles" id="pastilles"></div>
+  <input type="number" id="exoInput" min="1" max="8" value="1" hidden>
+  <span id="eleveInfo"></span>
+  <button class="onglet" id="btnFiche" title="Fiche papier de l'exercice">🖨<span class="txt"> Fiche papier</span></button>
+  <button class="onglet" id="btnDiplome" title="Voir et imprimer le diplôme">🎓<span class="txt"> Diplôme</span></button>
+  <button class="onglet" id="newTabButton" title="Ouvrir l'activité en plein écran dans un nouvel onglet">↗<span class="txt"> Nouvel onglet</span></button>
+</header>
+<main>
+  <section class="scene accueil" id="accueil">
+    <h2>✏️ Le scripteur : programmation</h2>
+    <p>Le scripteur écrit des nombres dans les colonnes d'un tableau.</p>
+    <p>Il faut écrire les nombres demandés (en gris clair dans le tableau), sans dépasser le nombre de blocs.</p>
+    <label for="champNom">Ton prénom et ton nom (pour le diplôme) :</label>
+    <input id="champNom" type="text" autocomplete="off" placeholder="Prénom Nom" maxlength="40">
+    <div id="erreurNom"></div>
+    <div class="actions"><button class="suite" id="btnCommencer">Commencer →</button></div>
+  </section>
+  <section class="scene">
+    <div class="entete"><h2 id="titreExo">Exercice 1</h2></div>
+    <p class="consigne" id="consigne"></p>
+    <div class="plateau">
+      <div class="gauche">
+        <table id="tableau"><thead></thead><tbody></tbody></table>
+        <div class="legende">En gris clair : les nombres à obtenir.<br>Chaque « écrire » remplit la première case libre de la colonne.</div>
+      </div>
+      <div class="programme"><div id="blocklyDiv"></div></div>
+    </div>
+  </section>
+  <div class="colonne">
+    <aside>
+      <h3>▶ Programme</h3>
+      <div class="blocs"><span>🧱 Blocs utilisés</span><b><span id="nbBlocs">0</span> / <span id="nbBlocksTot">0</span></b></div>
+      <div class="boutons">
+        <button class="suite" id="button">▶ Exécuter</button>
+        <button class="second" id="resetButton">↺ Réinitialiser</button>
+      </div>
+      <div class="vitesse">
+        <span>🐢</span>
+        <input type="range" id="delai" min="0" max="950" step="50" value="400" oninput="updateValeur()" aria-label="Vitesse">
+        <span>🐇</span>
+      </div>
+      <div id="messageContainer" class="hidden">
+        <span id="messageAlerte"></span>
+        <span id="closeAlert" onclick="fermerAlerte()" title="Fermer">✖</span>
+      </div>
+    </aside>
+    <aside id="variables">
+      <h3>📋 Variables</h3>
+      <div class="liste-variables">
+        <span class="variable" id="var-n">n = <span class="valeur">?</span></span>
+        <span class="variable" id="var-c">c = <span class="valeur">?</span></span>
+      </div>
+      <div class="suivi" id="suivi">
+        <table><thead><tr><th>Bloc</th><th>n</th><th>c</th></tr></thead><tbody id="suiviCorps"></tbody></table>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+let delai = 600;
+function updateValeur() {
+    delai = 1000 - document.getElementById("delai").value;
+}
+
+const NB_COLONNES = 3, NB_LIGNES = 12;
+
+// ---------- Exercices ----------
+// colonnes : les nombres attendus dans chaque colonne (de haut en bas)
+const suite = (debut, pas, nb) => Array.from({ length: nb }, (_, k) => debut + k * pas);
+const EXERCICES = [
+  { titre: "Les 10 premiers entiers", blocs: 12,
+    consigne: "Écris la liste des 10 premiers entiers naturels dans la colonne 1.",
+    colonnes: [suite(0, 1, 10)] },
+  { titre: "De 1 à 10", blocs: 12,
+    consigne: "Écris les nombres de 1 à 10 dans la colonne 1.",
+    colonnes: [suite(1, 1, 10)] },
+  { titre: "Les nombres pairs", blocs: 12,
+    consigne: "Écris les 10 premiers nombres pairs dans la colonne 1.",
+    colonnes: [suite(0, 2, 10)] },
+  { titre: "Les multiples de 5", blocs: 12,
+    consigne: "Écris les 10 premiers multiples de 5 dans la colonne 1.",
+    colonnes: [suite(0, 5, 10)] },
+  { titre: "Compte à rebours", blocs: 12,
+    consigne: "Écris un compte à rebours de 10 jusqu'à 0 dans la colonne 1.",
+    colonnes: [suite(10, -1, 11)] },
+  { titre: "Nombre et double", blocs: 17,
+    consigne: "Écris les entiers de 0 à 9 dans la colonne 1, et leur double à côté, dans la colonne 2.",
+    colonnes: [suite(0, 1, 10), suite(0, 2, 10)] },
+  { titre: "Nombre et carré", blocs: 17,
+    consigne: "Écris les entiers de 0 à 9 dans la colonne 1, et leur carré (n × n) dans la colonne 2.",
+    colonnes: [suite(0, 1, 10), suite(0, 1, 10).map(k => k * k)] },
+  { titre: "Impairs et pairs", blocs: 25,
+    consigne: "Écris les 10 premiers nombres impairs dans la colonne 1, et les 10 premiers nombres pairs non nuls dans la colonne 2.",
+    colonnes: [suite(1, 2, 10), suite(2, 2, 10)] },
+  { titre: "Ranger dans trois colonnes", blocs: 25,
+    consigne: "Écris les nombres de 1 à 30 en les rangeant tour à tour dans les colonnes 1, 2 et 3 : 1 en colonne 1, 2 en colonne 2, 3 en colonne 3, 4 en colonne 1…",
+    colonnes: [suite(1, 3, 10), suite(2, 3, 10), suite(3, 3, 10)] },
+  { // sans description : n, n², n² + n
+    titre: "Tableau mystère", blocs: 25,
+    consigne: "Observe le tableau et trouve un programme qui l'écrit.",
+    colonnes: [suite(1, 1, 10), suite(1, 1, 10).map(k => k * k), suite(1, 1, 10).map(k => k * k + k)] }
+];
+const attenduColonne = (exo, c) => exo.colonnes[c] || [];
+
+// ---------- Le tableau ----------
+let ecrit = [];          // ecrit[c] : nombres écrits dans la colonne c
+let correction = false;  // après l'exécution : cases justes, fausses, manquantes
+
+function effacerTableau() {
+    ecrit = Array.from({ length: NB_COLONNES }, () => []);
+    correction = false;
+    dessinerTableau();
+}
+
+function dessinerTableau(nouvelle) {
+    const exo = EXERCICES[exerciceCourant() - 1];
+    const tete = document.querySelector("#tableau thead");
+    tete.innerHTML = "<tr><th></th>" + Array.from({ length: NB_COLONNES }, (_, c) => `<th>Colonne ${c + 1}</th>`).join("") + "</tr>";
+    const corps = document.querySelector("#tableau tbody");
+    corps.replaceChildren();
+    for (let r = 0; r < NB_LIGNES; r++) {
+        const tr = document.createElement("tr");
+        const th = document.createElement("th");
+        th.textContent = r + 1;
+        tr.append(th);
+        for (let c = 0; c < NB_COLONNES; c++) {
+            const td = document.createElement("td");
+            const att = attenduColonne(exo, c)[r], v = ecrit[c][r];
+            if (v !== undefined) {
+                td.textContent = v;
+                td.className = !correction ? "ecrit" : v === att ? "juste" : "faux";
+            } else if (att !== undefined) {
+                td.textContent = att;
+                td.className = correction ? "manque" : "fantome";
+            }
+            if (nouvelle && nouvelle[0] === c && nouvelle[1] === r) td.classList.add("nouveau");
+            tr.append(td);
+        }
+        corps.append(tr);
+    }
+}
+
+function verifierNombre(x, quoi) {
+    if (typeof x !== "number" || !Number.isFinite(x))
+        throw new Error(`💥 ${quoi} n’est pas un nombre : as-tu donné une valeur à la variable avec « mettre » ?`);
+}
+
+async function ecrire(v, colonne) {
+    verifierNombre(v, "Le nombre à écrire");
+    verifierNombre(colonne, "Le numéro de colonne");
+    if (![1, 2, 3].includes(colonne)) throw new Error(`💥 Il n’y a pas de colonne ${colonne} : les colonnes sont 1, 2 et 3.`);
+    const c = colonne - 1;
+    if (ecrit[c].length >= NB_LIGNES) throw new Error(`💥 La colonne ${colonne} est pleine : ton programme écrit trop de nombres.`);
+    ecrit[c].push(v);
+    dessinerTableau([c, ecrit[c].length - 1]);
+    note("ecrire", v, colonne);
+    await attendre(delai);
+}
+
+// Compare le tableau écrit au tableau attendu
+function comparer() {
+    const exo = EXERCICES[exerciceCourant() - 1];
+    let faux = 0, manquants = 0;
+    for (let c = 0; c < NB_COLONNES; c++) {
+        const att = attenduColonne(exo, c), v = ecrit[c];
+        for (let r = 0; r < Math.max(att.length, v.length); r++) {
+            if (v[r] === undefined) manquants++;
+            else if (v[r] !== att[r]) faux++;
+        }
+    }
+    return { faux, manquants };
+}
+
+// ---------- Blocs ----------
+Blockly.Blocks['programme'] = {
+  init: function() {
+    this.appendDummyInput().appendField("Programme      ");
+    this.setNextStatement(true, null);
+    this.setColour(290);
+    this.setTooltip("Point de départ du programme.");
+  }
+};
+Blockly.JavaScript.forBlock['programme'] = () => "";
+
+Blockly.Blocks['math_number'] = {
+  init: function() {
+    this.appendDummyInput().appendField(new Blockly.FieldNumber(0), "NUM");
+    this.setOutput(true, "Number");
+    this.setColour(10);
+    this.setTooltip("Un nombre.");
+  }
+};
+
+Blockly.Blocks['n'] = {
+  init: function() {
+    this.appendDummyInput().appendField("n");
+    this.setOutput(true, "Number");
+    this.setColour(10);
+    this.setTooltip("Récupérer la valeur de n");
+  }
+};
+Blockly.JavaScript.forBlock['n'] = () => ['n', Blockly.JavaScript.ORDER_ATOMIC];
+
+Blockly.Blocks['c'] = {
+  init: function() {
+    this.appendDummyInput().appendField("c");
+    this.setOutput(true, "Number");
+    this.setColour(10);
+    this.setTooltip("Récupérer la valeur de c (le numéro de colonne)");
+  }
+};
+Blockly.JavaScript.forBlock['c'] = () => ['c', Blockly.JavaScript.ORDER_ATOMIC];
+
+Blockly.Blocks['operation'] = {
+  init: function() {
+    this.appendValueInput("A").setCheck("Number");
+    this.appendValueInput("B").setCheck("Number")
+        .appendField(new Blockly.FieldDropdown([["+", "+"], ["−", "-"], ["×", "*"]]), "OP");
+    this.setInputsInline(true);
+    this.setOutput(true, "Number");
+    this.setColour(200);
+    this.setTooltip("Calculer avec deux nombres.");
+  }
+};
+Blockly.JavaScript.forBlock['operation'] = function(block) {
+  const a = Blockly.JavaScript.valueToCode(block, 'A', Blockly.JavaScript.ORDER_NONE) || 'undefined';
+  const b = Blockly.JavaScript.valueToCode(block, 'B', Blockly.JavaScript.ORDER_NONE) || 'undefined';
+  return [`((${a}) ${block.getFieldValue('OP')} (${b}))`, Blockly.JavaScript.ORDER_ATOMIC];
+};
+
+Blockly.Blocks['ecrire'] = {
+  init: function() {
+    this.appendValueInput("VALUE").setCheck("Number").appendField("Écrire");
+    this.appendValueInput("COL").setCheck("Number").appendField("en colonne");
+    this.setInputsInline(true);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(160);
+    this.setTooltip("Écrire un nombre dans la première case libre de la colonne.");
+  }
+};
+Blockly.JavaScript.forBlock['ecrire'] = function(block) {
+  const v = Blockly.JavaScript.valueToCode(block, 'VALUE', Blockly.JavaScript.ORDER_NONE) || 'undefined';
+  const col = Blockly.JavaScript.valueToCode(block, 'COL', Blockly.JavaScript.ORDER_NONE) || 'undefined';
+  return `await ecrire(${v}, ${col});\n`;
+};
+
+// Comparaison de deux nombres (pour « si … alors »)
+Blockly.Blocks['comparer'] = {
+  init: function() {
+    this.appendValueInput("A").setCheck("Number");
+    this.appendValueInput("B").setCheck("Number")
+        .appendField(new Blockly.FieldDropdown([["=", "=="], ["≠", "!="], ["<", "<"], [">", ">"]]), "OP");
+    this.setInputsInline(true);
+    this.setOutput(true, "Boolean");
+    this.setColour(120);
+    this.setTooltip("Compare deux nombres : vrai ou faux.");
+  }
+};
+Blockly.JavaScript.forBlock['comparer'] = function(block) {
+  const a = Blockly.JavaScript.valueToCode(block, 'A', Blockly.JavaScript.ORDER_NONE) || 'undefined';
+  const b = Blockly.JavaScript.valueToCode(block, 'B', Blockly.JavaScript.ORDER_NONE) || 'undefined';
+  return [`((${a}) ${block.getFieldValue('OP')} (${b}))`, Blockly.JavaScript.ORDER_ATOMIC];
+};
+
+Blockly.Blocks['si_alors'] = {
+  init: function() {
+    this.appendValueInput("CONDITION").setCheck("Boolean").appendField("Si");
+    this.appendStatementInput("DO").setCheck(null).appendField("alors");
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(210);
+    this.setTooltip("Exécute les blocs seulement si la condition est vraie.");
+  }
+};
+Blockly.JavaScript.forBlock['si_alors'] = function(block) {
+  const condition = Blockly.JavaScript.valueToCode(block, 'CONDITION', Blockly.JavaScript.ORDER_NONE) || 'false';
+  const dedans = Blockly.JavaScript.statementToCode(block, 'DO');
+  // le test est noté dans le tableau de suivi, écrit comme sur le bloc (n = 1)
+  const texte = condition.replace(/==/g, "=").replace(/!=/g, "≠").replace(/[()]/g, "");
+  return `{ const test = (${condition});\n note("si", ${JSON.stringify(texte)}, test);\n await attendre(delai);\n if (test) {\n${dedans}}\n}\n`;
+};
+
+Blockly.Blocks['mettre_a'] = {
+  init: function() {
+    this.appendValueInput("VAR").setCheck(["Number", "String"]).appendField("mettre");
+    this.appendValueInput("VALUE").setCheck(["Number", "String"]).appendField("à");
+    this.setInputsInline(true);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(10);
+    this.setTooltip("Mettre une valeur à une variable");
+  }
+};
+Blockly.JavaScript.forBlock['mettre_a'] = function(block) {
+  const variable = Blockly.JavaScript.valueToCode(block, 'VAR', Blockly.JavaScript.ORDER_ATOMIC);
+  const valeur = Blockly.JavaScript.valueToCode(block, 'VALUE', Blockly.JavaScript.ORDER_ATOMIC) || 'undefined';
+  return `${variable} = ${valeur};\n maj();\n note("mettre", "${variable}", ${variable});\n await attendre(delai);\n`;
+};
+
+Blockly.Blocks['ajouter_a'] = {
+  init: function() {
+    this.appendValueInput("VALUE").setCheck("Number").appendField("Ajouter ");
+    this.appendValueInput("VAR").setCheck("Number").appendField("à");
+    this.setInputsInline(true);
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(10);
+    this.setTooltip("Ajouter un nombre à une variable (un nombre négatif pour enlever)");
+  }
+};
+Blockly.JavaScript.forBlock['ajouter_a'] = function(block) {
+  const variable = Blockly.JavaScript.valueToCode(block, 'VAR', Blockly.JavaScript.ORDER_ATOMIC);
+  const valeur = Blockly.JavaScript.valueToCode(block, 'VALUE', Blockly.JavaScript.ORDER_ATOMIC) || 'undefined';
+  return `verifierNombre(${variable}, "${variable}"); ${variable} = ${variable}+${valeur};\n maj();\n note("ajouter", "${variable}", ${valeur});\n await attendre(delai);\n`;
+};
+
+Blockly.Blocks['repeter_x_fois'] = {
+  init: function() {
+    this.appendValueInput("NOMBRE").setCheck("Number").appendField("Répéter");
+    this.appendStatementInput("DO").setCheck(null).appendField("fois");
+    this.setPreviousStatement(true, null);
+    this.setNextStatement(true, null);
+    this.setColour(60);
+    this.setTooltip("Exécute une action plusieurs fois.");
+  }
+};
+Blockly.JavaScript.forBlock['repeter_x_fois'] = function(block) {
+  const nombre = Blockly.JavaScript.valueToCode(block, 'NOMBRE', Blockly.JavaScript.ORDER_ATOMIC) || '0';
+  const dedans = Blockly.JavaScript.statementToCode(block, 'DO');
+  return `{ const fois = (${nombre});\n verifierNombre(fois, "Le nombre de répétitions");\n for (let i = 0; i < fois; i++) {\n${dedans}}\n}\n`;
+};
+
+const TOOLBOX = `<xml>
+      <block type="programme"></block>
+      <block type="ecrire"></block>
+      <block type="math_number"></block>
+      <block type="n"></block>
+      <block type="c"></block>
+      <block type="operation"></block>
+      <block type="repeter_x_fois"></block>
+      <block type="mettre_a"></block>
+      <block type="ajouter_a"></block>
+      <block type="si_alors"></block>
+      <block type="comparer"></block>
+    </xml>`;
+
+const workspace = Blockly.inject('blocklyDiv', {
+  toolbox: TOOLBOX,
+  media: 'https://unpkg.com/blockly/media/'
+});
+new ResizeObserver(() => Blockly.svgResize(workspace)).observe(document.getElementById('blocklyDiv'));
+
+const blocDepart = workspace.newBlock('programme');
+blocDepart.initSvg();
+blocDepart.render();
+blocDepart.moveBy(50, 50);
+
+// ---------- Exécution ----------
+// Chaque exécution a son numéro : une exécution remplacée ou interrompue reste bloquée dans sa pause.
+let executionId = 0, executionEnCours = false;
+function attendre(ms) {
+    const id = executionId;
+    return new Promise(resolve => setTimeout(() => {
+        if (executionEnCours && id === executionId) resolve();
+    }, ms));
+}
+
+// Surligne le bloc en cours
+Blockly.JavaScript.STATEMENT_PREFIX = 'surligner(%1);\n';
+function surligner(id) { workspace.highlightBlock(id); }
+
+// Suivi des variables n et c
+const VARIABLES = ["n", "c"];
+const valeursAffichees = {};
+let valeursCourantes = {};
+function afficherVariables(valeurs) {
+    valeursCourantes = valeurs;
+    for (const nom of VARIABLES) {
+        const v = valeurs[nom], texte = v === undefined ? "?" : String(v);
+        if (valeursAffichees[nom] === texte) continue;
+        valeursAffichees[nom] = texte;
+        const etiquette = document.getElementById("var-" + nom);
+        etiquette.querySelector(".valeur").textContent = texte;
+        etiquette.classList.remove("change");
+        if (texte !== "?") { void etiquette.offsetWidth; etiquette.classList.add("change"); }
+    }
+}
+
+async function runCode() {
+    executionId++;
+    const monId = executionId;
+    workspace.highlightBlock(null);
+    fermerAlerte();
+    effacerTableau();
+    viderSuivi();
+    Blockly.JavaScript.init(workspace);
+    const startBlock = workspace.getTopBlocks().find(b => b.type === "programme");
+    if (!startBlock) { alerte("Ajoute le bloc « Programme » et accroche tes blocs dessous.", "ko"); return; }
+    workspace.getAllBlocks().forEach(b => b.unselect());
+    executionEnCours = true;
+    try {
+        const code = Blockly.JavaScript.blockToCode(startBlock);
+        const fonction = new Function("attendre", "ecrire", "verifierNombre", "surligner", "afficherVariables", "noterBloc", `
+            return (async function() {
+                let n, c;
+                const maj = () => afficherVariables({ n, c });
+                const note = (sorte, a, b) => noterBloc(sorte, a, b, { n, c });
+                maj();
+                ${code}
+            })();
+        `);
+        await fonction(attendre, ecrire, verifierNombre, surligner, afficherVariables, noter);
+        if (monId !== executionId) return;
+        workspace.highlightBlock(null);
+
+        const { faux, manquants } = comparer();
+        correction = true;
+        dessinerTableau();
+        const nb = nbBlocsProgramme(), max = +document.getElementById("nbBlocksTot").innerText;
+        if (!faux && !manquants) {
+            if (nb <= max) { alerte("✅ Mission réussie !", "ok"); marquerReussi(); }
+            else alerte(`Les nombres sont justes, mais avec ${nb} blocs : ${max} au maximum. Utilise « Répéter » et la variable n !`, "ko");
+        } else {
+            const pluriel = (k, mot) => k + " " + mot + (k > 1 ? "s" : "");
+            const details = [];
+            if (manquants) details.push("il manque " + pluriel(manquants, "nombre") + " (en orange)");
+            if (faux) details.push(pluriel(faux, "nombre") + (faux > 1 ? " sont faux ou en trop" : " est faux ou en trop") + " (en rouge)");
+            alerte("❌ Pas encore : " + details.join(", et ") + ".", "ko");
+        }
+    } catch (e) {
+        if (monId === executionId) {
+            if (e.message.startsWith("💥")) alerte(e.message, "ko");
+            else { workspace.highlightBlock(null); alerte("Erreur dans le programme : " + e.message, "ko"); }
+        }
+    }
+}
+
+// Seuls les blocs accrochés au bloc Programme comptent
+function nbBlocsProgramme() {
+    const prog = workspace.getTopBlocks().find(b => b.type === "programme");
+    return prog ? prog.getDescendants(false).length : 0;
+}
+function mettreAJourCompteur() {
+    const nb = nbBlocsProgramme(), el = document.getElementById("nbBlocs");
+    if (el.innerText != nb) el.innerText = nb;
+}
+
+document.getElementById("button").onclick = runCode;
+document.getElementById("resetButton").onclick = function () {
+    executionEnCours = false;
+    executionId++;
+    workspace.highlightBlock(null);
+    fermerAlerte();
+    effacerTableau();
+    viderSuivi();
+    afficherVariables({});
+    mettreAJourCompteur();
+};
+
+function alerte(t, sorte) {
+    document.getElementById("messageAlerte").innerText = t;
+    document.getElementById("messageContainer").className = sorte || "info";
+}
+function fermerAlerte() {
+    document.getElementById("messageContainer").className = "hidden";
+}
+
+// ---------- Choix de l'exercice ----------
+const exoInput = document.getElementById("exoInput");
+exoInput.max = EXERCICES.length;
+const exerciceCourant = () => parseInt(exoInput.value) || 1;
+
+function changerExercice() {
+    executionEnCours = false;
+    executionId++;
+    workspace.highlightBlock(null);
+    fermerAlerte();
+    let numero = Math.min(Math.max(exerciceCourant(), 1), EXERCICES.length);
+    exoInput.value = numero;
+    const exo = EXERCICES[numero - 1];
+    document.getElementById("nbBlocksTot").innerText = exo.blocs;
+    document.getElementById("consigne").textContent = exo.consigne;
+    effacerTableau();
+    viderSuivi();
+    afficherVariables({});
+    majEleve();
+}
+
+// ---------- Tableau de suivi ----------
+function noter(sorte, a, b, vals) {
+    const nom = v => v === undefined ? "?" : String(v);
+    const texte = {
+        mettre: () => `mettre ${a} à ${nom(b)}`,
+        ajouter: () => `ajouter ${nom(b)} à ${a}`,
+        ecrire: () => `écrire ${nom(a)} en colonne ${b}`,
+        si: () => `si ${a} ? ${b ? "oui" : "non"}`
+    }[sorte]();
+    const corps = document.getElementById("suiviCorps");
+    const vide = corps.querySelector(".vide");
+    if (vide) vide.parentNode.remove();
+    const tr = document.createElement("tr");
+    if (sorte === "si") tr.className = "test";
+    const v = vals || valeursCourantes;
+    for (const x of [texte, nom(v.n), nom(v.c)]) {
+        const td = document.createElement("td");
+        td.textContent = x;
+        tr.append(td);
+    }
+    corps.append(tr);
+    const zone = document.getElementById("suivi");
+    zone.scrollTop = zone.scrollHeight;
+}
+// « écrire » est noté depuis ecrire() : n vient du dernier affichage
+const note = (sorte, a, b) => noter(sorte, a, b);
+
+function viderSuivi() {
+    document.getElementById("suiviCorps").innerHTML = '<tr><td class="vide" colspan="3">Lance le programme : chaque bloc ajoute une ligne.</td></tr>';
+}
+
+// ---------- Élève : nom, exercices réussis ----------
+const CLE_ELEVE = "scripteur.eleve";
+let eleve = { nom: "", fait: {} };
+let enregistre = null;
+function empreinte(nom, fait) {
+    const t = "scripteur✦" + nom + "✦" + Object.keys(fait).sort().join(";");
+    let h = 2166136261;
+    for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+    return h.toString(36);
+}
+try {
+    const e = JSON.parse(localStorage.getItem(CLE_ELEVE));
+    if (e && typeof e.nom === "string" && e.fait && e.cle === empreinte(e.nom, e.fait)) enregistre = { nom: e.nom, fait: e.fait };
+} catch (e) {}
+function sauverEleve() {
+    try { localStorage.setItem(CLE_ELEVE, JSON.stringify({ nom: eleve.nom, fait: eleve.fait, cle: empreinte(eleve.nom, eleve.fait) })); } catch (e) {}
+}
+const nbExercices = () => EXERCICES.length;
+const nbReussis = () => Object.keys(eleve.fait).length;
+
+function choisirEleve(nom) {
+    if (nom !== eleve.nom) {
+        eleve = enregistre && enregistre.nom === nom ? enregistre : { nom, fait: {} };
+        enregistre = eleve;
+        sauverEleve();
+    }
+    document.body.classList.remove("sans-nom");
+    Blockly.svgResize(workspace);
+    majEleve();
+}
+
+function marquerReussi() {
+    const k = "exo-" + exerciceCourant();
+    if (!eleve.fait[k]) { eleve.fait[k] = true; sauverEleve(); }
+    majEleve();
+}
+
+function majEleve() {
+    const p = document.getElementById("pastilles");
+    p.replaceChildren(...EXERCICES.map((exo, k) => {
+        const b = document.createElement("button");
+        const fait = eleve.fait["exo-" + (k + 1)];
+        b.className = "pastille" + (fait ? " fait" : "") + (exerciceCourant() === k + 1 ? " actif" : "");
+        b.textContent = fait ? "✓" : String(k + 1);
+        b.title = "Exercice " + (k + 1) + " : " + exo.titre;
+        b.onclick = () => { exoInput.value = k + 1; changerExercice(); };
+        return b;
+    }));
+    document.getElementById("eleveInfo").textContent = eleve.nom ? "👤 " + eleve.nom + " · " + nbReussis() + " / " + nbExercices() : "";
+    const k = exerciceCourant(), titre = document.getElementById("titreExo");
+    titre.textContent = "Exercice " + k + " ";
+    const sous = document.createElement("span");
+    sous.className = "titre";
+    sous.textContent = "— " + EXERCICES[k - 1].titre;
+    titre.append(sous);
+}
+
+function commencer() {
+    const champ = document.getElementById("champNom");
+    const nom = champ.value.trim().replace(/\s+/g, " ");
+    if (nom.length < 2) { document.getElementById("erreurNom").textContent = "Écris ton prénom et ton nom."; champ.focus(); return; }
+    choisirEleve(nom);
+}
+document.getElementById("btnCommencer").onclick = commencer;
+document.getElementById("champNom").addEventListener("keydown", e => { if (e.key === "Enter") commencer(); });
+
+// ---------- Impression : fiche papier et diplôme ----------
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const FICHE_CSS = `#overlayFiche{position:fixed;inset:0;background:rgba(31,36,48,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:2000;padding:24px;}
+#overlayFiche.ouverte{display:flex;}
+#ficheCarte{position:relative;background:#fff;color:#1f2430;width:min(210mm,100%);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:12mm 12mm 14mm;font-size:12pt;}
+#ficheCarte.large{width:min(297mm,100%);}
+#btnFermerFiche{position:absolute;top:8px;right:12px;border:none;background:none;font-size:28px;cursor:pointer;color:#6b6f7a;}
+#overlayFiche .fiche-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px;}
+#overlayFiche .fiche-actions button{border:1px solid #2f5fd0;background:#2f5fd0;color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:.95rem;cursor:pointer;}
+#overlayFiche .note-impression{font-size:.85rem;color:#6b6f7a;margin:0 0 10mm;}
+#overlayFiche .diplome{width:277mm;height:190mm;zoom:.95;flex:none;transform-origin:0 0;background:radial-gradient(ellipse at center,#fffdf6 0%,#fbf3de 100%);color:#1f2430;padding:4mm;border-radius:2mm;box-shadow:inset 0 0 0 1.5mm #1d3b8f;font-family:Georgia,"Times New Roman",serif;}
+#overlayFiche .d-cadre{position:relative;height:100%;border:.6mm solid #c9a227;outline:.3mm solid #c9a227;outline-offset:-2.2mm;padding:10mm 16mm 6mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
+#overlayFiche .d-c{position:absolute;width:14mm;height:14mm;}
+#overlayFiche .d-c svg{width:100%;height:100%;display:block;}
+#overlayFiche .d-c.hg{top:3mm;left:3mm;}
+#overlayFiche .d-c.hd{top:3mm;right:3mm;transform:scaleX(-1);}
+#overlayFiche .d-c.bg{bottom:3mm;left:3mm;transform:scaleY(-1);}
+#overlayFiche .d-c.bd{bottom:3mm;right:3mm;transform:scale(-1,-1);}
+#overlayFiche .d-dessin{position:absolute;left:16mm;top:10mm;}
+#overlayFiche .d-titre{font-family:"Playfair Display",Georgia,serif;font-size:48pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1d3b8f;line-height:1.05;}
+#overlayFiche .d-sous{font-size:14pt;color:#6b5a2e;letter-spacing:.04em;margin-top:1mm;}
+#overlayFiche .d-sous b{color:#1d3b8f;}
+#overlayFiche .d-milieu{display:flex;align-items:center;gap:12mm;width:100%;justify-content:center;}
+#overlayFiche .d-texte{text-align:center;flex:1;}
+#overlayFiche .d-decerne{font-style:italic;font-size:15pt;color:#6b5a2e;}
+#overlayFiche .d-nom{font-family:"Dancing Script","Brush Script MT",cursive;font-size:42pt;font-weight:700;color:#1d3b8f;margin:1mm auto;padding:0 10mm 1mm;border-bottom:.4mm solid #c9a227;display:inline-block;min-width:120mm;}
+#overlayFiche .d-pour{font-size:12.5pt;font-style:italic;color:#4a4a4a;margin-top:2mm;}
+#overlayFiche .d-mention{font-size:18pt;font-weight:700;color:#1f8a4c;margin-top:3mm;letter-spacing:.03em;}
+#overlayFiche .d-sceau{width:44mm;flex:none;filter:drop-shadow(0 1mm 1mm rgba(0,0,0,.25));}
+#overlayFiche .d-sceau-note{font-family:Georgia,serif;font-size:22px;font-weight:700;fill:#1d3b8f;}
+#overlayFiche .d-sceau-sur{font-family:Georgia,serif;font-size:8px;fill:#6b5a2e;}
+#overlayFiche .d-etoiles{font-size:16pt;letter-spacing:1mm;color:#d9d2c3;}
+#overlayFiche .d-etoiles .pleine{color:#d4a62a;}
+#overlayFiche .d-bas{display:flex;justify-content:space-between;align-items:flex-end;width:100%;padding:0 6mm;font-size:12pt;}
+#overlayFiche .d-signature{min-width:70mm;border-top:.3mm solid #1f2430;padding-top:1mm;text-align:center;margin-top:10mm;color:#4a4a4a;}
+#overlayFiche .ligne-identite{display:flex;gap:12mm;margin-bottom:6mm;}
+#overlayFiche .trait{display:inline-block;width:70mm;border-bottom:1px solid #1f2430;}
+#overlayFiche h2{font-size:15pt;margin:0 0 2mm;}
+#overlayFiche .num{font-weight:400;color:#6b6f7a;}
+#overlayFiche .consigne{font-weight:600;margin:0 0 6mm;}
+#overlayFiche .corps{display:flex;gap:7mm;align-items:flex-start;}
+#overlayFiche .prog{font-size:10pt;font-weight:700;flex:1;}
+#overlayFiche .b{display:inline-block;color:#1f2430;padding:2mm 3mm;border-radius:1.5mm;margin:.6mm 0;border:1.5px solid;}
+#overlayFiche .chap{background:#fff1bf;border-color:#cc9900;border-radius:5mm 5mm 1.5mm 1.5mm;padding-top:3mm;}
+#overlayFiche .ligne-ecrire{border-bottom:1px dotted #888;height:8mm;}
+#overlayFiche .reserve{margin-top:5mm;font-size:10pt;color:#333;line-height:1.6;font-weight:400;}
+#overlayFiche .ftab{border-collapse:collapse;font-size:10.5pt;}
+#overlayFiche .ftab th,#overlayFiche .ftab td{border:1px solid #777;padding:1.2mm 3mm;text-align:center;}
+#overlayFiche .ftab td{height:6.5mm;min-width:16mm;}
+#overlayFiche .ftab.suivi td:first-child{width:42mm;}
+#overlayFiche .t-suivi{font-weight:600;margin:5mm 0 1.5mm;}
+#overlayFiche .d-frise{display:flex;gap:1.5mm;margin-top:1mm;font-size:5mm;line-height:1;}
+body.fiche-ouverte{overflow:hidden;}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  body.fiche-ouverte{height:auto !important;min-height:0 !important;display:block !important;background:#fff !important;}
+  body.fiche-ouverte > :not(#overlayFiche){display:none !important;}
+  #overlayFiche{position:static;background:#fff;padding:0;display:block !important;overflow:visible;}
+  #ficheCarte{box-shadow:none;width:100%;border-radius:0;padding:0;}
+  #btnFermerFiche,#overlayFiche .fiche-actions,#overlayFiche .note-impression{display:none !important;}
+  #overlayFiche .diplome{transform:none !important;margin:0 auto !important;break-inside:avoid;}
+}`;
+
+function ouvrirOverlay(contenu, sens) {
+    let ov = document.getElementById("overlayFiche");
+    if (!ov) {
+        const st = document.createElement("style");
+        st.textContent = FICHE_CSS;
+        document.head.append(st);
+        ov = document.createElement("div");
+        ov.id = "overlayFiche";
+        ov.addEventListener("click", e => { if (e.target === ov) fermerOverlay(); });
+        document.body.append(ov);
+    }
+    ov.innerHTML = `<div id="ficheCarte"${sens === "landscape" ? ' class="large"' : ""}>
+    <button id="btnFermerFiche" type="button" aria-label="Fermer">×</button>
+    <div class="fiche-actions"><button type="button" id="btnImprimerFiche">🖨️ Imprimer / Enregistrer en PDF</button></div>
+    <p class="note-impression">💡 Dans la fenêtre d’impression, décoche <strong>« En-têtes et pieds de page »</strong> et coche <strong>« Graphiques d’arrière-plan »</strong> pour garder les couleurs.</p>
+    ${contenu}
+  </div>`;
+    document.getElementById("btnFermerFiche").onclick = fermerOverlay;
+    document.getElementById("btnImprimerFiche").onclick = () => window.print();
+    ov.classList.add("ouverte");
+    document.body.classList.add("fiche-ouverte");
+    let st = document.getElementById("styleOrientation");
+    if (!st) { st = document.createElement("style"); st.id = "styleOrientation"; document.head.append(st); }
+    st.textContent = "@media print{@page{size:A4 " + sens + ";margin:" + (sens === "landscape" ? "10mm" : ".8cm") + ";}}";
+    return ov;
+}
+function fermerOverlay() {
+    const ov = document.getElementById("overlayFiche");
+    if (ov) ov.classList.remove("ouverte");
+    document.body.classList.remove("fiche-ouverte");
+}
+
+function ficheContenu() {
+    const k = exerciceCourant(), exo = EXERCICES[k - 1], max = exo.blocs;
+    const lignes = Array.from({ length: 10 }, () => '<div class="ligne-ecrire"></div>').join("");
+    const nbLignes = Math.max(...exo.colonnes.map(c => c.length));
+    let tab = `<table class="ftab"><tr><th></th>${Array.from({ length: NB_COLONNES }, (_, c) => `<th>Colonne ${c + 1}</th>`).join("")}</tr>`;
+    for (let r = 0; r < nbLignes; r++)
+        tab += `<tr><th>${r + 1}</th>${Array.from({ length: NB_COLONNES }, (_, c) => `<td>${attenduColonne(exo, c)[r] ?? ""}</td>`).join("")}</tr>`;
+    tab += "</table>";
+    const suivi = `<p class="t-suivi">Suivi des variables :</p><table class="ftab suivi"><tr><th>Bloc</th><th>n</th><th>c</th></tr>${Array.from({ length: 6 }, () => "<tr><td></td><td></td><td></td></tr>").join("")}</table>`;
+    const blocs = "Écrire … en colonne … — Répéter … fois — mettre … à … — Ajouter … à … — Si … alors … — … = … (≠ < >) — … + … — … − … — … × … — n — c";
+    return `<div class="ligne-identite"><span>Nom : <span class="trait"></span></span><span>Prénom : <span class="trait"></span></span></div>
+<h2>✏️ Le scripteur — Exercice ${k} <span class="num">— ${esc(exo.titre)}</span></h2>
+<p class="consigne">${esc(exo.consigne)} Écris le programme avec au plus ${max} blocs.</p>
+<div class="corps">
+  <div>${tab}${suivi}</div>
+  <div class="prog"><div class="b chap">Programme</div>${lignes}
+    <div class="reserve">Blocs : ${blocs}</div>
+  </div>
+</div>`;
+}
+function ouvrirFiche() { ouvrirOverlay(ficheContenu(), "portrait"); }
+
+function mention(ok, total) {
+    const x = ok / total * 20;
+    return x >= 20 ? "Félicitations !" : x >= 16 ? "Très bien" : x >= 14 ? "Bien" : x >= 12 ? "Assez bien" : x >= 10 ? "Réussi" : "Continue tes efforts";
+}
+
+function diplomeContenu() {
+    const ok = nbReussis(), total = nbExercices();
+    const date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    const etoiles = EXERCICES.map((_, k) => `<span class="${eleve.fait["exo-" + (k + 1)] ? "pleine" : ""}">★</span>`).join("");
+    const festons = Array.from({ length: 48 }, (_, k) => {
+        const a = k / 48 * 2 * Math.PI, r = k % 2 ? 44 : 48;
+        return (k ? "L" : "M") + (50 + r * Math.cos(a)).toFixed(2) + " " + (50 + r * Math.sin(a)).toFixed(2);
+    }).join(" ") + "Z";
+    const sceau = `<svg class="d-sceau" viewBox="0 0 100 130" aria-hidden="true">
+    <defs><linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e08a"/><stop offset=".5" stop-color="#d4a62a"/><stop offset="1" stop-color="#a87a12"/></linearGradient></defs>
+    <path d="M30 80 L18 128 L32 118 L40 130 L48 86 Z" fill="#1d3b8f"/><path d="M70 80 L82 128 L68 118 L60 130 L52 86 Z" fill="#1d3b8f"/>
+    <path d="${festons}" fill="url(#or)" stroke="#a87a12" stroke-width="1"/>
+    <circle cx="50" cy="50" r="36" fill="#fffaf0" stroke="#c9a227" stroke-width="2"/>
+    <circle cx="50" cy="50" r="31" fill="none" stroke="#c9a227" stroke-width=".8" stroke-dasharray="2 2"/>
+    <text x="50" y="50" text-anchor="middle" class="d-sceau-note">${ok}</text>
+    <text x="50" y="64" text-anchor="middle" class="d-sceau-sur">exercices sur ${total}</text>
+  </svg>`;
+    // petit tableau : n et son carré
+    let mini = "";
+    for (let r = 0; r < 5; r++) {
+        mini += `<rect x="0" y="${r * 12}" width="24" height="12" fill="none" stroke="#c9a227"/><rect x="24" y="${r * 12}" width="24" height="12" fill="none" stroke="#c9a227"/>`;
+        mini += `<text x="12" y="${r * 12 + 9}" text-anchor="middle" font-size="8" fill="#1d3b8f">${r}</text><text x="36" y="${r * 12 + 9}" text-anchor="middle" font-size="8" fill="#1d3b8f">${r * r}</text>`;
+    }
+    const dessin = `<div class="d-dessin"><svg width="100" height="125" viewBox="-1 -1 50 62" aria-hidden="true">${mini}</svg></div>`;
+    const coin = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 38 V2 H38" fill="none" stroke="#c9a227" stroke-width="2"/><path d="M8 38 V8 H38" fill="none" stroke="#1d3b8f" stroke-width="1"/><rect x="11" y="11" width="8" height="8" transform="rotate(45 15 15)" fill="#c9a227"/></svg>`;
+    const frise = Array.from({ length: 6 }, () => ["✏️", "🔢"]).flat().map(e => `<span>${e}</span>`).join("");
+    return `<div class="diplome">
+  <div class="d-cadre">
+    ${["hg", "hd", "bg", "bd"].map(p => `<div class="d-c ${p}">${coin}</div>`).join("")}
+    ${dessin}
+    <div class="d-titre">Diplôme</div>
+    <div class="d-sous">de programmation · <b>Le scripteur</b></div>
+    <div class="d-milieu">
+      <div class="d-texte">
+        <div class="d-decerne">Ce diplôme est décerné à</div>
+        <div class="d-nom">${esc(eleve.nom || "……………………")}</div>
+        <div class="d-pour">pour avoir programmé l'écriture de suites de nombres avec des boucles et des variables.</div>
+        <div class="d-mention">${mention(ok, total)}</div>
+      </div>
+      ${sceau}
+    </div>
+    <div class="d-etoiles">${etoiles}</div>
+    <div class="d-bas"><div>Fait le ${date}</div><div class="d-signature">Signature du professeur</div></div>
+    <div class="d-frise">${frise}</div>
+  </div>
+</div>`;
+}
+
+function ouvrirDiplome() {
+    if (!eleve.nom) { document.body.classList.add("sans-nom"); return; }
+    const ov = ouvrirOverlay(diplomeContenu(), "landscape");
+    const d = ov.querySelector(".diplome");
+    const carte = getComputedStyle(d.parentElement);
+    const place = d.parentElement.clientWidth - parseFloat(carte.paddingLeft) - parseFloat(carte.paddingRight);
+    const r = d.getBoundingClientRect();
+    const e = Math.min(1, place / r.width);
+    d.style.transform = "scale(" + e + ")";
+    d.style.marginBottom = -(1 - e) * r.height / 0.95 + "px";
+    d.style.marginRight = -(1 - e) * r.width / 0.95 + "px";
+}
+document.getElementById("btnFiche").onclick = ouvrirFiche;
+document.getElementById("btnDiplome").onclick = ouvrirDiplome;
+
+// ---------- Nouvel onglet : transmet l'exercice, les blocs posés et le nom ----------
+const CLE_TRANSFERT = "scripteur_transfert";
+document.getElementById("newTabButton").onclick = function () {
+    try {
+        localStorage.setItem(CLE_TRANSFERT, JSON.stringify(
+            { blocs: Blockly.serialization.workspaces.save(workspace), nom: eleve.nom }));
+    } catch (e) {}
+    const url = new URL(window.location.href);
+    url.searchParams.set("exo", exoInput.value);
+    window.open(url.toString(), "_blank");
+};
+
+const params = new URLSearchParams(window.location.search);
+if (params.get("exo")) {
+    exoInput.value = params.get("exo");
+    try {
+        const etat = localStorage.getItem(CLE_TRANSFERT);
+        if (etat) {
+            localStorage.removeItem(CLE_TRANSFERT);
+            const t = JSON.parse(etat);
+            Blockly.serialization.workspaces.load(t.blocs, workspace);
+            if (t.nom) choisirEleve(t.nom);
+        }
+    } catch (e) {}
+}
+updateValeur();
+changerExercice();
+mettreAJourCompteur();
+workspace.addChangeListener(mettreAJourCompteur);
+
+if (!eleve.nom) {
+    document.body.classList.add("sans-nom");
+    setTimeout(() => document.getElementById("champNom").focus(), 0);
+}
+</script>
+</body>
+</html>

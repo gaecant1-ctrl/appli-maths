@@ -756,6 +756,46 @@ const EXERCICES = {
     }
   ],
   avec: [
+    { // pointillés qui grandissent : trait de n, trou de 1 (stylo levé)
+      titre: "Pointillés qui grandissent", blocs: 15, x: 20, y: 160, angle: 0,
+      trace() {
+        let n = 1;
+        for (let j = 0; j < 4; j++) {
+          this.avancer(n); this.leverStylo(); this.avancer(1); this.baisserStylo();
+          n = n + 1;
+        }
+      }
+    },
+    { // escalier : largeur et hauteur de la marche augmentent de 1 à chaque marche
+      titre: "Escalier qui grandit", blocs: 15, x: 20, y: 260, angle: 0,
+      trace() {
+        let n = 1;
+        for (let j = 0; j < 4; j++) {
+          this.avancer(n); this.tourner(90); this.avancer(n); this.tourner(-90);
+          n = n + 1;
+        }
+      }
+    },
+    { // escalier : seule la hauteur de la marche augmente de 1 à chaque marche
+      titre: "Escalier qui monte de plus en plus", blocs: 15, x: 20, y: 260, angle: 0,
+      trace() {
+        let n = 1;
+        for (let j = 0; j < 4; j++) {
+          this.avancer(2); this.tourner(90); this.avancer(n); this.tourner(-90);
+          n = n + 1;
+        }
+      }
+    },
+    { // escalier : la largeur de la marche augmente de 1 à chaque marche
+      titre: "Escalier qui s'élargit", blocs: 15, x: 20, y: 260, angle: 0,
+      trace() {
+        let n = 1;
+        for (let j = 0; j < 4; j++) {
+          this.avancer(n); this.tourner(90); this.avancer(2); this.tourner(-90);
+          n = n + 1;
+        }
+      }
+    },
     { // carrés emboîtés
       titre: "Carrés emboîtés", blocs: 14, x: 80, y: 240, angle: 0,
       trace() {
@@ -766,13 +806,13 @@ const EXERCICES = {
         }
       }
     },
-    { // carrés séparés, stylo levé
-      titre: "Carrés séparés", blocs: 18, x: 120, y: 40, angle: -90,
+    { // carrés collés : on repasse sur le côté du carré pour aller au suivant
+      titre: "Carrés collés", blocs: 16, x: 120, y: 40, angle: -90,
       trace() {
         let n = 2;
         for (let j = 0; j < 3; j++) {
           for (let i = 0; i < 4; i++) { this.avancer(n); this.tourner(90); }
-          this.leverStylo(); this.avancer(n + 1); this.baisserStylo();
+          this.avancer(n);
           n = n + 1;
         }
       }
@@ -788,14 +828,14 @@ const EXERCICES = {
         }
       }
     },
-    { // carrés alternés 1 / 2
-      titre: "Carrés alternés", blocs: 23, x: 20, y: 180, angle: 0,
+    { // carrés séparés, stylo levé
+      titre: "Carrés séparés", blocs: 18, x: 120, y: 40, angle: -90,
       trace() {
-        let n = 1;
-        for (let j = 0; j < 9; j++) {
+        let n = 2;
+        for (let j = 0; j < 3; j++) {
           for (let i = 0; i < 4; i++) { this.avancer(n); this.tourner(90); }
-          this.avancer(n);
-          if (n == 1) { n = 2; } else { n = 1; }
+          this.leverStylo(); this.avancer(n + 1); this.baisserStylo();
+          n = n + 1;
         }
       }
     }
