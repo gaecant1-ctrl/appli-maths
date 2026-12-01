@@ -157,6 +157,21 @@
   .demo .m-donc{background:var(--donc);border-color:var(--donc-b);}
   .demo .m-donc b{color:#1d6b3c;}
   .demo .fl{text-align:center;color:var(--muted);line-height:1.2;}
+
+  /* Raisonnement : panneau détachable (overlay déplaçable et redimensionnable) */
+  .raisonnement h3{display:flex;align-items:center;gap:8px;}
+  .raisonnement h3 .titre{flex:1;}
+  .detacher{background:none;border:1px solid var(--border);border-radius:8px;padding:2px 8px;font-size:.8rem;color:var(--muted);}
+  .detacher:hover{border-color:var(--accent);color:var(--accent);}
+  .raisonnement.flottant{
+    position:fixed;z-index:500;overflow:auto;resize:both;
+    min-width:240px;min-height:120px;max-width:95vw;max-height:95vh;
+    box-shadow:0 14px 40px rgba(0,0,0,.25);
+  }
+  .raisonnement.flottant h3{cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;
+    margin:-16px -20px 10px;padding:10px 12px 10px 20px;background:var(--case);border-bottom:1px solid var(--border);border-radius:14px 14px 0 0;}
+  .raisonnement.flottant .demo{font-size:inherit;}
+  .raisonnement .pas-raisonnement{margin-bottom:12px;}
   .compteur{font-size:.8rem;color:var(--muted);margin-bottom:6px;}
 
   .retour{border-radius:10px;padding:12px 14px;font-size:1rem;margin-top:12px;}
@@ -769,8 +784,8 @@ const pret = () => problemes().length === 0;
 // à la position actuelle de la souris et à la case qu'elle regarde
 function apercu() {
   if (sim.fin || !pret()) return null;
-  // En mode « prévoir », le raisonnement ne commence qu'une fois le programme lancé
-  if (itemCourant().mode === "prevoir" && sim.pas === 0 && !minuteur) return null;
+  // Hors exécution continue, le raisonnement n'apparaît qu'au premier clic du pas à pas
+  if (!minuteur && !sim.pense) return null;
   return unPas(itemCourant(), { ...sim, trace: new Set(sim.trace), crottes: new Set(sim.crottes) });
 }
 
@@ -778,14 +793,22 @@ function surligner() {
   if (!ws) return;
   ws.highlightBlock(null);
   const a = apercu();
-  const ids = a ? a.ids : sim.fin ? sim.ids : [];
+  const ids = a ? a.ids : [];
   ids.forEach(id => ws.highlightBlock(id, true));
 }
 
 function lancer(pasAPas) {
   const item = itemCourant();
   if (sim.fin) sim = depart(item);
-  if (pasAPas) { arreter(); unPas(item, sim); terminerSiFini(); majVue(); return; }
+  // Pas à pas en deux temps : 1er clic, la souris réfléchit ; 2e clic, elle agit
+  if (pasAPas) {
+    arreter();
+    if (!sim.pense) sim.pense = true;
+    else { sim.pense = false; unPas(item, sim); terminerSiFini(); }
+    majVue();
+    return;
+  }
+  sim.pense = false;
   const boucle = () => {
     unPas(item, sim);
     if (!terminerSiFini()) minuteur = setTimeout(boucle, item.mode === "explorer" ? 200 : 550);
@@ -799,6 +822,8 @@ function lancer(pasAPas) {
 function terminerSiFini() {
   if (!sim.fin) return false;
   arreter();
+  // À la fin, le panneau du raisonnement (vidé) revient dans la colonne
+  if (panneau.flottant) { panneau.flottant = false; sauverPanneau(); }
   if (reussite()) { fait[ecran.n + "-" + ecran.i] = true; noter(pointsGrille()); majEleve(); } else echecs++;
   if (itemCourant().mode === "explorer") essais.push(reussite());
   return true;
@@ -1167,6 +1192,7 @@ function rendu() {
   if (ws) { ws.dispose(); ws = null; }
   const s = $("scene");
   s.replaceChildren(); $("colonne").replaceChildren();
+  if (panneauEl) panneauEl.remove();
   s.className = "scene";
   if (ecran.type === "intro") return renduIntro(s);
   if (ecran.type === "fin") return renduFin(s);
@@ -1282,6 +1308,78 @@ function renduGrille(item) {
   return g;
 }
 
+// Panneau « raisonnement » : dans la colonne, ou détaché en overlay déplaçable et redimensionnable.
+// Position et taille sont gardées entre deux rendus (et d'une visite à l'autre).
+const CLE_PANNEAU = "souris-raisonnement-overlay";
+let panneau = (() => {
+  try { return Object.assign({ flottant: false, x: null, y: 80, w: 360, h: null }, JSON.parse(localStorage.getItem(CLE_PANNEAU)) || {}); }
+  catch { return { flottant: false, x: null, y: 80, w: 360, h: null }; }
+})();
+const sauverPanneau = () => { try { localStorage.setItem(CLE_PANNEAU, JSON.stringify(panneau)); } catch {} };
+
+function placerPanneau(p) {
+  const w = Math.min(p.offsetWidth, innerWidth), h = Math.min(p.offsetHeight, innerHeight);
+  panneau.x = Math.max(0, Math.min(panneau.x, innerWidth - w));
+  panneau.y = Math.max(0, Math.min(panneau.y, innerHeight - Math.min(h, 48)));
+  p.style.left = panneau.x + "px";
+  p.style.top = panneau.y + "px";
+}
+
+// Le même élément est réutilisé à chaque rendu : un déplacement ou un redimensionnement
+// en cours n'est pas interrompu quand la souris avance.
+let panneauEl = null;
+function panneauRaisonnement() {
+  if (!panneauEl) {
+    const bascule = el("button", {
+      class: "detacher",
+      onclick: () => { panneau.flottant = !panneau.flottant; sauverPanneau(); majVue(); }
+    });
+    const titre = el("h3", {}, el("span", { class: "titre" }, "🧠 Le raisonnement de la souris"), bascule);
+    const p = panneauEl = el("aside", { class: "raisonnement" }, titre);
+
+    // Déplacement : on attrape la barre de titre
+    titre.addEventListener("pointerdown", e => {
+      if (!panneau.flottant || e.target.closest("button")) return;
+      e.preventDefault();
+      titre.setPointerCapture(e.pointerId);
+      const dx = e.clientX - panneau.x, dy = e.clientY - panneau.y;
+      const bouge = ev => { panneau.x = ev.clientX - dx; panneau.y = ev.clientY - dy; placerPanneau(p); };
+      const fin = () => {
+        titre.removeEventListener("pointermove", bouge);
+        titre.removeEventListener("pointerup", fin);
+        titre.removeEventListener("pointercancel", fin);
+        sauverPanneau();
+      };
+      titre.addEventListener("pointermove", bouge);
+      titre.addEventListener("pointerup", fin);
+      titre.addEventListener("pointercancel", fin);
+    });
+
+    // Redimensionnement : poignée native (coin bas-droit), on retient la taille choisie
+    new ResizeObserver(() => {
+      if (!panneau.flottant || !p.isConnected) return;
+      panneau.w = p.offsetWidth; panneau.h = p.offsetHeight;
+      sauverPanneau();
+    }).observe(p);
+    addEventListener("resize", () => { if (panneau.flottant && p.isConnected) placerPanneau(p); });
+  }
+
+  const p = panneauEl, titre = p.firstChild, bascule = titre.lastChild;
+  p.replaceChildren(titre);
+  p.classList.toggle("flottant", panneau.flottant);
+  bascule.textContent = panneau.flottant ? "📌 Rattacher" : "⧉ Détacher";
+  bascule.title = panneau.flottant ? "Remettre le panneau dans la colonne" : "Détacher le panneau en fenêtre flottante";
+  if (!panneau.flottant) { p.style.cssText = ""; return p; }
+
+  if (panneau.x === null) panneau.x = Math.max(0, innerWidth - panneau.w - 24);
+  p.style.width = panneau.w + "px";
+  p.style.height = panneau.h ? panneau.h + "px" : "";
+  p.style.left = panneau.x + "px";
+  p.style.top = panneau.y + "px";
+  requestAnimationFrame(() => p.isConnected && placerPanneau(p));
+  return p;
+}
+
 function renduColonne(col, item) {
   // Commandes
   const cmd = el("aside", {}, el("h3", {}, "▶ Programme"));
@@ -1292,11 +1390,11 @@ function renduColonne(col, item) {
   // En mode « prévoir », seulement le pas à pas : on observe le raisonnement tour par tour
   const prevoir = item.mode === "prevoir";
   const lancerB = el("button", { class: "suite", onclick: () => lancer(false) }, "▶ Lancer");
-  const pasB = el("button", { class: "second", onclick: () => lancer(true) }, "⏭ Pas à pas");
+  const pasB = el("button", { class: "second", onclick: () => lancer(true) }, sim.pense && !minuteur ? "▶ Faire l’action" : "⏭ Pas à pas");
   const recB = el("button", { class: "second", onclick: recommencer }, "↺ Remettre la souris au départ");
   if (!ok || minuteur) { lancerB.disabled = true; pasB.disabled = true; }
   if (sim.pas === 0 && !minuteur) recB.disabled = true;
-  const boutons = el("div", { class: "boutons" }, lancerB, pasB, recB);
+  const boutons = el("div", { class: "boutons" }, lancerB, recB);
   if (item.genere) {
     boutons.append(el("button", { class: "second", onclick: () => allerA(ecran.n, ecran.i) }, "🎲 Nouvelle grille"));
     boutons.append(el("button", { class: "second", onclick: ouvrirFiche }, "🖨 Fiche papier"));
@@ -1344,11 +1442,12 @@ function renduColonne(col, item) {
   col.append(cmd);
 
   // La démonstration du dernier tour
-  const demo = el("aside", {}, el("h3", {}, "🧠 Le raisonnement de la souris"));
+  const demo = panneauRaisonnement();
   // Avant chaque tour : ce que la souris voit et va faire. À la fin : le dernier tour joué.
   const a = apercu();
-  const [journal, tour] = a ? [a.journal, sim.pas + 1] : sim.fin ? [sim.journal, sim.pas] : [null, 0];
-  if (!journal) demo.append(el("p", { class: "aide" }, "À chaque tour, la souris regarde la case devant elle, puis applique la règle qui correspond."));
+  // Après l'action (et à la fin), le raisonnement est vidé
+  const [journal, tour] = a ? [a.journal, sim.pas + 1] : [null, 0];
+  if (!journal) demo.append(el("p", { class: "aide" }, "À chaque tour, la souris regarde la case devant elle, puis applique la règle qui correspond. Clique sur ⏭ Pas à pas pour la voir réfléchir."));
   else {
     demo.append(el("div", { class: "compteur" }, "Tour n°" + tour + (a ? " — ce que la souris va faire" : "")),
       el("div", { class: "demo" },
@@ -1358,7 +1457,12 @@ function renduColonne(col, item) {
         el("div", { class: "fl" }, "↓"),
         el("div", { class: "m m-donc" }, el("b", {}, "Donc…"), journal.donc)));
   }
-  col.append(demo);
+  // Le pas à pas vit avec le raisonnement (il le suit quand le panneau est détaché)
+  pasB.classList.add("pas-raisonnement");
+  demo.firstChild.after(pasB);
+  // Détaché, le panneau va directement dans <body> : la colonne (sticky) forme son propre
+  // empilement, et les ascenseurs de Blockly passeraient sinon par-dessus l'overlay
+  (panneau.flottant ? document.body : col).append(demo);
 }
 
 function renduIntro(s) {
