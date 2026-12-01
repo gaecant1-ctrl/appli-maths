@@ -141,6 +141,7 @@ main {
 .expr { font-size: 1.15em; font-weight: 600; white-space: nowrap; }
 input.rep.pi, .sym-pi { font-family: Georgia, 'Times New Roman', serif; font-style: normal; }
 .aide { font-size: 14px; color: var(--encre-douce); font-style: italic; }
+.liste-centree { text-align: center; }
 .ligne-rep { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; }
 .ligne-rep > span { white-space: nowrap; }
 input.rep {
@@ -241,6 +242,115 @@ input.rep.expo { font-size: .7em; vertical-align: .7em; }
 .bilan li.ko span:first-child { color: var(--erreur); }
 @keyframes slideUp { 0% { transform: translateY(30px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
 
+/* ---------- À retenir ---------- */
+.apres-reponse { width: 100%; margin-top: 10px; }
+.entete-question { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; min-height: 34px; }
+.entete-question .theme-label { margin: 0; width: auto; flex: 1; }
+.entete-question .btn-retenir { flex: none; }
+.ligne-retenir { display: flex; justify-content: flex-end; margin-top: 8px; }
+.apres-reponse .ligne-retenir { justify-content: center; margin-top: 0; }
+.btn-retenir { padding: 6px 16px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--accent-hover); background: var(--papier); border: 2px solid var(--accent); border-radius: 50px; }
+.btn-retenir:hover { background: var(--accent); color: white; }
+#overlayRetenir { position: fixed; inset: 0; background: rgba(74, 45, 13, .45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 30; }
+#overlayRetenir.ouvert { display: flex; }
+#retenirCarte { position: relative; background: var(--papier); border-radius: var(--rayon); border-top: 6px solid var(--accent); width: min(620px, 100%); max-height: 100%; overflow: auto; padding: 20px 26px 22px; }
+.retenir-etiquette { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-hover); }
+#retenirCarte h2 { margin: 2px 0 10px; }
+#retenirCorps p { margin: 0 0 10px; font-size: 18px; line-height: 1.6; }
+#retenirCorps i { font-family: Georgia, 'Times New Roman', serif; }
+.figure-retenir { display: block; margin: 0 auto; max-width: 100%; }
+#retenirCorps .expr { white-space: normal; }
+#retenirCorps sup { font-size: .65em; line-height: 0; }
+#btnFermerRetenir { position: absolute; top: 8px; right: 12px; border: none; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: var(--encre-douce); }
+
+/* ---------- Fiche papier (évaluation en classe) ---------- */
+#fichePapier { position: fixed; inset: 0; z-index: 40; display: none; overflow: auto; background: #6f6257; }
+#fichePapier.ouvert { display: block; }
+.fiche-outils { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--papier); border-bottom: 1px solid var(--grille); }
+.fiche-outils .panel-btn { width: auto; padding: 8px 18px; margin: 0; }
+.fiche-mode-emploi { margin: 0; padding: 8px 16px; font-size: 14px; line-height: 1.4; color: var(--encre); background: var(--accent-clair); border-bottom: 1px solid var(--grille); }
+#fichePages { overflow-x: auto; }
+.fiche-table td.rep { position: relative; }
+.fiche-actions { zoom: var(--inverse, 1); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 1mm; padding: 0 1mm; }
+.fiche-actions button { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding: 1.3mm .5mm; font-family: inherit; font-size: 7pt; font-weight: 700; cursor: pointer; color: var(--accent-hover); background: #fff; border: 1.2px solid var(--accent); border-radius: 1.5mm; }
+.fiche-actions button:hover { background: var(--accent); color: #fff; }
+.fiche-actions-b { flex-direction: column; gap: .8mm; }
+.fiche-renvoi { font-size: 6.5pt; line-height: 1.15; color: #9a8b7c; text-align: center; }
+.fiche-actions button.retour-jumelle { background: var(--accent-clair); }
+.fiche-boutons { display: flex; gap: .8mm; width: 100%; }
+.fiche-actions-b button { font-size: 6.5pt; padding: 1mm .4mm; }
+body.page-fiche #fichePapier { display: block; }
+.page { width: 210mm; height: 297mm; margin: 16px auto; padding: 11mm 12mm; background: #fff; color: #000; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); overflow: hidden; box-sizing: border-box; }
+.page-zoom { display: flex; flex-direction: column; height: 100%; font-family: Verdana, Geneva, sans-serif; font-size: 12.5pt; line-height: 1.35; }
+.fiche-tete { display: flex; gap: 4mm; margin-bottom: 4mm; }
+.fiche-tete > div { border: 1.4px solid #000; border-radius: 2.5mm; padding: 3mm 4mm; }
+.fiche-nom { flex: 1; display: flex; gap: 6mm; align-items: flex-end; }
+.fiche-nom span { flex: 1; border-bottom: 1px dotted #000; white-space: nowrap; }
+.fiche-nom span:last-child { flex: .5; }
+.fiche-note { width: 30mm; text-align: right; font-weight: 700; }
+.fiche-corps { flex: 1; min-height: 0; }
+.fiche-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+.fiche-table th, .fiche-table td { border: 1.2px solid #000; padding: 1.5mm 2.5mm; vertical-align: top; }
+.fiche-table th { height: 9mm; background: #e8e8e8; font-size: 12pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.fiche-table > thead > tr > th:last-child, .fiche-table > tbody > tr > td:last-child { width: 21.6%; }      /* 80 % de la largeur d'origine */
+.fiche-table th.num, .fiche-table td.num { width: 9mm; padding-left: 0; padding-right: 0; text-align: center; vertical-align: middle; font-weight: 700; background: #e8e8e8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.fiche-table td.q { vertical-align: middle; }
+.fiche-table > tbody > tr > td { height: var(--h-reponse, 15mm); }      /* au moins 1,5 cm pour écrire la réponse */
+/* Règle de mise en ligne : chaque phrase de l'énoncé est un bloc insécable. Elle reste à la suite si elle tient
+   sur la ligne en cours ; sinon elle passe entière à la ligne suivante ; elle n'est coupée que si elle est plus
+   longue qu'une ligne. */
+.fiche-table td.q.ligne p { display: inline-block; max-width: 100%; margin: 0 .4em 0 0; vertical-align: baseline; }
+.fiche-table td.q.ligne p.liste-centree { display: block; margin: .8mm 0; }
+.fiche-table td.q.ligne p.rep-qcm { display: block; margin-top: .8mm; }      /* « Répondre par : » toujours sur sa propre ligne */
+.fiche-table p { margin: 0 0 1mm; }
+.fiche-table p:last-child { margin-bottom: 0; }
+.fiche-table .expr { font-size: 1.05em; }
+.fiche-table .avec-figure { flex-wrap: nowrap; gap: 4mm; align-items: center; }
+.fiche-table .avec-figure > div:first-child { flex: 1 1 auto; }
+.fiche-table .avec-figure > div:last-child { flex: none; }
+.fiche-table svg { max-width: 100%; height: auto; }
+.fiche-table .avec-figure svg { max-width: 58mm; }
+.fiche-table .avec-figure svg.graphe { max-width: 58mm; }
+.fiche-table .ligne-rep > span { white-space: normal; }
+.fiche-table .avec-figure:has(.scr-look) { flex-direction: column; align-items: flex-start; gap: 1.5mm; }
+.serre .fiche-table .avec-figure svg { max-width: 40mm; }
+.serre .fiche-table .avec-figure svg.graphe { max-width: 54mm; }
+.serre .fiche-table th, .serre .fiche-table td { padding-top: 1mm; padding-bottom: 1mm; }
+.serre .scr { font-size: 8pt; }
+.serre .scr-b { padding-top: 3px; padding-bottom: 3px; }
+.fiche-table .avec-figure > div:has(> .graphe) { flex: 0 0 58mm; }
+.serre .fiche-table .avec-figure > div:has(> .graphe) { flex-basis: 54mm; }
+.fiche-table .trou { letter-spacing: .12em; white-space: nowrap; }
+.fiche-table .choix-papier { display: flex; flex-direction: column; align-items: flex-start; gap: 1mm; margin-top: 1mm; }
+.fiche-table .case-qcm { display: inline-block; border: 1.2px solid #000; border-radius: 1.2mm; padding: .5mm 2.2mm; margin: .6mm .8mm .6mm 0; vertical-align: middle; }
+.fiche-table .choix-papier .case-qcm { margin: 0; }
+.fiche-table .aide { font-size: .8em; color: #000; }
+.fiche-table table { font-size: .9em; }
+/* Scratch en noir et blanc, comme l'option « print » de scratch3 */
+.page .scr { color: #000; font-size: 9pt; }
+.page .scr-b { gap: 4px; padding-left: 7px; padding-right: 7px; }
+.fiche-table .avec-figure > div:first-child { min-width: 38mm; }
+.page .scr-b, .page .scr-c { background: #fff !important; border: 1.2px solid #000; padding-top: 5px; padding-bottom: 5px; }
+.page .scr-c { padding-bottom: 10px; }
+.page .scr-c > .scr-b:first-child { border: none; }
+.page .scr-o, .page .scr-menu, .page .scr-def span { background: #fff !important; color: #000 !important; border: 1px solid #000; }
+.fiche-reponses { width: 100%; border-collapse: collapse; font-size: 11pt; }
+.fiche-reponses th, .fiche-reponses td { border: 1px solid #000; padding: 2mm 3mm; text-align: left; vertical-align: top; }
+.fiche-reponses th { background: #e8e8e8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.fiche-reponses td:first-child, .fiche-reponses th:first-child { width: 9mm; text-align: center; font-weight: 700; }
+.fiche-reponses small { display: block; color: #444; }
+@page { size: A4; margin: 0; }
+@media print {
+  body.fiche-ouverte > *:not(#fichePapier) { display: none !important; }
+  html:has(body.fiche-ouverte), body.fiche-ouverte { background: #fff; min-height: 0; }
+  .page { height: 296.5mm; }
+  #fichePapier { position: static; overflow: visible; background: #fff; }
+  .fiche-outils, .fiche-mode-emploi, .ecran { display: none !important; }
+  #fichePages { overflow: visible; }
+  .page { margin: 0; box-shadow: none; break-after: page; page-break-after: always; }
+  .page:last-child { break-after: auto; page-break-after: auto; }
+}
+
 /* ---------- Guide ---------- */
 #overlayGuide { position: fixed; inset: 0; background: rgba(74, 45, 13, .45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
 #overlayGuide.ouvert { display: flex; }
@@ -258,6 +368,7 @@ input.rep.expo { font-size: .7em; vertical-align: .7em; }
   main { width: 100%; min-height: 0; padding: 16px 16px 40px; }
   .carte { padding: 16px; font-size: 18px; }
   .choix-liste { grid-template-columns: 1fr; }
+  .ligne-rep > span { white-space: normal; }      /* une question longue passe à la ligne au lieu de sortir de la carte */
 }
 </style>
 </head>
@@ -288,20 +399,41 @@ input.rep.expo { font-size: .7em; vertical-align: .7em; }
       <div id="reglagesCorps"></div>
     </div>
   </div>
+  <div id="overlayRetenir">
+    <div id="retenirCarte" role="dialog" aria-labelledby="retenirTitre">
+      <button id="btnFermerRetenir" type="button" aria-label="Fermer">×</button>
+      <div class="retenir-etiquette">À retenir</div>
+      <h2 id="retenirTitre"></h2>
+      <div id="retenirCorps"></div>
+      <div class="ligne-retenir"><button type="button" class="btn-retenir" id="btnComprisRetenir">Compris</button></div>
+    </div>
+  </div>
+  <div id="fichePapier" aria-label="Fiche papier">
+    <div class="fiche-outils">
+      <button type="button" class="panel-btn active" id="btnImprimerFiche">Imprimer</button>
+      <button type="button" class="panel-btn" id="btnNouvelleFiche">Nouveau tirage</button>
+      <button type="button" class="panel-btn" id="btnMelangerB">Mélanger l'ordre du sujet B</button>
+      <button type="button" class="panel-btn" id="btnFermerFiche">Fermer</button>
+    </div>
+    <p class="fiche-mode-emploi">Pour changer une question, utilise les boutons de la colonne Réponse du sujet A : d'autres <b>valeurs</b>, un autre <b>sous-type</b> (variante du même type) ou un autre <b>type</b>. Dans le sujet B, chaque question est par défaut la <b>jumelle</b> de celle du sujet A (même sous-type, autres valeurs) ; les mêmes boutons permettent de la modifier, et « Jumelle » y revient. Ces boutons ne s'impriment pas.</p>
+    <div id="fichePages"></div>
+  </div>
   <div id="overlayGuide">
     <div id="guideCarte">
       <button id="btnFermerGuide" type="button" aria-label="Fermer">×</button>
       <h2>Mode d'emploi</h2>
       <h3>Objectif</h3>
-      <p>Répondre vite et bien aux automatismes de 3<sup>e</sup> : environ 86 types de questions, répartis en dix catégories. La géométrie plane et l'espace sont séparés, et les conversions forment une catégorie à part, présente dans chaque quiz.</p>
+      <p>Répondre vite et bien aux automatismes de 3<sup>e</sup> : environ 87 types de questions, répartis en onze catégories. La géométrie plane et l'espace sont séparés, et les conversions forment une catégorie à part, présente dans chaque quiz.</p>
       <p><b>Cibler une révision :</b> le bouton « Choisir les types de questions… » ouvre les réglages sur trois niveaux (catégorie, sous-menu, type de question) ; coche seulement ce qui est à travailler. L'adresse de la page retient la sélection : on peut la garder en favori ou la donner aux élèves.</p>
       <h3>Catégories</h3>
-      <p>Choisis dans le panneau de gauche les catégories à travailler ; le nombre indique combien d'automatismes différents chacune contient. Avec les sept cochées, un quiz pose 2 questions de géométrie, 1 d'algorithmique, 2 de mesures, 2 de nombres, 1 de calcul littéral, 1 de proportionnalité et 1 de statistiques ou probabilités.</p>
+      <p>Choisis dans le panneau de gauche les catégories à travailler ; le nombre indique combien d'automatismes différents chacune contient. Avec toutes les catégories cochées, un quiz pose toujours une question de conversion ; la géométrie plane et les nombres et calculs reviennent le plus souvent.</p>
       <h3>Atelier / Quiz</h3>
       <p><b>Atelier</b> : entraînement libre, questions illimitées, sans score.<br>
       <b>Quiz</b> : clique sur « Commencer le Quiz » pour une évaluation de 10 questions ; le score et le bilan s'affichent à la fin.</p>
+      <h3>Fiche papier</h3>
+      <p>Le bouton « Fiche papier », en haut de la page, prépare une évaluation à imprimer : 10 questions tirées parmi les types cochés, en deux sujets A et B (mêmes types, autres valeurs, autre ordre), puis une page de réponses pour le professeur. « Nouveau tirage » change toutes les questions. La fiche s'ouvre dans sa propre page. Dans la colonne Réponse du sujet A, trois boutons changent une seule question : autres valeurs, autre sous-type ou autre type ; ils ne s'impriment pas.</p>
       <h3>Répondre</h3>
-      <p>Une seule tentative par question : écris ta réponse (ou choisis une proposition), puis valide avec la touche Entrée ou le bouton « Valider ». En cas d'erreur, la correction s'affiche. Le bouton « Renoncer » passe à la question suivante sans compter de point.</p>
+      <p>Une seule tentative par question : écris ta réponse (ou choisis une proposition), puis valide avec la touche Entrée ou le bouton « Valider ». En cas d'erreur, la correction s'affiche : elle montre seulement le calcul. Une réponse juste donnée par une fraction non simplifiée est acceptée, mais signalée : une fraction doit être simplifiée. Le bouton « À retenir » ouvre la règle de cours utile à la question : en atelier il est disponible dès l'énoncé, en quiz seulement après la réponse. Le bouton « Renoncer » passe à la question suivante sans compter de point.</p>
       <h3>Écriture des réponses</h3>
       <p>Les décimaux s'écrivent avec une virgule (le point est accepté). Une fraction s'écrit avec une barre oblique : <b>7/3</b>. Pour les expressions littérales, écris par exemple <b>2x(3 − 7x)</b> ; le carré se tape <b>x^2</b> ou <b>x²</b>.</p>
     </div>
@@ -453,7 +585,9 @@ function genSci() {
     html: `<p>Donner la notation scientifique de <span class="expr">${ecrit}</span>.</p>
       <p class="ligne-rep"><span><span class="expr">${ecrit}</span> = ${champ(0, 100)} × 10${champ(1, 56, 'text', 'expo')}</span></p>`,
     champs: [N(mant), N(n)],
-    correction: `${ecrit} = ${fmt(mant)} × 10<sup>${fmt(n)}</sup> (un seul chiffre non nul avant la virgule).`,
+    papier: `<p>Donner l'écriture scientifique de <span class="expr">${ecrit}</span>.</p>`,     // sur papier : pas d'égalité à trous
+    reponse: `${fmt(mant)} × 10<sup>${fmt(n)}</sup>`,
+    correction: `${ecrit} = ${fmt(mant)} × 10<sup>${fmt(n)}</sup>.`,
   };
 }
 
@@ -473,23 +607,26 @@ function genDivisibilite() {
       `Aucun des deux nombres n'est divisible par ${d}`,
       `${N_} est divisible par ${d} mais ${P_} ne l'est pas`,
       `${P_} est divisible par ${d} mais ${N_} ne l'est pas`] },
-    correction: `On additionne les chiffres. ${phrase(N, N_)} ; ${phrase(P, P_)}.`,
+    retenir: lecon(`Divisibilité par ${d}`, { 2: 'Un nombre est divisible par 2 si son chiffre des unités est 0, 2, 4, 6 ou 8.', 3: 'Un nombre est divisible par 3 si la somme de ses chiffres est dans la table de 3.', 5: 'Un nombre est divisible par 5 si son chiffre des unités est 0 ou 5.', 9: 'Un nombre est divisible par 9 si la somme de ses chiffres est dans la table de 9.', 10: 'Un nombre est divisible par 10 si son chiffre des unités est 0.' }[d]), correction: `${phrase(N, N_)} ; ${phrase(P, P_)}.`,
   };
 }
 
-/** 6x − 14x² = 2x(3 − 7x)   ou   12x + 18 = 6(2x + 3) */
+/** 6x − 14x² = 2x(3 − 7x)   ou   9x² − 16 = (3x − 4)(3x + 4).
+ *  Jamais de facteur commun constant (12x + 18 = 6(2x + 3)) : le facteur commun contient toujours x. */
 function genFactoriser() {
   let a, b;
   do { a = R(1, 9); b = R(2, 9); } while (pgcd(a, b) !== 1);
   const s = pick([1, -1]), op = s > 0 ? '+' : '−';
-  let termes, sol;
-  if (Math.random() < 0.7) {
+  let termes, sol, etape = '';
+  if (Math.random() < 0.6) {
     const k = R(1, 5), kx = (k > 1 ? k : '') + X;
     if (Math.random() < 0.5) { termes = [{ c: k * a, d: 1 }, { c: s * k * b, d: 2 }]; sol = `${kx}(${a} ${op} ${b}${X})`; }
     else { termes = [{ c: k * b, d: 2 }, { c: s * k * a, d: 1 }]; sol = `${kx}(${b}${X} ${op} ${a})`; }
   } else {
-    const k = R(2, 9);
-    termes = [{ c: k * a, d: 1 }, { c: s * k * b, d: 0 }]; sol = `${k}(${a === 1 ? '' : a}${X} ${op} ${b})`;
+    let m, n; do { m = pick([1, 1, 2, 3, 4, 5]); n = R(1, 9); } while (pgcd(m, n) !== 1);   // sinon il resterait un facteur constant
+    const mx = (m > 1 ? m : '') + X;      // différence de deux carrés
+    termes = [{ c: m * m, d: 2 }, { c: -n * n, d: 0 }]; sol = `(${mx} − ${n})(${mx} + ${n})`;
+    etape = `${m > 1 ? `(${mx})` : X}<sup>2</sup> − ${n}<sup>2</sup> = `;
   }
   const A = '<i>A</i>';
   return {
@@ -497,7 +634,7 @@ function genFactoriser() {
       <p class="ligne-rep"><span><span class="expr">${A} =</span> ${champ(0, 240, 'text')}</span></p>
       <p class="aide">Pour ${X}<sup>2</sup>, tape x^2 ou x².</p>`,
     champs: [{ ok: factoriseOk(pDeTermes(termes)), sol: plat(sol) }],
-    correction: `${A} = ${termesHtml(termes)} = <b>${sol}</b>`,
+    correction: `${A} = ${termesHtml(termes)} = ${etape}<b>${sol}</b>.`,
   };
 }
 
@@ -515,7 +652,10 @@ function genReduire() {
       <p class="ligne-rep"><span><span class="expr">${A} =</span> ${champ(0, 240, 'text')}</span></p>
       ${degres.includes(2) ? `<p class="aide">Pour ${X}<sup>2</sup>, tape x^2 ou x².</p>` : ''}`,
     champs: [{ ok: reduitOk(cible), sol: plat(pHtml(cible)) }],
-    correction: `On regroupe les termes de même nature : ${A} = <b>${pHtml(cible)}</b>`,
+    correction: (() => {
+      const ranges = termesHtml([...termes].sort((u, v) => v.d - u.d));    // termes de même nature côte à côte
+      return `${A} = ${ranges === termesHtml(termes) ? '' : `${ranges} = `}<b>${pHtml(cible)}</b>.`;
+    })(),
   };
 }
 
@@ -527,7 +667,7 @@ function genAngles() {
   return {
     html: `<p>Deux angles mesurent <span class="expr">${a}°</span> et <span class="expr">${b}°</span>.<br>Ces deux angles sont :</p>`,
     qcm: { col1: true, bonne: cas, choix: ['complémentaires', 'supplémentaires', "ni l'un, ni l'autre"] },
-    correction: `${a}° + ${b}° = ${total}°. Des angles sont complémentaires si la somme de leurs mesures vaut 90°, supplémentaires si elle vaut 180°.`,
+    correction: `${a}° + ${b}° = ${total}° : ${['les angles sont <b>complémentaires</b>', 'les angles sont <b>supplémentaires</b>', "ce n'est ni 90° ni 180° : <b>ni l'un, ni l'autre</b>"][cas]}.`,
   };
 }
 
@@ -561,7 +701,8 @@ function genRepere() {
         ${pts.map((p, i) => `<p class="ligne-rep"><span>${L(noms[i])} ( ${champ(2 * i, 58, 'text')} ; ${champ(2 * i + 1, 58, 'text')} )</span></p>`).join('')}
       </div><div>${svg}</div></div>`,
     champs: pts.flatMap(p => [N(p.x), N(p.y)]),
-    correction: `L'abscisse (axe horizontal) d'abord, puis l'ordonnée : ${pts.map((p, i) => `${L(noms[i])}(${fmt(p.x)} ; ${fmt(p.y)})`).join(', ')}.`,
+    correction: `${pts.map((p, i) => `${L(noms[i])}(${fmt(p.x)} ; ${fmt(p.y)})`).join(', ')}.`,
+    reponse: pts.map((p, i) => `${L(noms[i])}(${fmt(p.x)} ; ${fmt(p.y)})`).join(' ; '),
   };
 }
 
@@ -575,7 +716,7 @@ function genVolume() {
   return {
     html: `<p>Un pavé droit a pour dimensions : ${fmt(l1)} ${u} de long, ${fmt(l2)} ${u} de large et ${fmt(h)} ${u} de haut.<br>Le volume de ce pavé est de :</p>`,
     qcm: { bonne: vals.indexOf(V), choix: vals.map(v => `${fmt(v)} ${u}<sup>3</sup>`) },
-    correction: `Volume = longueur × largeur × hauteur = ${fmt(l1)} ${u} × ${fmt(l2)} ${u} × ${fmt(h)} ${u} = ${fmt(V)} ${u}<sup>3</sup>.`,
+    retenir: fiche('Volume d\'un pavé droit', perspective('pave'), 'volume = longueur × largeur × hauteur'), correction: `${fmt(l1)} ${u} × ${fmt(l2)} ${u} × ${fmt(h)} ${u} = ${fmt(V)} ${u}<sup>3</sup>.`,
   };
 }
 
@@ -604,17 +745,22 @@ function genConversion() {
 
 /** Médiane d'une série de 5, 6 ou 7 notes. */
 function genMediane() {
-  const n = pick([5, 6, 7, 7]), s = new Set();
-  while (s.size < n) s.add(R(4, 38) / 2);
-  const notes = [...s], tri = notes.slice().sort((a, b) => a - b);
+  // Notes entières, et médiane entière aussi (effectif pair : deux valeurs centrales de même parité).
+  const n = pick([5, 6, 7, 7]);
+  let notes, tri;
+  do {
+    const s = new Set();
+    while (s.size < n) s.add(R(2, 19));
+    notes = [...s]; tri = notes.slice().sort((a, b) => a - b);
+  } while (n % 2 === 0 && (tri[n / 2 - 1] + tri[n / 2]) % 2 !== 0);
   const med = n % 2 ? tri[(n - 1) / 2] : (tri[n / 2 - 1] + tri[n / 2]) / 2;
   const expl = n % 2 ? `la médiane est la ${(n + 1) / 2}<sup>e</sup> valeur`
     : `la médiane est la moyenne des ${n / 2}<sup>e</sup> et ${n / 2 + 1}<sup>e</sup> valeurs : (${fmt(tri[n / 2 - 1])} + ${fmt(tri[n / 2])}) : 2`;
   return {
-    html: `<p>Les notes obtenues par un élève sont : <span class="expr" style="white-space:normal">${notes.map(fmt).join(' ; ')}</span>.</p>
+    html: `<p>Les notes obtenues par un élève sont :</p><p class="liste-centree"><span class="expr" style="white-space:normal">${notes.map(fmt).join(' ; ')}</span></p>
       <p class="ligne-rep"><span>Que vaut la médiane de cette série de notes ? ${champ(0, 110)}</span></p>`,
     champs: [N(med)],
-    correction: `Série rangée : ${tri.map(fmt).join(' ; ')}. Il y a ${n} valeurs, ${expl}, soit <b>${fmt(med)}</b>.`,
+    retenir: lecon('Médiane', 'On <b>range</b> les valeurs dans l\'ordre croissant. La médiane partage la série en deux groupes de même effectif.', n % 2 ? 'Effectif impair : la médiane est la valeur du milieu.' : 'Effectif pair : la médiane est la moyenne des deux valeurs du milieu.'), correction: `Série rangée : ${tri.map(fmt).join(' ; ')}. Il y a ${n} valeurs, ${expl}, soit <b>${fmt(med)}</b>.`,
   };
 }
 
@@ -704,7 +850,7 @@ function gAngleTriRect() {
   return {
     html: `<p>Le triangle ${it(A + B + C)} est rectangle en ${it(A)} et l'angle ${ang(A + B + C)} mesure ${a}°.</p>${rep(`${ang(A + C + B)} = ${champ(0, 90)} °`)}`,
     champs: [N(90 - a)],
-    correction: `Dans un triangle rectangle, les deux angles aigus sont complémentaires : 90° − ${a}° = <b>${90 - a}°</b>.`,
+    correction: `90° − ${a}° = <b>${90 - a}°</b>.`,
   };
 }
 function gAngleAutre() {
@@ -712,7 +858,7 @@ function gAngleAutre() {
   return {
     html: `<p>Deux angles sont <b>${comp ? 'complémentaires' : 'supplémentaires'}</b>. L'un mesure ${a}°.</p>${rep(`L'autre mesure ${champ(0, 90)} °`)}`,
     champs: [N(total - a)],
-    correction: `La somme des mesures de deux angles ${comp ? 'complémentaires' : 'supplémentaires'} vaut ${total}° : ${total}° − ${a}° = <b>${total - a}°</b>.`,
+    retenir: comp ? lecon('Angles complémentaires', 'La somme des mesures de deux angles complémentaires vaut <b>90°</b>.') : lecon('Angles supplémentaires', 'La somme des mesures de deux angles supplémentaires vaut <b>180°</b>.'), correction: `${total}° − ${a}° = <b>${total - a}°</b>.`,
   };
 }
 function gAngleType() {
@@ -720,7 +866,7 @@ function gAngleType() {
   return {
     html: `<p>Un angle mesure ${ex(m + '°')}. Cet angle est :</p>`,
     qcm: { choix: ['aigu', 'droit', 'obtus', 'plat'], bonne: cas },
-    correction: 'Aigu : entre 0° et 90° ; droit : 90° ; obtus : entre 90° et 180° ; plat : 180°.',
+    correction: `${m}° ${['est compris entre 0° et 90°', 'est la mesure d\'un angle droit', 'est compris entre 90° et 180°', 'est la mesure d\'un angle plat'][cas]} : l'angle est <b>${['aigu', 'droit', 'obtus', 'plat'][cas]}</b>.`,
   };
 }
 function gSommeTriangle() {
@@ -730,7 +876,7 @@ function gSommeTriangle() {
     return {
       html: `<p>Dans le triangle ${T}, ${ang(A + B + C)} = ${a}° et ${ang(A + C + B)} = ${b}°.</p>${rep(`${ang(B + A + C)} = ${champ(0, 90)} °`)}`,
       champs: [N(180 - a - b)],
-      correction: `La somme des angles d'un triangle vaut 180° : 180° − ${a}° − ${b}° = <b>${180 - a - b}°</b>.`,
+      correction: `180° − ${a}° − ${b}° = <b>${180 - a - b}°</b>.`,
     };
   }
   if (t === 1) {
@@ -738,14 +884,14 @@ function gSommeTriangle() {
     return {
       html: `<p>Le triangle ${T} est isocèle en ${it(A)} et ${ang(B + A + C)} = ${s}°.</p>${rep(`${ang(A + B + C)} = ${champ(0, 90)} °`)}`,
       champs: [N((180 - s) / 2)],
-      correction: `Les deux angles à la base sont égaux : (180° − ${s}°) : 2 = ${180 - s}° : 2 = <b>${(180 - s) / 2}°</b>.`,
+      correction: `(180° − ${s}°) : 2 = ${180 - s}° : 2 = <b>${(180 - s) / 2}°</b>.`,
     };
   }
   const b = R(20, 80);
   return {
     html: `<p>Le triangle ${T} est isocèle en ${it(A)} et ${ang(A + B + C)} = ${b}°.</p>${rep(`${ang(B + A + C)} = ${champ(0, 90)} °`)}`,
     champs: [N(180 - 2 * b)],
-    correction: `Les deux angles à la base mesurent ${b}° : 180° − 2 × ${b}° = <b>${180 - 2 * b}°</b>.`,
+    correction: `180° − 2 × ${b}° = <b>${180 - 2 * b}°</b>.`,
   };
 }
 const TRIPLETS = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [9, 12, 15], [8, 15, 17], [12, 16, 20], [7, 24, 25], [15, 20, 25]];
@@ -790,14 +936,14 @@ function gTrigo() {
   return {
     html: `<p>Le triangle ${it(A + B + C)} est rectangle en ${it(A)}.</p><p>${ex(`${nom}(${ang(A + B + C)}) =`)}</p>`,
     qcm: qcmDe(bons[f], [...bons, fr(AB, AC), fr(BC, AB)].filter(x => x !== bons[f]).slice(0, 3)),
-    correction: `${['cosinus = côté adjacent / hypoténuse', 'sinus = côté opposé / hypoténuse', 'tangente = côté opposé / côté adjacent'][f]}. Ici l'hypoténuse est [${BC}], le côté adjacent à ${ang(A + B + C)} est [${AB}] et le côté opposé est [${AC}].`,
+    retenir: formule(['Cosinus', 'Sinus', 'Tangente'][f] + ' d\'un angle aigu', [`cosinus = ${fr('côté adjacent', 'hypoténuse')}`, `sinus = ${fr('côté opposé', 'hypoténuse')}`, `tangente = ${fr('côté opposé', 'côté adjacent')}`][f]), correction: `L'hypoténuse est [${BC}], le côté adjacent à ${ang(A + B + C)} est [${AB}] et le côté opposé est [${AC}] : ${nom}(${ang(A + B + C)}) = <b>${bons[f]}</b>.`,
   };
 }
 
 /* ================= Algorithmique ================= */
 function genPolygone() {
   const [nom, n] = pick([['triangle équilatéral', 3], ['carré', 4], ['pentagone régulier', 5], ['hexagone régulier', 6], ['octogone régulier', 8], ['décagone régulier', 10]]);
-  return {
+  return { cas: 'libre',
     html: `<div class="avec-figure"><div>
         <p>Une élève veut dessiner un <b>${nom}</b> avec un logiciel de programmation.</p>
         <p>Par quelles valeurs doit-elle compléter son bloc ?</p>
@@ -811,7 +957,8 @@ function genPolygone() {
         </div>
       </div></div>`,
     champs: [N(n), N(360 / n)],
-    correction: `${nom[0].toUpperCase() + nom.slice(1)} : ${n} côtés, donc on répète <b>${n}</b> fois. Au total on tourne de 360°, donc à chaque fois de 360 : ${n} = <b>${360 / n}</b> degrés.`,
+    reponse: `répéter ${n} fois ; tourner de ${360 / n} degrés`,
+    correction: `${nom[0].toUpperCase() + nom.slice(1)} : ${n} côtés, donc on répète <b>${n}</b> fois. On tourne à chaque fois de 360 : ${n} = <b>${360 / n}</b> degrés.`,
   };
 }
 
@@ -847,7 +994,8 @@ function genParallelogramme() {
         </div>
       </div></div>`,
     champs: [N(2), N(a), N(180 - a)],
-    correction: `Les côtés opposés d'un parallélogramme ont la même longueur : on répète <b>2</b> fois « un côté de ${L} pas, un côté de ${l} pas ». À chaque sommet, le lutin tourne de 180° moins l'angle du parallélogramme. En ${it('B')}, l'angle vaut 180° − ${a}° = ${180 - a}°, donc il tourne de 180 − ${180 - a} = <b>${a}</b> degrés ; en ${it('C')}, l'angle vaut ${a}° (angle opposé à ${it('A')}), donc il tourne de 180 − ${a} = <b>${180 - a}</b> degrés.`,
+    reponse: `répéter 2 fois ; tourner de ${a} degrés, puis de ${180 - a} degrés`,
+    correction: `On répète <b>2</b> fois « un côté de ${L} pas, un côté de ${l} pas ». En ${it('B')}, l'angle vaut 180° − ${a}° = ${180 - a}°, donc il tourne de 180 − ${180 - a} = <b>${a}</b> degrés ; en ${it('C')}, l'angle vaut ${a}° (angle opposé à ${it('A')}), donc il tourne de 180 − ${a} = <b>${180 - a}</b> degrés.`,
   };
 }
 
@@ -858,6 +1006,8 @@ function mMinutes() {
   return {
     html: `<p>Convertir ${ex(m + ' min')} en heures et minutes.</p>${rep(`${m} min = ${champ(0, 70, 'numeric')} h + ${champ(1, 70, 'numeric')} min`)}`,
     champs: [N(h), N(m % 60)],
+    papier: `<p>Recopier et compléter :</p>${rep(`${ex(m + ' min')} = ${champ(0)} h + ${champ(1)} min`)}`,
+    reponse: hm(m),
     correction: `${m} min = ${h} × 60 min + ${m % 60} min = <b>${hm(m)}</b>.`,
   };
 }
@@ -879,7 +1029,7 @@ function mUnitesDuree() {
   const [q, r, u] = pick([['1 heure', 60, 'minutes'], ['1 minute', 60, 'secondes'], ['1 jour', 24, 'heures'], ['1 heure', 3600, 'secondes'],
     ['1 semaine', 7, 'jours'], ['1 année non bissextile', 365, 'jours'], ["Un quart d'heure", 15, 'minutes'], ['Une demi-heure', 30, 'minutes'],
     ["Trois quarts d'heure", 45, 'minutes'], ['1 siècle', 100, 'ans']]);
-  return { html: rep(`${q} = ${champ(0, 110, 'numeric')} ${u}`), champs: [N(r)], correction: `${q} = <b>${fmt(r)} ${u}</b>.` };
+  return { cas: 'libre', html: rep(`${q} = ${champ(0, 110, 'numeric')} ${u}`), champs: [N(r)], correction: `${q} = <b>${fmt(r)} ${u}</b>.` };
 }
 /** Conversion dans une famille d'unités dont deux voisines sont dans le rapport base. */
 function conversion(unites, base, ecartMax) {
@@ -902,29 +1052,30 @@ const mVolumesCubes = () => conversion(['m', 'dm', 'cm', 'mm'].map(u => `${u}<su
 function mPerimetre() {
   const t = R(0, 3), u = pick(['cm', 'm', 'dm']);
   if (t === 0) { const c = pick([R(2, 12), R(11, 99) / 10]);
-    return { html: `<p>Calculer le périmètre d'un carré de côté ${fmt(c)} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(4 * c)], correction: `4 × ${fmt(c)} ${u} = <b>${fmt(4 * c)} ${u}</b>.` }; }
+    return { html: `<p>Calculer le périmètre d'un carré de côté ${fmt(c)} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(4 * c)], retenir: formule('Périmètre d\'un carré', 'périmètre = 4 × côté'), correction: `4 × ${fmt(c)} ${u} = <b>${fmt(4 * c)} ${u}</b>.` }; }
   if (t === 1) { const L = R(5, 15), l = R(2, L - 1);
-    return { html: `<p>Calculer le périmètre d'un rectangle de longueur ${L} ${u} et de largeur ${l} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(2 * (L + l))], correction: `2 × (${L} ${u} + ${l} ${u}) = 2 × ${L + l} ${u} = <b>${2 * (L + l)} ${u}</b>.` }; }
+    return { html: `<p>Calculer le périmètre d'un rectangle de longueur ${L} ${u} et de largeur ${l} ${u}.</p>${rep(`${champ(0)} ${u}`)}`, champs: [N(2 * (L + l))], retenir: formule('Périmètre d\'un rectangle', 'périmètre = 2 × (longueur + largeur)'), correction: `2 × (${L} ${u} + ${l} ${u}) = 2 × ${L + l} ${u} = <b>${2 * (L + l)} ${u}</b>.` }; }
   const d = t === 2 ? 2 * R(2, 9) : R(2, 15);
   return {
     html: `<p>Calculer le périmètre <b>exact</b> d'un cercle de ${t === 2 ? `rayon ${d / 2}` : `diamètre ${d}`} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u}`)}${AIDE_PI}`,
     champs: [PI(d)],
-    correction: `Périmètre = π × diamètre = ${t === 2 ? `π × 2 × ${d / 2} ${u} = ` : `π × ${d} ${u} = `}<b>${d}π ${u}</b>.`,
+    retenir: t === 2 ? formule('Périmètre d\'un cercle', 'périmètre = 2 × π × rayon') : formule('Périmètre d\'un cercle', 'périmètre = π × diamètre'), correction: `${t === 2 ? `2 × π × ${d / 2} ${u} = ` : `π × ${d} ${u} = `}<b>${d}π ${u}</b>.`,
   };
 }
 function mAire() {
   const t = R(0, 4), u = pick(['cm', 'm', 'dm']), u2 = `${u}<sup>2</sup>`;
   if (t === 0) { const c = R(2, 12);
-    return { html: `<p>Calculer l'aire d'un carré de côté ${c} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(c * c)], correction: `${c} ${u} × ${c} ${u} = <b>${c * c} ${u2}</b>.` }; }
+    return { html: `<p>Calculer l'aire d'un carré de côté ${c} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(c * c)], retenir: fiche('Aire d\'un carré', figurePlane('carre'), 'aire = côté × côté'), correction: `${c} ${u} × ${c} ${u} = <b>${c * c} ${u2}</b>.` }; }
   if (t === 1) { const L = R(5, 12), l = pick([R(2, 4), R(11, 49) / 10]);
-    return { html: `<p>Calculer l'aire d'un rectangle de longueur ${L} ${u} et de largeur ${fmt(l)} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(L * l)], correction: `${L} ${u} × ${fmt(l)} ${u} = <b>${fmt(L * l)} ${u2}</b>.` }; }
+    return { html: `<p>Calculer l'aire d'un rectangle de longueur ${L} ${u} et de largeur ${fmt(l)} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(L * l)], retenir: fiche('Aire d\'un rectangle', figurePlane('rectangle'), 'aire = longueur × largeur'), correction: `${L} ${u} × ${fmt(l)} ${u} = <b>${fmt(L * l)} ${u2}</b>.` }; }
   if (t === 2) { const b = 2 * R(2, 8), h = R(3, 11);
-    return { html: `<p>Calculer l'aire d'un triangle dont un côté mesure ${b} ${u} et la hauteur associée ${h} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(b * h / 2)], correction: `(${b} ${u} × ${h} ${u}) : 2 = ${b * h} ${u2} : 2 = <b>${b * h / 2} ${u2}</b>.` }; }
+    return { html: `<p>Calculer l'aire d'un triangle dont un côté mesure ${b} ${u} et la hauteur associée ${h} ${u}.</p>${rep(`${champ(0)} ${u2}`)}`, champs: [N(b * h / 2)], retenir: fiche('Aire d\'un triangle', figurePlane('triangle'), `aire = ${fr(1, 2)} × base × hauteur`), correction: `${fr(1, 2)} × ${b} ${u} × ${h} ${u} = ${fr(1, 2)} × ${b * h} ${u2} = <b>${b * h / 2} ${u2}</b>.` }; }
   const r = R(2, 9);
   return {
     html: `<p>Calculer l'aire <b>exacte</b> d'un disque de ${t === 3 ? `rayon ${r}` : `diamètre ${2 * r}`} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u2}`)}${AIDE_PI}`,
     champs: [PI(r * r)],
-    correction: `Aire = π × rayon<sup>2</sup> = π × (${r} ${u})<sup>2</sup> = <b>${r * r}π ${u2}</b>.`,
+    retenir: lecon('Aire d\'un disque', figurePlane('disque'), ex(`aire = π × rayon${C2}`), ...(t === 3 ? [] : ['Le rayon est la moitié du diamètre.'])),
+    correction: `${t === 3 ? '' : `Rayon : ${2 * r} ${u} : 2 = ${r} ${u}. `}π × (${r} ${u})<sup>2</sup> = <b>${r * r}π ${u2}</b>.`,
   };
 }
 function mAireTriRect() {
@@ -932,27 +1083,31 @@ function mAireTriRect() {
   return {
     html: `<p>Le triangle ${it(A + B + C)} est rectangle en ${it(A)}, avec ${it(A + B)} = ${a} ${u} et ${it(A + C)} = ${b} ${u}.</p>${rep(`Son aire vaut ${champ(0)} ${u}<sup>2</sup>`)}`,
     champs: [N(a * b / 2)],
-    correction: `Les côtés de l'angle droit servent de base et de hauteur : (${a} ${u} × ${b} ${u}) : 2 = ${a * b} ${u}<sup>2</sup> : 2 = <b>${a * b / 2} ${u}<sup>2</sup></b>.`,
+    retenir: lecon('Aire d\'un triangle rectangle', figurePlane('triRect'), ex(`aire = ${fr(1, 2)} × base × hauteur`), 'Les deux côtés de l\'angle droit servent de base et de hauteur.'), correction: `${fr(1, 2)} × ${a} ${u} × ${b} ${u} = ${fr(1, 2)} × ${a * b} ${u}<sup>2</sup> = <b>${a * b / 2} ${u}<sup>2</sup></b>.`,
   };
 }
 function mVolumes() {
   const t = R(0, 4), u = pick(['cm', 'm', 'dm']), u3 = `${u}<sup>3</sup>`;
   if (t === 0) { const a = pick([2, 3, 4, 5, 10]);
-    return { html: `<p>Calculer le volume d'un cube d'arête ${a} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`, champs: [N(a ** 3)], correction: `${a} ${u} × ${a} ${u} × ${a} ${u} = <b>${fmt(a ** 3)} ${u3}</b>.` }; }
+    return { html: `<p>Calculer le volume d'un cube d'arête ${a} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`, champs: [N(a ** 3)], retenir: fiche('Volume d\'un cube', perspective('cube'), 'volume = arête × arête × arête'), correction: `${a} ${u} × ${a} ${u} × ${a} ${u} = <b>${fmt(a ** 3)} ${u3}</b>.` }; }
   if (t === 1) { const r = R(2, 5), h = R(2, 10);
     return { html: `<p>Calculer le volume <b>exact</b> d'un cylindre de rayon ${r} ${u} et de hauteur ${h} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u3}`)}${AIDE_PI}`, champs: [PI(r * r * h)],
-      correction: `Volume = aire de la base × hauteur = π × (${r} ${u})<sup>2</sup> × ${h} ${u} = <b>${r * r * h}π ${u3}</b>.` }; }
+      retenir: fiche('Volume d\'un cylindre', perspective('cylindre'), `volume = π × rayon${C2} × hauteur`),
+      correction: `π × (${r} ${u})<sup>2</sup> × ${h} ${u} = <b>${r * r * h}π ${u3}</b>.` }; }
   if (t === 2) { const c = R(2, 9), h = 3 * R(1, 4);
     return { html: `<p>Calculer le volume d'une pyramide de hauteur ${h} ${u} dont la base est un carré de côté ${c} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`, champs: [N(c * c * h / 3)],
-      correction: `Volume = (aire de la base × hauteur) : 3 = (${c * c} ${u}<sup>2</sup> × ${h} ${u}) : 3 = ${c * c * h} ${u3} : 3 = <b>${c * c * h / 3} ${u3}</b>.` }; }
+      retenir: fiche('Volume d\'une pyramide', perspective('pyramide'), `volume = ${fr(1, 3)} × aire de la base × hauteur`),
+      correction: `${fr(1, 3)} × (${c} ${u})<sup>2</sup> × ${h} ${u} = ${fr(1, 3)} × ${c * c * h} ${u3} = <b>${c * c * h / 3} ${u3}</b>.` }; }
   if (t === 3) { const r = R(2, 6), h = 3 * R(1, 4);
     return { html: `<p>Calculer le volume <b>exact</b> d'un cône de rayon ${r} ${u} et de hauteur ${h} ${u}.</p>${rep(`${champ(0, 130, 'text', 'pi')} ${u3}`)}${AIDE_PI}`, champs: [PI(r * r * h / 3)],
-      correction: `Volume = (π × (${r} ${u})<sup>2</sup> × ${h} ${u}) : 3 = ${r * r * h}π ${u3} : 3 = <b>${r * r * h / 3}π ${u3}</b>.` }; }
+      retenir: fiche('Volume d\'un cône', perspective('cone'), `volume = ${fr(1, 3)} × π × rayon${C2} × hauteur`),
+      correction: `${fr(1, 3)} × π × (${r} ${u})<sup>2</sup> × ${h} ${u} = ${fr(1, 3)} × ${r * r * h}π ${u3} = <b>${r * r * h / 3}π ${u3}</b>.` }; }
   const b = 2 * R(2, 6), hb = R(3, 9), h = 3 * R(1, 4);
   return {
     html: `<p>Calculer le volume d'une pyramide de hauteur ${h} ${u} dont la base est un triangle : un côté mesure ${b} ${u} et la hauteur associée ${hb} ${u}.</p>${rep(`${champ(0)} ${u3}`)}`,
     champs: [N(b * hb / 2 * h / 3)],
-    correction: `Aire de la base : (${b} ${u} × ${hb} ${u}) : 2 = ${b * hb / 2} ${u}<sup>2</sup>. Volume = (${b * hb / 2} ${u}<sup>2</sup> × ${h} ${u}) : 3 = <b>${b * hb / 2 * h / 3} ${u3}</b>.`,
+    retenir: fiche('Volume d\'une pyramide', perspective('pyramideTri'), `volume = ${fr(1, 3)} × aire de la base × hauteur`, `aire d'un triangle = ${fr(1, 2)} × base × hauteur`),
+    correction: `Aire de la base : ${fr(1, 2)} × ${b} ${u} × ${hb} ${u} = ${b * hb / 2} ${u}<sup>2</sup>. Volume : ${fr(1, 3)} × ${b * hb / 2} ${u}<sup>2</sup> × ${h} ${u} = <b>${b * hb / 2 * h / 3} ${u3}</b>.`,
   };
 }
 
@@ -961,7 +1116,7 @@ function nDecFrac() {
   const [n, d] = pick([[1, 4], [1, 2], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 10], [3, 10], [7, 10], [9, 10], [1, 8]]), e = R(0, 3), v = e + n / d;
   return {
     html: `<p>Donner une écriture du nombre ${ex(fmt(v))} sous la forme d'une fraction.</p>${rep(`${ex(fmt(v))} = ${champ(0, 150, 'text')}`)}${AIDE_FRAC}`,
-    champs: [{ ok: fracOk(e * d + n, d), sol: `${e * d + n}/${d}` }],
+    champs: [{ ok: fracOk(e * d + n, d), sol: `${e * d + n}/${d}`, sansRemarque: true }],      // « une écriture » : toute fraction égale convient
     correction: `Par exemple ${fmt(v)} = ${fr(Math.round(v * 1000), '1 000')} = <b>${fr(e * d + n, d)}</b>.`,
   };
 }
@@ -979,7 +1134,7 @@ function nSommeDec() {
   return {
     html: `<p>Calculer :</p>${rep(`${ex(`${fmt(p)} + ${rel(q)}`)} = ${champ(0)}`)}`,
     champs: [N(a + b)],
-    correction: `Les nombres sont de signes contraires : on soustrait les distances à zéro et on garde le signe du plus éloigné de zéro. ${fmt(p)} + ${rel(q)} = <b>${fmt(a + b)}</b>.`,
+    correction: `${fmt(p)} + ${rel(q)} = <b>${fmt(a + b)}</b>.`,
   };
 }
 function nComparer() {
@@ -993,7 +1148,7 @@ function nComparer() {
   return {
     html: `<p>Comparer ${ex(fmt(a))} et ${ex(fmt(b))}.</p>`,
     qcm: { choix: [`${fmt(a)} &lt; ${fmt(b)}`, `${fmt(a)} &gt; ${fmt(b)}`], bonne: a < b ? 0 : 1 },
-    correction: `Sur une droite graduée, le plus petit des deux nombres est le plus à gauche : <b>${fmt(Math.min(a, b))} &lt; ${fmt(Math.max(a, b))}</b>.`,
+    correction: `<b>${fmt(Math.min(a, b))} &lt; ${fmt(Math.max(a, b))}</b>.`,
   };
 }
 function nOpRelatifs() {
@@ -1005,7 +1160,7 @@ function nOpRelatifs() {
   return {
     html: `<p>Calculer :</p>${rep(`${ex(`${fmt(a)} ${op} ${rel(b)}`)} = ${champ(0)}`)}`,
     champs: [N(r)],
-    correction: `${op === '−' ? `Soustraire un nombre, c'est ajouter son opposé : ${fmt(a)} + ${rel(-b)} = ` : op === '+' ? '' : `Règle des signes : `}${fmt(a)} ${op} ${rel(b)} = <b>${fmt(r)}</b>.`,
+    retenir: op === '+' ? COURS.sommeRel : op === '−' ? lecon('Soustraire un nombre relatif', 'Soustraire un nombre, c\'est ajouter son opposé.') : lecon('Règle des signes', `Le ${op === '×' ? 'produit' : 'quotient'} de deux nombres de <b>même signe</b> est positif.`, `Le ${op === '×' ? 'produit' : 'quotient'} de deux nombres de <b>signes contraires</b> est négatif.`), correction: `${fmt(a)} ${op} ${rel(b)} = ${op === '−' ? `${fmt(a)} + ${rel(-b)} = ` : ''}<b>${fmt(r)}</b>.`,
   };
 }
 function nOpFractions() {
@@ -1036,7 +1191,7 @@ function nTiers() {
   return {
     html: rep(`Calculer ${nom} de ${ex(fmt(q * d))} : ${champ(0)}`),
     champs: [N(q)],
-    correction: `Prendre ${nom} d'un nombre, c'est le diviser par ${d} : ${fmt(q * d)} : ${d} = <b>${fmt(q)}</b>.`,
+    correction: `${fmt(q * d)} : ${d} = <b>${fmt(q)}</b>.`,
   };
 }
 function nFracQuantite() {
@@ -1054,7 +1209,7 @@ function nPourcent() {
   return {
     html: rep(`Calculer ${ex(`${p} %`)} de ${ex(fmt(c))} : ${champ(0)}`),
     champs: [N(p * c / 100)],
-    correction: `Prendre ${p} % d'un nombre, c'est en prendre ${astuce} : <b>${fmt(p * c / 100)}</b>.`,
+    retenir: lecon(`Prendre ${p} % d'un nombre`, `Prendre ${p} % d'un nombre, c'est en prendre <b>${astuce}</b>${{ 50: ' : on le divise par 2', 25: ' : on le divise par 4', 10: ' : on le divise par 10', 1: ' : on le divise par 100', 100: '', 20: ' : on le divise par 5', 75: ' : on le divise par 4, puis on multiplie par 3', 5: ' : on le divise par 10, puis par 2' }[p]}.`), correction: `${p} % de ${fmt(c)} = ${{ 50: `${fmt(c)} : 2 = `, 25: `${fmt(c)} : 4 = `, 10: `${fmt(c)} : 10 = `, 1: `${fmt(c)} : 100 = `, 100: '', 20: `${fmt(c)} : 5 = `, 75: `(${fmt(c)} : 4) × 3 = ${fmt(c / 4)} × 3 = `, 5: `(${fmt(c)} : 10) : 2 = ${fmt(c / 10)} : 2 = ` }[p]}<b>${fmt(p * c / 100)}</b>.`,
   };
 }
 function nDecomposer() {
@@ -1062,6 +1217,8 @@ function nDecomposer() {
   return {
     html: `<p>Décomposer la fraction en un entier plus une fraction inférieure à 1.</p>${rep(`${ex(fr(n, d))} = ${champ(0, 70, 'numeric')} + ${fr(champ(1, 70, 'numeric'), d)}`)}`,
     champs: [N(e), N(r)],
+    papier: `<p>Recopier et compléter (un entier plus une fraction inférieure à 1) :</p>${rep(`${ex(fr(n, d))} = ${champ(0)} + ${fr(champ(1), d)}`)}`,
+    reponse: `${e} + ${fr(r, d)}`,
     correction: `${n} = ${e} × ${d} + ${r}, donc ${fr(n, d)} = <b>${e} + ${fr(r, d)}</b>.`,
   };
 }
@@ -1085,11 +1242,11 @@ function nSciInverse() {
 }
 function nCarre() {
   const t = R(0, 3);
-  if (t === 0) { const n = pick([R(2, 15), 10 * R(2, 9)]); return { html: rep(`${ex(`${n}<sup>2</sup>`)} = ${champ(0)}`), champs: [N(n * n)], correction: `${n} × ${n} = <b>${fmt(n * n)}</b>.` }; }
-  if (t === 1) { const n = R(2, 12); return { html: rep(`${ex(`(−${n})<sup>2</sup>`)} = ${champ(0)}`), champs: [N(n * n)], correction: `(−${n}) × (−${n}) = <b>${n * n}</b> : un carré est toujours positif.` }; }
-  if (t === 2) { const n = R(1, 12) / 10; return { html: rep(`${ex(`${fmt(n)}<sup>2</sup>`)} = ${champ(0)}`), champs: [N(n * n)], correction: `${fmt(n)} × ${fmt(n)} = <b>${fmt(n * n)}</b>.` }; }
+  if (t === 0) { const n = pick([R(2, 15), 10 * R(2, 9)]); return { html: rep(`${ex(`${n}<sup>2</sup>`)} = ${champ(0)}`), papier: `<p>Calculer ${ex(`${n}<sup>2</sup>`)}.</p>`, champs: [N(n * n)], correction: `${n} × ${n} = <b>${fmt(n * n)}</b>.` }; }
+  if (t === 1) { const n = R(2, 12); return { html: rep(`${ex(`(−${n})<sup>2</sup>`)} = ${champ(0)}`), papier: `<p>Calculer ${ex(`(−${n})<sup>2</sup>`)}.</p>`, champs: [N(n * n)], correction: `(−${n}) × (−${n}) = <b>${n * n}</b>.` }; }
+  if (t === 2) { const n = R(1, 12) / 10; return { html: rep(`${ex(`${fmt(n)}<sup>2</sup>`)} = ${champ(0)}`), papier: `<p>Calculer ${ex(`${fmt(n)}<sup>2</sup>`)}.</p>`, champs: [N(n * n)], correction: `${fmt(n)} × ${fmt(n)} = <b>${fmt(n * n)}</b>.` }; }
   const n = R(2, 15);
-  return { html: rep(`Quel nombre positif a pour carré ${ex(n * n)} ? ${champ(0)}`), champs: [N(n)], correction: `${n} × ${n} = ${n * n}, donc le nombre cherché est <b>${n}</b>.` };
+  return { html: rep(`Quel nombre positif a pour carré ${ex(n * n)} ? ${champ(0)}`), papier: `<p>Quel nombre positif a pour carré ${ex(n * n)} ?</p>`, champs: [N(n)], correction: `${n} × ${n} = ${n * n}, donc le nombre cherché est <b>${n}</b>.` };
 }
 function nCritere() {
   const d = pick([2, 3, 5, 9, 10]), oui = Math.random() < 0.5;
@@ -1098,8 +1255,8 @@ function nCritere() {
   return {
     html: `<p>Le nombre ${ex(fmt(x))} est-il divisible par ${ex(d)} ?</p>`,
     qcm: ouiNon(oui),
-    correction: d === 3 || d === 9 ? `La somme des chiffres vaut ${somme}, ${somme % d === 0 ? 'qui est' : "qui n'est pas"} dans la table de ${d} : <b>${oui ? 'oui' : 'non'}</b>.`
-      : `Le chiffre des unités est ${x % 10} : <b>${oui ? 'oui' : 'non'}</b>. ${d === 2 ? 'Un nombre divisible par 2 se termine par 0, 2, 4, 6 ou 8.' : d === 5 ? 'Un nombre divisible par 5 se termine par 0 ou 5.' : 'Un nombre divisible par 10 se termine par 0.'}`,
+    retenir: lecon(`Divisibilité par ${d}`, { 2: 'Un nombre est divisible par 2 si son chiffre des unités est 0, 2, 4, 6 ou 8.', 3: 'Un nombre est divisible par 3 si la somme de ses chiffres est dans la table de 3.', 5: 'Un nombre est divisible par 5 si son chiffre des unités est 0 ou 5.', 9: 'Un nombre est divisible par 9 si la somme de ses chiffres est dans la table de 9.', 10: 'Un nombre est divisible par 10 si son chiffre des unités est 0.' }[d]), correction: d === 3 || d === 9 ? `La somme des chiffres vaut ${somme}, ${somme % d === 0 ? 'qui est' : "qui n'est pas"} dans la table de ${d} : <b>${oui ? 'oui' : 'non'}</b>.`
+      : `Le chiffre des unités est ${x % 10} : <b>${oui ? 'oui' : 'non'}</b>.`,
   };
 }
 function nExprLitt() {
@@ -1118,6 +1275,7 @@ function nEquation() {
   const eq = `${termesHtml([{ c: a, d: 1 }, { c: b, d: 0 }])} = ${fmt(c)}`;
   return {
     html: `<p>Résoudre l'équation ${ex(eq)}.</p>${rep(`${X} = ${champ(0)}`)}`,
+    papier: `<p>Résoudre l'équation ${ex(eq)}.</p><p>Donner la solution.</p>`,
     champs: [N(x)],
     correction: `${eq} donne ${termesHtml([{ c: a, d: 1 }])} = ${fmt(c)} ${b > 0 ? '−' : '+'} ${Math.abs(b)} = ${fmt(c - b)}, donc ${X} = ${fmt(c - b)} : ${rel(a)} = <b>${fmt(x)}</b>.`,
   };
@@ -1161,7 +1319,10 @@ function lDevelopper() {
   return {
     html: `<p>Développer et réduire l'expression ${ex(`${A} = ${enonce}`)}.</p>${rep(`${ex(`${A} =`)} ${champ(0, 240, 'text')}`)}${t === 1 ? AIDE_X2 : ''}`,
     champs: [{ ok: reduitOk(cible), sol: plat(pHtml(cible)) }],
-    correction: `On distribue le facteur ${t === 1 ? K + X : K} à chaque terme de la parenthèse : ${A} = <b>${pHtml(cible)}</b>.`,
+    correction: (() => {
+      const ax = `${a === 1 ? '' : a}${X}`, f = t === 1 ? (k < 0 ? `(${K}${X})` : `${K}${X}`) : rel(k), f1 = t === 1 ? `${K}${X}` : K;
+      return `${A} = ${t === 2 ? `${c} + ` : ''}${f1} × ${ax} + ${f} × ${rel(b)} = <b>${pHtml(cible)}</b>.`;
+    })(),
   };
 }
 function lRemarquable() {
@@ -1171,7 +1332,7 @@ function lRemarquable() {
   return {
     html: `<p>Donner la forme développée et réduite de ${ex(enonce)}.</p>${rep(`${champ(0, 240, 'text')}`)}${AIDE_X2}`,
     champs: [{ ok: reduitOk(cible), sol: plat(pHtml(cible)) }],
-    correction: `${['(<i>a</i> + <i>b</i>)<sup>2</sup> = <i>a</i><sup>2</sup> + 2<i>ab</i> + <i>b</i><sup>2</sup>', '(<i>a</i> − <i>b</i>)<sup>2</sup> = <i>a</i><sup>2</sup> − 2<i>ab</i> + <i>b</i><sup>2</sup>', '(<i>a</i> + <i>b</i>)(<i>a</i> − <i>b</i>) = <i>a</i><sup>2</sup> − <i>b</i><sup>2</sup>'][t]}, donc ${enonce} = <b>${pHtml(cible)}</b>.`,
+    retenir: formule('Produit remarquable', ['(<i>a</i> + <i>b</i>)<sup>2</sup> = <i>a</i><sup>2</sup> + 2<i>ab</i> + <i>b</i><sup>2</sup>', '(<i>a</i> − <i>b</i>)<sup>2</sup> = <i>a</i><sup>2</sup> − 2<i>ab</i> + <i>b</i><sup>2</sup>', '(<i>a</i> + <i>b</i>)(<i>a</i> − <i>b</i>) = <i>a</i><sup>2</sup> − <i>b</i><sup>2</sup>'][t]), correction: `${enonce} = ${(c => [`${c} + 2 × ${ax} × ${b} + ${b}<sup>2</sup>`, `${c} − 2 × ${ax} × ${b} + ${b}<sup>2</sup>`, `${c} − ${b}<sup>2</sup>`][t])(a === 1 ? `${X}<sup>2</sup>` : `(${ax})<sup>2</sup>`)} = <b>${pHtml(cible)}</b>.`,
   };
 }
 function lFormeFactorisee() {
@@ -1181,7 +1342,7 @@ function lFormeFactorisee() {
   return {
     html: '<p>Laquelle de ces expressions est écrite sous forme factorisée ?</p>',
     qcm: qcmDe(bon, leurres, true),
-    correction: `Une expression factorisée est un <b>produit</b> : la dernière opération à effectuer est une multiplication. C'est le cas de <b>${bon}</b> ; les autres sont des sommes ou des différences.`,
+    correction: `<b>${bon}</b> est un produit ; les autres expressions sont des sommes ou des différences.`,
   };
 }
 function lEstSolution() {
@@ -1200,8 +1361,9 @@ function lEquation() {
   const sol = F(d - b, a - c);
   return {
     html: `<p>Résoudre l'équation ${ex(`${termesHtml([{ c: a, d: 1 }, { c: b, d: 0 }])} = ${termesHtml([{ c, d: 1 }, { c: d, d: 0 }])}`)}.</p>${rep(`${X} = ${champ(0, 150, 'text')}`)}<p class="aide">Nombre entier, décimal ou fraction (7/3).</p>`,
+    papier: `<p>Résoudre l'équation ${ex(`${termesHtml([{ c: a, d: 1 }, { c: b, d: 0 }])} = ${termesHtml([{ c, d: 1 }, { c: d, d: 0 }])}`)}.</p><p>Donner la solution.</p>`,
     champs: [sol],
-    correction: `On regroupe les ${X} à gauche : ${termesHtml([{ c: a - c, d: 1 }])} = ${fmt(d)} ${b > 0 ? '−' : '+'} ${Math.abs(b)} = ${fmt(d - b)}, donc ${X} = <b>${sol.sol.includes('/') ? fr(...sol.sol.replace('-', '−').split('/')) : sol.sol}</b>.`,
+    correction: `${termesHtml([{ c: a - c, d: 1 }])} = ${fmt(d)} ${b > 0 ? '−' : '+'} ${Math.abs(b)} = ${fmt(d - b)}, donc ${X} = <b>${sol.sol.includes('/') ? fr(...sol.sol.replace('-', '−').split('/')) : sol.sol}</b>.`,
   };
 }
 
@@ -1265,7 +1427,7 @@ function pEchelle() {
   return {
     html: `<p>Sur une carte à l'échelle ${ex(fr(1, fmt(E)))}, deux villages sont distants de ${d} cm.</p>${rep(`Distance réelle : ${champ(0)} ${enKm ? 'km' : 'm'}`)}`,
     champs: [N(r)],
-    correction: `1 cm sur la carte représente ${fmt(E)} cm dans la réalité. ${d} cm × ${fmt(E)} = ${fmt(d * E)} cm = <b>${fmt(r)} ${enKm ? 'km' : 'm'}</b>.`,
+    correction: `${d} cm : ${fr(1, fmt(E))} = ${d} cm × ${fmt(E)} = ${fmt(d * E)} cm = <b>${fmt(r)} ${enKm ? 'km' : 'm'}</b>.`,
   };
 }
 function pNouveauPrix() {
@@ -1273,7 +1435,8 @@ function pNouveauPrix() {
   return {
     html: `<p>Un article coûte ${P} €. Son prix ${hausse ? 'augmente' : 'baisse'} de ${t} %.</p>${rep(`Nouveau prix : ${champ(0)} €`)}`,
     champs: [N(r)],
-    correction: `${t} % de ${P} € = ${fmt(P * t / 100)} €, donc le nouveau prix est ${P} € ${hausse ? '+' : '−'} ${fmt(P * t / 100)} € = <b>${fmt(r)} €</b>.`,
+    retenir: ficheCM(hausse),
+    correction: `${it('CM')} = 1 ${hausse ? '+' : '−'} ${fr(t, 100)} = ${fmt(1 + (hausse ? t : -t) / 100)}. ${P} € × ${fmt(1 + (hausse ? t : -t) / 100)} = <b>${fmt(r)} €</b>.`,
   };
 }
 function pCalculBaisse() {
@@ -1282,7 +1445,7 @@ function pCalculBaisse() {
   return {
     html: `<p>Un article coûte ${P} €. Son prix ${hausse ? 'augmente' : 'baisse'} de ${t} %.<br>Quel calcul donne le nouveau prix ?</p>`,
     qcm: qcmDe(bon, [mult[hausse ? 0 : 1], `${P} ${hausse ? '+' : '−'} ${t}`, `${P} × ${fmt(t / 100)}`]),
-    correction: `${hausse ? 'Augmenter' : 'Diminuer'} de ${t} %, c'est multiplier par 1 ${hausse ? '+' : '−'} ${fmt(t / 100)} = ${fmt(1 + (hausse ? t : -t) / 100)} : <b>${bon}</b>.`,
+    retenir: ficheCM(hausse), correction: `${it('CM')} = 1 ${hausse ? '+' : '−'} ${fr(t, 100)} = ${fmt(1 + (hausse ? t : -t) / 100)} : <b>${bon}</b>.`,
   };
 }
 function pCoefficient() {
@@ -1290,7 +1453,18 @@ function pCoefficient() {
   return {
     html: rep(`${hausse ? 'Augmenter' : 'Diminuer'} un nombre de ${ex(`${t} %`)} revient à le multiplier par ${champ(0)}`),
     champs: [N(k)],
-    correction: `1 ${hausse ? '+' : '−'} ${fr(t, 100)} = 1 ${hausse ? '+' : '−'} ${fmt(t / 100)} = <b>${fmt(k)}</b>.`,
+    retenir: ficheCM(hausse), correction: `${it('CM')} = 1 ${hausse ? '+' : '−'} ${fr(t, 100)} = 1 ${hausse ? '+' : '−'} ${fmt(t / 100)} = <b>${fmt(k)}</b>.`,
+  };
+}
+/** Retrouver la valeur initiale : on divise la valeur finale par le coefficient multiplicateur. */
+function pValeurInitiale() {
+  let P, t, hausse, k, f;
+  do { P = pick([20, 40, 50, 60, 80, 120, 150, 200]); t = pick([10, 20, 25, 50]); hausse = Math.random() < 0.5; k = (100 + (hausse ? t : -t)) / 100; f = rnd(P * k); } while (!Number.isInteger(f));
+  return {
+    html: `<p>Après une ${hausse ? 'augmentation' : 'réduction'} de ${t} %, un article coûte ${f} €.</p>${rep(`Prix avant ${hausse ? "l'augmentation" : 'la réduction'} : ${champ(0)} €`)}`,
+    champs: [N(P)],
+    retenir: lecon('Retrouver la valeur initiale', ...ficheCM(hausse).paragraphes, 'Pour retrouver la valeur initiale, on divise la valeur finale par le coefficient multiplicateur.'),
+    correction: `${it('CM')} = 1 ${hausse ? '+' : '−'} ${fr(t, 100)} = ${fmt(k)}. ${f} € : ${fmt(k)} = <b>${P} €</b>.`,
   };
 }
 function pRestant() {
@@ -1301,11 +1475,13 @@ function pRestant() {
   return {
     html: `<p>${debut}, ${a} % ${n1}, ${b} % ${n2} et tous les autres ${n3}.</p>${rep(`Pourcentage de ceux qui ${n3} : ${champ(0)} %`)}`,
     champs: [N(100 - a - b)],
-    correction: `Le total fait 100 % : 100 − ${a} − ${b} = <b>${100 - a - b} %</b>.`,
+    correction: `100 % − ${a} % − ${b} % = <b>${100 - a - b} %</b>.`,
   };
 }
 
 /* ================= Statistiques et probabilités ================= */
+/** Probabilité n/d écrite puis simplifiée : « 3/6 = 1/2 », la forme irréductible en gras. */
+const probaSimplifiee = (n, d) => { const g = pgcd(n, d) || 1; return g === 1 ? `<b>${fr(n, d)}</b>` : `${fr(n, d)} = <b>${d === g ? n / g : fr(n / g, d / g)}</b>`; };
 const AIDE_PROBA = '<p class="aide">Fraction (3/10) ou nombre décimal.</p>';
 function sUrne() {
   const cs = shuffle(['vertes', 'bleues', 'rouges', 'jaunes', 'noires']), T = pick([10, 20, 25, 50]), trois = Math.random() < 0.4;
@@ -1313,17 +1489,17 @@ function sUrne() {
   return {
     html: `<p>Une urne contient ${n1} boules ${cs[0]}${trois ? `, ${n2} boules ${cs[1]} et ${n3} boules ${cs[2]}` : ` et ${n2} boules ${cs[1]}`}. On tire une boule au hasard.</p>
       ${rep(`Probabilité de tirer une boule ${cs[0].slice(0, -1)} : ${champ(0, 150, 'text')}`)}${AIDE_PROBA}`,
-    champs: [V(n1 / T, `${n1}/${T}`)],
-    correction: `Il y a ${n1} boules ${cs[0]} sur ${T} boules en tout : la probabilité est <b>${fr(n1, T)}</b> = ${fmt(n1 / T)}.`,
+    champs: [F(n1, T)],
+    correction: `Il y a ${n1} boules ${cs[0]} sur ${T} boules en tout : la probabilité est ${probaSimplifiee(n1, T)}.`,
   };
 }
 function sDe() {
   const [ev, issues] = pick([['un nombre pair', [2, 4, 6]], ['un multiple de 3', [3, 6]], ['un nombre supérieur ou égal à 5', [5, 6]], ['le nombre 6', [6]],
     ['un nombre premier', [2, 3, 5]], ['un nombre strictement inférieur à 3', [1, 2]], ['un diviseur de 6', [1, 2, 3, 6]], ['un nombre impair', [1, 3, 5]]]);
-  return {
+  return { cas: 'libre',
     html: `<p>On lance un dé équilibré à six faces numérotées de 1 à 6.</p>${rep(`Probabilité d'obtenir ${ev} : ${champ(0, 150, 'text')}`)}${AIDE_PROBA}`,
-    champs: [V(issues.length / 6, `${issues.length}/6`)],
-    correction: `Issues favorables : ${issues.join(' ; ')}, soit ${issues.length} issue${issues.length > 1 ? 's' : ''} sur 6. La probabilité est <b>${fr(issues.length, 6)}</b>${issues.length > 1 ? ` = ${fr(issues.length / pgcd(issues.length, 6), 6 / pgcd(issues.length, 6))}` : ''}.`,
+    champs: [F(issues.length, 6)],
+    correction: `Issues favorables : ${issues.join(' ; ')}, soit ${issues.length} issue${issues.length > 1 ? 's' : ''} sur 6. La probabilité est ${probaSimplifiee(issues.length, 6)}.`,
   };
 }
 function sContraire() {
@@ -1331,23 +1507,23 @@ function sContraire() {
   return {
     html: `<p>La probabilité qu'un événement ${it('A')} se réalise est ${ex(pc ? `${p} %` : fmt(p / 100))}.</p>${rep(`Probabilité que ${it('A')} ne se réalise pas : ${champ(0)}${pc ? ' %' : ''}`)}`,
     champs: [N(pc ? 100 - p : (100 - p) / 100)],
-    correction: `La somme des probabilités d'un événement et de son contraire vaut ${pc ? '100 %' : '1'} : ${pc ? `100 − ${p} = <b>${100 - p} %</b>` : `1 − ${fmt(p / 100)} = <b>${fmt((100 - p) / 100)}</b>`}.`,
+    correction: `${pc ? `100 % − ${p} % = <b>${100 - p} %</b>` : `1 − ${fmt(p / 100)} = <b>${fmt((100 - p) / 100)}</b>`}.`,
   };
 }
 function sCartes() {
   const [ev, n, expl] = pick([['un roi', 4, 'Il y a 4 rois'], ['un cœur', 8, 'Il y a 8 cœurs'], ['une figure (valet, dame ou roi)', 12, 'Il y a 3 × 4 = 12 figures'],
     ['un as rouge', 2, 'Il y a 2 as rouges'], ['une carte rouge', 16, 'Il y a 16 cartes rouges'], ['la dame de pique', 1, 'Il y a une seule dame de pique']]);
-  return {
+  return { cas: 'libre',
     html: `<p>On tire au hasard une carte dans un jeu de 32 cartes.</p>${rep(`Probabilité d'obtenir ${ev} : ${champ(0, 150, 'text')}`)}${AIDE_PROBA}`,
-    champs: [V(n / 32, `${n}/32`)],
-    correction: `${expl} parmi les 32 cartes : la probabilité est <b>${fr(n, 32)}</b>${n > 1 ? ` = ${fr(n / pgcd(n, 32), 32 / pgcd(n, 32))}` : ''}.`,
+    champs: [F(n, 32)],
+    correction: `${expl} parmi les 32 cartes : la probabilité est ${probaSimplifiee(n, 32)}.`,
   };
 }
 function sMoyenne() {
   let notes; do { notes = Array.from({ length: 4 }, () => R(4, 19)); } while (notes.reduce((s, x) => s + x, 0) % 2);
   const somme = notes.reduce((s, x) => s + x, 0);
   return {
-    html: `<p>Les notes obtenues par un élève sont : ${ex(notes.join(' ; '))}.</p>${rep(`Sa moyenne est ${champ(0)}`)}`,
+    html: `<p>Les notes obtenues par un élève sont :</p><p class="liste-centree">${ex(notes.join(' ; '))}</p>${rep(`Sa moyenne est ${champ(0)}`)}`,
     champs: [N(somme / 4)],
     correction: `(${notes.join(' + ')}) : 4 = ${somme} : 4 = <b>${fmt(somme / 4)}</b>.`,
   };
@@ -1358,7 +1534,7 @@ function sFrequence() {
   return {
     html: `<p>Sur ${T} élèves interrogés, ${n} ${quoi}.</p>${rep(`Fréquence de cette réponse : ${champ(0)} %`)}`,
     champs: [N(100 * n / T)],
-    correction: `Fréquence = effectif : effectif total = ${fr(n, T)} = ${fmt(n / T)} = <b>${100 * n / T} %</b>.`,
+    correction: `${fr(n, T)} = ${fmt(n / T)} = <b>${100 * n / T} %</b>.`,
   };
 }
 
@@ -1505,7 +1681,7 @@ function pGraphProp() {
   return {
     html: `<div class="avec-figure"><div><p>Ce graphique représente-t-il une situation de proportionnalité ?</p></div><div>${g.debut}<path d="${d}" fill="none" stroke="${BLEU}" stroke-width="2.4"/>${g.fin}</div></div>`,
     qcm: ouiNon(t === 0),
-    correction: `Une situation de proportionnalité est représentée par des points alignés avec l'origine du repère. ${['Ici, c\'est une droite qui passe par l\'origine : <b>oui</b>.', 'Ici, la droite ne passe pas par l\'origine : <b>non</b>.', 'Ici, les points ne sont pas alignés : <b>non</b>.'][t]}`,
+    correction: ['C\'est une droite qui passe par l\'origine : <b>oui</b>.', 'La droite ne passe pas par l\'origine : <b>non</b>.', 'Les points ne sont pas alignés : <b>non</b>.'][t],
   };
 }
 function pLectureTrajet() {
@@ -1628,11 +1804,266 @@ function sGraphique() {
   };
 }
 
+/* ================= À retenir =================
+   Règle de correction : la correction ne montre que le calcul (ou la lecture) sur les données de la question,
+   réponse en gras. La règle ou la formule utile à la question est ici, sans exemple, ouverts par le bouton « À retenir ». */
+const lecon = (titre, ...p) => ({ titre, paragraphes: p, html: p.map(x => `<p>${x}</p>`).join('') });
+const formule = (titre, ...f) => lecon(titre, ...f.map(ex));      // fiche réduite à la formule utile à la question
+/** Vue en perspective cavalière d'un solide, avec ses dimensions utiles (arêtes cachées en pointillés). */
+function perspective(solide) {
+  const trait = `fill="none" stroke="${ENCRE}" stroke-width="1.8" stroke-linejoin="round"`, cache = `${trait} stroke-dasharray="5 4" stroke-width="1.3"`;
+  const cote = `fill="none" stroke="${ROUGE}" stroke-width="1.8"`, coteP = `${cote} stroke-dasharray="4 3"`;
+  const txt = (x, y, t, anc = 'start') => `<text x="${x}" y="${y}" font-size="13" fill="${ROUGE}" text-anchor="${anc}" font-family="inherit">${t}</text>`;
+  const droit = (x, y) => `<path d="M${x} ${y - 9}h9v9" ${cote} stroke-width="1.2"/>`;
+  const dessins = {
+    cylindre: `<ellipse cx="100" cy="38" rx="56" ry="15" ${trait}/><path d="M44 38V142M156 38V142" ${trait}/>
+      <path d="M44 142A56 15 0 0 0 156 142" ${trait}/><path d="M44 142A56 15 0 0 1 156 142" ${cache}/>
+      <path d="M100 38V142" ${coteP}/><path d="M100 142H156" ${cote}/>${droit(100, 142)}${txt(128, 137, 'rayon', 'middle')}${txt(94, 94, 'hauteur', 'end')}`,
+    cone: `<path d="M100 22L44 142M100 22L156 142" ${trait}/>
+      <path d="M44 142A56 15 0 0 0 156 142" ${trait}/><path d="M44 142A56 15 0 0 1 156 142" ${cache}/>
+      <path d="M100 22V142" ${coteP}/><path d="M100 142H156" ${cote}/>${droit(100, 142)}${txt(128, 137, 'rayon', 'middle')}<path d="M101 62L146 50" fill="none" stroke="${ROUGE}" stroke-width="1"/>${txt(149, 53, 'hauteur')}`,
+    pyramide: `<path d="M30 145H130L170 112" ${trait}/><path d="M30 145L70 112H170" ${cache}/>
+      <path d="M100 20L30 145M100 20L130 145M100 20L170 112" ${trait}/><path d="M100 20L70 112" ${cache}/>
+      <path d="M100 20V128.5" ${coteP}/>${droit(100, 128.5)}<path d="M101 62L146 50" fill="none" stroke="${ROUGE}" stroke-width="1"/>${txt(149, 53, 'hauteur')}${txt(80, 160, 'base', 'middle')}`,
+    pyramideTri: `<path d="M30 140L120 152L172 116" ${trait}/><path d="M30 140L172 116" ${cache}/>
+      <path d="M102 20L30 140M102 20L120 152M102 20L172 116" ${trait}/>
+      <path d="M102 20V136" ${coteP}/>${droit(102, 136)}<path d="M103 62L146 50" fill="none" stroke="${ROUGE}" stroke-width="1"/>${txt(149, 53, 'hauteur')}${txt(72, 162, 'base', 'middle')}`,
+    cube: `<path d="M40 60H120V140H40ZM40 60L72 32H152L120 60M152 32V112L120 140" ${trait}/><path d="M40 140L72 112H152M72 112V32" ${cache}/>
+      ${txt(80, 156, 'arête', 'middle')}`,
+    pave: `<path d="M24 70H134V140H24ZM24 70L58 42H168L134 70M168 42V112L134 140" ${trait}/><path d="M24 140L58 112H168M58 112V42" ${cache}/>
+      ${txt(79, 156, 'longueur', 'middle')}${txt(156, 136, 'largeur')}${txt(174, 80, 'hauteur')}`,
+  };
+  const large = solide === 'pave' ? 236 : 200;
+  return `<svg class="figure-retenir" style="width:${large}px" viewBox="0 0 ${large} 168" role="img" aria-label="Solide en perspective">${dessins[solide]}</svg>`;
+}
+/** Figure plane dont on calcule l'aire : surface teintée, dimensions utiles en rouge. */
+function figurePlane(forme) {
+  const trait = `fill="rgba(230, 126, 34, .14)" stroke="${ENCRE}" stroke-width="1.8" stroke-linejoin="round"`;
+  const cote = `fill="none" stroke="${ROUGE}" stroke-width="2.2"`, coteP = `fill="none" stroke="${ROUGE}" stroke-width="1.8" stroke-dasharray="4 3"`;
+  const txt = (x, y, t, anc = 'middle') => `<text x="${x}" y="${y}" font-size="13" fill="${ROUGE}" text-anchor="${anc}" font-family="inherit">${t}</text>`;
+  const dessins = {
+    carre: `<rect x="60" y="20" width="100" height="100" ${trait}/><path d="M60 120H160" ${cote}/>${txt(110, 138, 'côté')}`,
+    rectangle: `<rect x="30" y="30" width="140" height="85" ${trait}/><path d="M30 115H170V30" ${cote}/>${txt(100, 133, 'longueur')}${txt(176, 77, 'largeur', 'start')}`,
+    triangle: `<path d="M30 120H170L120 22Z" ${trait}/><path d="M30 120H170" ${cote}/><path d="M120 22V120" ${coteP}/>
+      <path d="M120 111h9v9" fill="none" stroke="${ROUGE}" stroke-width="1.2"/><path d="M121 58L166 40" fill="none" stroke="${ROUGE}" stroke-width="1"/>
+      ${txt(169, 43, 'hauteur', 'start')}${txt(100, 138, 'base')}`,
+    triRect: `<path d="M80 120H190L80 22Z" ${trait}/><path d="M80 22V120H190" ${cote}/>
+      <path d="M80 110h10v10" fill="none" stroke="${ENCRE}" stroke-width="1.2"/>${txt(74, 76, 'hauteur', 'end')}${txt(135, 138, 'base')}`,
+    disque: `<circle cx="110" cy="72" r="54" ${trait}/><path d="M110 72H164" ${cote}/><circle cx="110" cy="72" r="2.5" fill="${ENCRE}"/>${txt(137, 66, 'rayon')}`,
+  };
+  const large = forme === 'rectangle' || forme === 'triangle' ? 236 : 220;
+  return `<svg class="figure-retenir" style="width:${large}px" viewBox="0 0 ${large} 146" role="img" aria-label="Figure">${dessins[forme]}</svg>`;
+}
+/** Augmenter ou diminuer de t % : multiplier par le coefficient multiplicateur CM. */
+const ficheCM = hausse => lecon(hausse ? 'Augmentation en pourcentage' : 'Réduction en pourcentage',
+  `${hausse ? 'Augmenter' : 'Diminuer'} un nombre de ${it('t')} % de sa valeur revient à le multiplier par<br><span style="white-space:nowrap">${ex(`${it('CM')} = 1 ${hausse ? '+' : '−'} ${fr(it('t'), 100)}`)}</span>`,
+  `(${it('CM')} : coefficient multiplicateur)`);
+const fiche = (titre, figure, ...f) => lecon(titre, figure, ...f.map(ex));      // perspective + formule
+const C2 = '<sup>2</sup>', C3 = '<sup>3</sup>';
+const COURS = {
+  repere: lecon('Coordonnées d\'un point',
+    'Un point se repère par deux nombres : son <b>abscisse</b>, lue sur l\'axe horizontal, puis son <b>ordonnée</b>, lue sur l\'axe vertical.',
+    `On écrit ${it('A')}(abscisse ; ordonnée), toujours dans cet ordre.`),
+  translation: lecon('Translation',
+    `Par la translation qui transforme ${it('A')} en ${it('B')}, tous les points font le <b>même déplacement</b> que pour aller de ${it('A')} à ${it('B')} : même direction, même sens, même longueur.`),
+  anglesSomme: lecon('Angles complémentaires, supplémentaires',
+    'Deux angles sont <b>complémentaires</b> si la somme de leurs mesures vaut 90°.',
+    'Deux angles sont <b>supplémentaires</b> si la somme de leurs mesures vaut 180°.'),
+  angleType: lecon('Nature d\'un angle',
+    '<b>Aigu</b> : entre 0° et 90°. <b>Droit</b> : 90°. <b>Obtus</b> : entre 90° et 180°. <b>Plat</b> : 180°.'),
+  sommeTriangle: lecon('Somme des angles d\'un triangle',
+    'Dans un triangle, la somme des mesures des trois angles vaut <b>180°</b>.',
+    'Triangle isocèle : les deux angles à la base sont égaux. Triangle équilatéral : trois angles de 60°.'),
+  triRect: lecon('Angles aigus d\'un triangle rectangle',
+    'Dans un triangle rectangle, les deux angles aigus sont <b>complémentaires</b> : leur somme vaut 90°.'),
+  pythHyp: lecon('Théorème de Pythagore : calculer l\'hypoténuse',
+    `Si le triangle ${it('ABC')} est rectangle en ${it('A')}, alors ${ex(`${it('BC')}${C2} = ${it('AB')}${C2} + ${it('AC')}${C2}`)}.`,
+    'L\'hypoténuse est le côté en face de l\'angle droit : on <b>ajoute</b> les carrés des deux autres côtés.'),
+  pythCote: lecon('Théorème de Pythagore : calculer un côté de l\'angle droit',
+    `Si le triangle ${it('ABC')} est rectangle en ${it('A')}, alors ${it('BC')}${C2} = ${it('AB')}${C2} + ${it('AC')}${C2}, donc ${ex(`${it('AC')}${C2} = ${it('BC')}${C2} − ${it('AB')}${C2}`)}.`,
+    'Pour un côté de l\'angle droit, on <b>soustrait</b> : carré de l\'hypoténuse moins carré de l\'autre côté.'),
+  thales: lecon('Théorème de Thalès',
+    `Si ${it('M')} est sur (${it('AB')}), ${it('P')} sur (${it('AC')}) et si (${it('MP')}) est parallèle à (${it('BC')}), alors ${fr(it('AM'), it('AB'))} = ${fr(it('AP'), it('AC'))} = ${fr(it('MP'), it('BC'))}.`,
+    `Le triangle ${it('ABC')} est un agrandissement du triangle ${it('AMP')} : toutes les longueurs sont multipliées par le même nombre.`),
+  trigo: lecon('Cosinus, sinus, tangente',
+    'Dans un triangle rectangle, pour un angle aigu :',
+    `cosinus = ${fr('côté adjacent', 'hypoténuse')} &nbsp; sinus = ${fr('côté opposé', 'hypoténuse')} &nbsp; tangente = ${fr('côté opposé', 'côté adjacent')}`,
+    'L\'hypoténuse est en face de l\'angle droit ; le côté opposé est en face de l\'angle ; le côté adjacent touche l\'angle.',
+    'Moyen mnémotechnique : <b>CAH SOH TOA</b>.'),
+  parallelo: lecon('Parallélogrammes particuliers',
+    'Un parallélogramme qui a <b>un angle droit</b> (ou des diagonales de même longueur) est un <b>rectangle</b>.',
+    'Un parallélogramme qui a <b>deux côtés consécutifs de même longueur</b> (ou des diagonales perpendiculaires) est un <b>losange</b>.',
+    'S\'il est à la fois rectangle et losange, c\'est un <b>carré</b>.',
+    'Un quadrilatère dont les diagonales se coupent en leur milieu, ou dont les côtés opposés ont la même longueur, est un parallélogramme.'),
+  solides: lecon('Reconnaître un solide',
+    '<b>Prisme droit</b> : deux bases superposables, des faces latérales rectangulaires. Le pavé droit et le cube sont des prismes droits.',
+    '<b>Cylindre</b> : deux bases qui sont des disques.',
+    '<b>Pyramide</b> : une base polygonale, des faces latérales triangulaires qui se rejoignent au sommet.',
+    '<b>Cône</b> : une base qui est un disque, et un sommet.',
+    '<b>Boule</b> : tous les points à moins d\'un rayon du centre.'),
+  volumes: lecon('Volumes',
+    'Pavé droit : longueur × largeur × hauteur. Cube : arête × arête × arête.',
+    'Prisme droit et cylindre : <b>aire de la base × hauteur</b> (base du cylindre : π × rayon' + C2 + ').',
+    'Pyramide et cône : <b>(aire de la base × hauteur) : 3</b>.'),
+  scratch: lecon('Programme de calcul',
+    'On effectue les instructions <b>dans l\'ordre</b>, en repartant à chaque fois du dernier résultat.'),
+  polygone: lecon('Tracer un polygone régulier',
+    `Pour un polygone régulier à ${it('n')} côtés, on répète ${it('n')} fois : avancer, puis tourner de <b>360 : ${it('n')}</b> degrés.`),
+  paralleloTrace: lecon('Tracer un parallélogramme',
+    'Les côtés opposés ont la même longueur : on répète <b>2 fois</b> « un grand côté, un petit côté ».',
+    'À chaque sommet, le lutin tourne de <b>180° moins l\'angle</b> du parallélogramme. Deux angles consécutifs d\'un parallélogramme sont supplémentaires.'),
+  perimetre: lecon('Périmètres',
+    'Carré : 4 × côté. Rectangle : 2 × (longueur + largeur). Cercle : π × diamètre.'),
+  aire: lecon('Aires',
+    'Carré : côté × côté. Rectangle : longueur × largeur. Triangle : ' + fr(1, 2) + ' × base × hauteur. Disque : π × rayon' + C2 + '.'),
+  aireTriRect: lecon('Aire d\'un triangle rectangle', figurePlane('triRect'), ex(`aire = ${fr(1, 2)} × base × hauteur`), 'Les deux côtés de l\'angle droit servent de base et de hauteur.'),
+  convLong: lecon('Convertir des longueurs, des masses, des capacités', '<b>1 rang par changement d\'unité</b>'),
+  convAires: lecon('Convertir des aires', '<b>2 rangs par changement d\'unité d\'aire</b>'),
+  convVol: lecon('Convertir des volumes', '<b>3 rangs par changement d\'unité de volume</b>'),
+  convCap: formule('Volumes et capacités', `1 L = 1 dm${C3}`),
+  minutes: lecon('Minutes en heures et minutes',
+    '1 h = 60 min : on cherche combien de fois 60 min sont contenues dans la durée.',
+    'Attention : 1,5 h = 1 h + 30 min, pas 1 h + 50 min.'),
+  durees: lecon('Convertir des durées',
+    '1 min = 60 s ; 1 h = 60 min = 3 600 s ; 1 jour = 24 h.'),
+  unitesDuree: lecon('Unités de durée',
+    '1 semaine = 7 jours ; 1 jour = 24 h ; 1 h = 60 min ; 1 min = 60 s.',
+    '1 année = 12 mois = 365 jours (366 jours les années bissextiles) ; 1 trimestre = 3 mois ; 1 siècle = 100 ans.'),
+  decFrac: lecon('Écrire un décimal sous forme de fraction',
+    'Un nombre décimal s\'écrit comme une fraction de dénominateur 10, 100, 1 000… On simplifie ensuite si on peut.'),
+  fracDec: lecon('Valeur décimale d\'une fraction',
+    `Une fraction est un quotient : ${fr(it('a'), it('b'))} = ${it('a')} : ${it('b')}.`,
+    `À connaître : ${fr(1, 2)} = 0,5 ; ${fr(1, 4)} = 0,25 ; ${fr(3, 4)} = 0,75 ; ${fr(1, 5)} = 0,2 ; ${fr(1, 10)} = 0,1.`),
+  simplifier: lecon('Simplifier une fraction',
+    `On ne change pas un quotient ${fr(it('a'), it('b'))} en multipliant ou en divisant ${it('a')} et ${it('b')} par le même nombre non nul.`),
+  opFractions: lecon('Opérations sur les fractions',
+    '<b>Addition, soustraction</b> : on met au même dénominateur, puis on ajoute ou on soustrait les numérateurs.',
+    '<b>Multiplication</b> : on multiplie les numérateurs entre eux et les dénominateurs entre eux.',
+    '<b>Division</b> : diviser par une fraction, c\'est multiplier par son inverse.'),
+  tiers: lecon('Moitié, tiers, quart…',
+    'La moitié : on divise par 2. Le tiers : par 3. Le quart : par 4. Le cinquième : par 5. Le dixième : par 10.'),
+  fracQuantite: lecon('Fraction d\'une quantité',
+    `Pour prendre ${fr(it('a'), it('b'))} d'une quantité, on la divise par ${it('b')}, puis on multiplie par ${it('a')}.`),
+  decomposer: lecon('Décomposer une fraction',
+    'On cherche combien de fois le dénominateur est contenu dans le numérateur : c\'est la partie entière ; le reste donne la fraction.'),
+  axe: lecon('Abscisse sur un axe gradué',
+    `Si l'unité est partagée en ${it('n')} parts égales, chaque graduation vaut ${fr(1, it('n'))}.`),
+  sommeRel: lecon('Additionner des nombres relatifs',
+    '<b>Même signe</b> : on ajoute les distances à zéro et on garde le signe commun.',
+    '<b>Signes contraires</b> : on soustrait les distances à zéro et on garde le signe du nombre le plus éloigné de zéro.'),
+  comparer: lecon('Comparer des nombres relatifs',
+    'Sur une droite graduée, le plus petit de deux nombres est le plus à gauche.',
+    'Un nombre négatif est toujours plus petit qu\'un nombre positif. De deux nombres négatifs, le plus petit est le plus éloigné de zéro.'),
+  opRel: lecon('Opérations sur les nombres relatifs',
+    '<b>Soustraire</b> un nombre, c\'est ajouter son opposé.',
+    '<b>Règle des signes</b> (produit, quotient) : deux nombres de même signe donnent un résultat positif, deux nombres de signes contraires un résultat négatif.'),
+  axeRel: lecon('Abscisse relative sur un axe',
+    'On cherche d\'abord ce que représente une graduation. Les abscisses négatives sont à gauche de 0.'),
+  pourcent: lecon('Pourcentage d\'un nombre',
+    '50 % : la moitié. 25 % : le quart. 75 % : les trois quarts. 20 % : le cinquième. 10 % : le dixième. 1 % : le centième.'),
+  decPourcent: lecon('Décimal, fraction, pourcentage',
+    `${it('p')} % = ${fr(it('p'), 100)} : un pourcentage est une fraction de dénominateur 100.`),
+  sci: lecon('Notation scientifique',
+    `C'est l'écriture ${it('a')} × 10<sup>${it('n')}</sup> avec <b>un seul chiffre non nul avant la virgule</b>.`,
+    'Multiplier par 10<sup>3</sup>, c\'est multiplier par 1 000 ; multiplier par 10<sup>−3</sup>, c\'est diviser par 1 000.'),
+  carres: lecon('Carrés',
+    `${it('n')}${C2} = ${it('n')} × ${it('n')}. Un carré est toujours positif.`,
+    'À connaître : les carrés des entiers de 1 à 12 (1 ; 4 ; 9 ; 16 ; 25 ; 36 ; 49 ; 64 ; 81 ; 100 ; 121 ; 144).'),
+  divis: lecon('Critères de divisibilité',
+    'Par <b>2</b> : le chiffre des unités est 0, 2, 4, 6 ou 8. Par <b>5</b> : 0 ou 5. Par <b>10</b> : 0.',
+    'Par <b>3</b> : la somme des chiffres est dans la table de 3. Par <b>9</b> : la somme des chiffres est dans la table de 9.'),
+  exprLitt: lecon('Écrire une expression littérale',
+    'Somme : addition. Différence : soustraction. Produit : multiplication. Quotient : division.',
+    `Le double de ${X} : 2${X}. Le triple : 3${X}. La moitié : ${fr(X, 2)}. Le carré : ${X}${C2}.`),
+  reduire: lecon('Réduire une expression',
+    `On regroupe les termes de même nature : les ${X}${C2} ensemble, les ${X} ensemble, les nombres ensemble.`),
+  valeur: lecon('Valeur d\'une expression',
+    'On remplace la lettre par le nombre, entre parenthèses s\'il est négatif, puis on calcule en respectant les priorités.'),
+  developper: lecon('Développer',
+    `${it('k')}(${it('a')} + ${it('b')}) = ${it('ka')} + ${it('kb')} : on distribue le facteur à <b>chaque</b> terme de la parenthèse.`),
+  factoriser: lecon('Factoriser',
+    'Deux façons de factoriser :',
+    `<b>Avec un facteur commun :</b><br>${ex(`${it('k')} × ${it('A')} + ${it('k')} × ${it('B')} = ${it('k')} × (${it('A')} + ${it('B')})`)}`,
+    `<b>Différence de deux carrés :</b><br>${ex(`${it('A')}${C2} − ${it('B')}${C2} = (${it('A')} − ${it('B')})(${it('A')} + ${it('B')})`)}`),
+  remarquable: lecon('Produits remarquables',
+    `(${it('a')} + ${it('b')})${C2} = ${it('a')}${C2} + 2${it('ab')} + ${it('b')}${C2}`,
+    `(${it('a')} − ${it('b')})${C2} = ${it('a')}${C2} − 2${it('ab')} + ${it('b')}${C2}`,
+    `(${it('a')} + ${it('b')})(${it('a')} − ${it('b')}) = ${it('a')}${C2} − ${it('b')}${C2}`),
+  formeFacto: lecon('Forme factorisée',
+    'Une expression factorisée est un <b>produit</b> : la dernière opération à effectuer est une multiplication.'),
+  tester: lecon('Tester une solution',
+    'On remplace la lettre par le nombre dans chaque membre, séparément. Le nombre est solution si les deux résultats sont égaux.'),
+  equation: lecon('Résoudre une équation',
+    `On isole ${X} en faisant la <b>même opération dans les deux membres</b>.`,
+    `S'il y a des ${X} des deux côtés, on regroupe les ${X} d'un côté et les nombres de l'autre.`),
+  propTableau: lecon('Reconnaître la proportionnalité',
+    'Un tableau est un tableau de proportionnalité si on passe d\'une ligne à l\'autre en multipliant toujours par le même nombre : tous les quotients sont égaux.'),
+  quatrieme: lecon('Quatrième proportionnelle',
+    'On cherche le coefficient de proportionnalité (le nombre par lequel on multiplie), puis on l\'applique.'),
+  echelle: lecon('Échelle d\'une carte',
+    `À l'échelle ${it('k')}, les distances réelles sont multipliées par ${it('k')} pour obtenir les distances sur la carte.`),
+  graphProp: lecon('Proportionnalité sur un graphique',
+    'Une situation de proportionnalité est représentée par des points <b>alignés avec l\'origine</b> du repère.',
+    'Une droite qui ne passe pas par l\'origine, ou une courbe, ne représente pas une situation de proportionnalité.'),
+  lectureGraph: lecon('Lire un graphique',
+    'Chaque point de la courbe traduit une association :<br>à l\'abscisse du point est associée son ordonnée.'),
+  vitesse: formule('Vitesse, distance, durée',
+    `${it('v')} = ${fr(it('d'), it('t'))}`, `${it('d')} = ${it('v')} × ${it('t')}`, `${it('t')} = ${fr(it('d'), it('v'))}`),
+  pourcCalc: lecon('Calculer une proportion',
+    `La proportion d'une partie dans un tout<br>est le quotient : ${ex(fr('partie', 'tout'))}`),
+  variation: lecon('Augmentation, réduction en pourcentage',
+    `Augmenter un nombre de ${it('t')} % de sa valeur revient à le multiplier par<br><span style="white-space:nowrap">${ex(`${it('CM')} = 1 + ${fr(it('t'), 100)}`)}</span>`,
+    `Diminuer un nombre de ${it('t')} % de sa valeur revient à le multiplier par<br><span style="white-space:nowrap">${ex(`${it('CM')} = 1 − ${fr(it('t'), 100)}`)}</span>`,
+    `(${it('CM')} : coefficient multiplicateur)`,
+    'Pour retrouver la valeur initiale, on divise la valeur finale par le coefficient multiplicateur.'),
+  restant: lecon('Pourcentage restant',
+    'Les parts d\'un tout font 100 % au total : on retire de 100 % les pourcentages connus.'),
+  mediane: lecon('Médiane',
+    'On <b>range</b> les valeurs dans l\'ordre croissant. La médiane partage la série en deux groupes de même effectif.',
+    'Effectif impair : c\'est la valeur du milieu. Effectif pair : c\'est la moyenne des deux valeurs du milieu.'),
+  moyenne: lecon('Moyenne',
+    'On ajoute toutes les valeurs, puis on divise par le nombre de valeurs.'),
+  frequence: lecon('Fréquence',
+    'fréquence = effectif : effectif total. Elle s\'écrit comme une fraction, un nombre décimal ou un pourcentage.'),
+  diagMediane: lecon('Médiane à partir d\'un diagramme',
+    'On calcule l\'effectif total, puis le rang de la valeur du milieu. On ajoute ensuite les effectifs, barre après barre, jusqu\'à atteindre ce rang.'),
+  barres: lecon('Lire un diagramme en barres',
+    'La hauteur d\'une barre, lue sur l\'axe vertical, donne l\'effectif. L\'effectif total est la somme de toutes les barres.',
+    'On regarde ce que vaut une graduation de l\'axe vertical.'),
+  tableau: lecon('Tableau à double entrée',
+    'Chaque total est la somme de sa ligne ou de sa colonne. Une case manquante se trouve par une addition ou une soustraction.'),
+  semiCirc: lecon('Diagramme semi-circulaire',
+    'Les 180° du demi-disque représentent l\'effectif total : l\'angle est proportionnel à l\'effectif.'),
+  proba: lecon('Calculer une probabilité',
+    `Quand toutes les issues ont la même chance : probabilité = ${fr('nombre d\'issues favorables', 'nombre total d\'issues')}. Une probabilité est comprise entre 0 et 1.`,
+    'Un dé a 6 faces. Un jeu de 32 cartes a 4 couleurs (cœur, carreau, trèfle, pique) de 8 cartes : 7, 8, 9, 10, valet, dame, roi, as.'),
+  contraire: lecon('Événement contraire',
+    'La somme des probabilités d\'un événement et de son contraire vaut 1 (ou 100 %).'),
+};
+const RETENIR = new Map([
+  [genRepere, 'repere'], [gPointCoord, 'repere'], [gTranslation, 'translation'], [genAngles, 'anglesSomme'], [gAngleAutre, 'anglesSomme'], [gAngleType, 'angleType'],
+  [gSommeTriangle, 'sommeTriangle'], [gAngleTriRect, 'triRect'], [gPythagoreHyp, 'pythHyp'], [gPythagoreCote, 'pythCote'], [gThales, 'thales'], [gTrigo, 'trigo'],
+  [gParallelo, 'parallelo'], [gQuadriCode, 'parallelo'], [gSolide, 'solides'], [genVolume, 'volumes'], [mVolumes, 'volumes'],
+  [genScratch, 'scratch'], [genPolygone, 'polygone'], [genParallelogramme, 'paralleloTrace'], [mPerimetre, 'perimetre'], [mAire, 'aire'], [mAireTriRect, 'aireTriRect'],
+  [mLongueurs, 'convLong'], [mAires, 'convAires'], [mVolumesCubes, 'convVol'], [genConversion, 'convCap'], [mMinutes, 'minutes'], [mDuree, 'durees'], [mUnitesDuree, 'unitesDuree'],
+  [nDecFrac, 'decFrac'], [nFracDec, 'fracDec'], [nSimplifier, 'simplifier'], [nOpFractions, 'opFractions'], [nTiers, 'tiers'], [nFracQuantite, 'fracQuantite'], [nDecomposer, 'decomposer'], [nAxe, 'axe'],
+  [nSommeDec, 'sommeRel'], [nComparer, 'comparer'], [nOpRelatifs, 'opRel'], [nAxeRelatif, 'axeRel'], [nPourcent, 'pourcent'], [nDecPourcent, 'decPourcent'],
+  [genSci, 'sci'], [nSciInverse, 'sci'], [nCarre, 'carres'], [genDivisibilite, 'divis'], [nCritere, 'divis'],
+  [nExprLitt, 'exprLitt'], [genReduire, 'reduire'], [lValeur, 'valeur'], [lDevelopper, 'developper'], [genFactoriser, 'factoriser'], [lRemarquable, 'remarquable'], [lFormeFactorisee, 'formeFacto'],
+  [lEstSolution, 'tester'], [nEquation, 'equation'], [lEquation, 'equation'],
+  [pTableau, 'propTableau'], [pQuatrieme, 'quatrieme'], [pEchelle, 'echelle'], [pGraphProp, 'graphProp'], [pLecturePrix, 'lectureGraph'],
+  [pDistance, 'vitesse'], [pVitesse, 'vitesse'], [pTemps, 'vitesse'], [pLectureTrajet, 'lectureGraph'], [pFreinage, 'lectureGraph'],
+  [pPourcentage, 'pourcCalc'], [pNouveauPrix, 'variation'], [pCalculBaisse, 'variation'], [pCoefficient, 'variation'], [pRestant, 'restant'], [pValeurInitiale, 'variation'],
+  [genMediane, 'mediane'], [sMoyenne, 'moyenne'], [sFrequence, 'frequence'], [sDiagrammeMediane, 'diagMediane'],
+  [sDiagramme, 'barres'], [sTableau, 'tableau'], [sSemiCirculaire, 'semiCirc'], [sGraphique, 'lectureGraph'],
+  [sUrne, 'proba'], [sDe, 'proba'], [sCartes, 'proba'], [sContraire, 'contraire'],
+]);
+
 /* ================= Catalogue =================
    Les catégories de la sélection d'automatismes de MathALÉA, avec deux aménagements : « Espace » est séparé de
    « Géométrie plane » (il reçoit aussi les volumes), et « Conversions » est sortie de « Grandeurs et mesures ».
-   poids = nombre de places de la catégorie dans la pioche. Le total fait 12 : un tour de 10 questions laisse
-   de côté deux places au hasard, jamais celle d'une catégorie « garanti » (Conversions). */
+   poids = nombre de places de la catégorie dans la pioche. Le total fait 13 : un tour de 10 questions laisse
+   de côté trois places au hasard, jamais celle d'une catégorie « garanti » (Conversions). */
 const CATEGORIES = [
   { id: 'G', nom: 'Géométrie plane', poids: 2, sous: [
     ['Repère et translation', [['Coordonnées dans un repère', genRepere], ['Retrouver un point par ses coordonnées', gPointCoord], ['Image par une translation', gTranslation]]],
@@ -1669,17 +2100,19 @@ const CATEGORIES = [
     ['Tableaux et graphiques', [['Reconnaître la proportionnalité', pTableau], ['Quatrième proportionnelle', pQuatrieme], ['Échelle d\'une carte', pEchelle],
       ['Proportionnalité sur un graphique', pGraphProp], ['Lire un prix sur un graphique', pLecturePrix]]],
     ['Vitesse, distance, durée', [['Distance = vitesse × durée', pDistance], ['Vitesse moyenne', pVitesse], ['Temps de trajet', pTemps], ['Lire un graphique de trajet', pLectureTrajet], ['Distance de freinage', pFreinage]]],
-    ['Pourcentages', [['Calculer un pourcentage', pPourcentage], ['Nouveau prix', pNouveauPrix], ['Calcul d\'une variation en pourcentage', pCalculBaisse], ['Coefficient multiplicateur', pCoefficient], ['Pourcentage restant', pRestant]]]] },
-  { id: 'S', nom: 'Statistiques et probabilités', poids: 1, sous: [
-    ['Probabilités', [['Probabilité : urne', sUrne], ['Probabilité : dé', sDe], ['Probabilité : cartes', sCartes], ['Événement contraire', sContraire]]],
-    ['Statistiques', [['Médiane', genMediane], ['Moyenne', sMoyenne], ['Fréquence', sFrequence], ['Médiane à partir d\'un diagramme', sDiagrammeMediane]]],
+    ['Pourcentages', [['Calculer un pourcentage', pPourcentage], ['Nouveau prix', pNouveauPrix], ['Calcul d\'une variation en pourcentage', pCalculBaisse], ['Coefficient multiplicateur', pCoefficient], ['Pourcentage restant', pRestant], ['Retrouver la valeur initiale', pValeurInitiale]]]] },
+  { id: 'S', nom: 'Statistiques', poids: 1, sous: [
+    ['Moyenne, médiane, fréquence', [['Médiane', genMediane], ['Moyenne', sMoyenne], ['Fréquence', sFrequence], ['Médiane à partir d\'un diagramme', sDiagrammeMediane]]],
     ['Lecture de données', [['Lire un diagramme en barres', sDiagramme], ['Tableau à double entrée', sTableau], ['Diagramme semi-circulaire', sSemiCirculaire], ['Lire un graphique', sGraphique]]]] },
+  { id: 'B', nom: 'Probabilités', poids: 1, sous: [
+    ['Calculer une probabilité', [['Probabilité : urne', sUrne], ['Probabilité : dé', sDe], ['Probabilité : cartes', sCartes]]],
+    ['Événement contraire', [['Événement contraire', sContraire]]]] },
 ];
 // Trois niveaux : catégorie → sous-menu → type de question. Identifiants courts pour le lien de sélection.
 CATEGORIES.forEach(c => {
   c.sous = c.sous.map(([nom, types], j) => ({ id: c.id + '_' + j, nom, cat: c, autos: types }));
   c.autos = [];
-  c.sous.forEach(s => { s.autos = s.autos.map(([nom, gen]) => { const a = { nom, gen, cat: c, sous: s, id: c.id + c.autos.length }; c.autos.push(a); return a; }); });
+  c.sous.forEach(s => { s.autos = s.autos.map(([nom, gen]) => { const a = { nom, gen, cat: c, sous: s, id: c.id + c.autos.length, retenir: COURS[RETENIR.get(gen)] }; c.autos.push(a); return a; }); });
 });
 
 /* ================= Réglages (panneau latéral) ================= */
@@ -1714,6 +2147,21 @@ const inputs = () => [...document.querySelectorAll('#container input.rep')];
 const retourMsg = (cls, txt) => { const r = document.getElementById('retour'); r.className = 'feedback-zone ' + cls; r.textContent = txt; };
 
 /** Tire une catégorie (selon son poids), puis un automatisme pas encore vu de cette catégorie. */
+/** Pas de coupure de ligne au milieu d'une écriture mathématique : (AB) // (CD), AB = 12 cm, 1 h + 5 min, A(3 ; −2).
+ *  Les espaces concernées deviennent insécables ; les figures (svg) ne sont pas touchées. */
+function insecable(html) {
+  const OBJ = '(?:<i>[^<]+</i>|<span class="ang">[^<]+</span>)';
+  const UNITE = 'km/h|km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|hL|daL|dL|cL|mL|L|h|min|s|€|%|°C|pas|degrés';
+  return String(html).split(/(<svg[\s\S]*?<\/svg>)/).map((bloc, k) => k % 2 ? bloc : bloc
+    .replace(/\) \/\/ \(/g, ')&nbsp;//&nbsp;(')
+    .replace(/ ([?!])/g, '&nbsp;$1')                                  // pas de « ? » seul en début de ligne
+    .replace(new RegExp(`(${OBJ}) = (?=[−\\d<])`, 'g'), '$1&nbsp;=&nbsp;')
+    .replace(new RegExp(`(\\d) (${UNITE})(?![a-zA-Zà-ÿ])`, 'g'), '$1&nbsp;$2')
+    .replace(/(&nbsp;h) \+ (\d+&nbsp;min)/g, '$1&nbsp;+&nbsp;$2')
+    .replace(/\((−?[\d,]+) ; (−?[\d,]+)\)/g, '($1&nbsp;;&nbsp;$2)')).join('');
+}
+const sansCesure = q => { ['html', 'correction', 'papier'].forEach(k => { if (q[k]) q[k] = insecable(q[k]); }); return q; };
+
 function genererQuestion() {
   if (piocheEnCours.length === 0) {
     const places = shuffle(CATEGORIES.filter(c => actifs.has(c.id)).flatMap(c => Array(c.poids).fill(c)));
@@ -1723,7 +2171,7 @@ function genererQuestion() {
   const cat = piocheEnCours.shift();
   if (!sacs[cat.id] || !sacs[cat.id].length) sacs[cat.id] = shuffle(autosActifs(cat));
   const a = sacs[cat.id].shift();
-  return { nom: a.nom, cat: cat.nom, ...a.gen() };
+  return { nom: a.nom, cat: cat.nom, retenir: a.retenir, ...sansCesure(a.gen()) };
 }
 
 /**
@@ -1747,7 +2195,9 @@ function demarrerQuestion() {
   repondu = false;
   const q = question;
   const qcm = q.qcm ? `<div class="choix-liste${q.qcm.col1 ? ' col1' : ''}">${q.qcm.choix.map((t, i) => `<button type="button" class="choix" data-i="${i}">${t}</button>`).join('')}</div>` : '';
-  c.innerHTML = `<div class="theme-label">${q.cat} — ${q.nom}</div>
+  // Atelier : le cours est consultable dès l'énoncé. Quiz : seulement après la réponse.
+  const retenir = etatJeu !== 'quiz' && q.retenir ? '<button type="button" class="btn-retenir">À retenir</button>' : '';
+  c.innerHTML = `<div class="entete-question"><div class="theme-label">${q.cat} — ${q.nom}</div>${retenir}</div>
     <div class="carte">${q.html}${qcm}</div>
     <div class="feedback-zone" id="retour"></div>
     <div class="center-button" id="zoneValider"><button type="button" class="valider">Valider</button></div>`;
@@ -1781,23 +2231,52 @@ function valider() {
     ins.forEach((x, k) => { x.classList.add(res[k] ? 'ok' : 'ko'); x.disabled = true; });
     juste = res.every(Boolean);
   }
-  terminer(juste);
+  // Réponse juste mais fraction non simplifiée : on accepte, et on le signale pour correction.
+  const aSimplifier = juste && !q.qcm ? inputs().map((x, k) => q.champs[+x.dataset.i].sansRemarque ? null : fractionSimplifiable(x.value)).filter(Boolean) : [];
+  terminer(juste, aSimplifier);
 }
 
-function terminer(juste) {
+/** « 2/6 » → « 2/6 = 1/3 » (en HTML) si la fraction saisie n'est pas irréductible ; null sinon. */
+function fractionSimplifiable(saisie) {
+  const m = /^(-?)(\d+)\/(\d+)$/.exec(String(saisie).replace(/\s/g, '').replace(/[−–]/g, '-'));
+  if (!m || +m[3] === 0) return null;
+  const n = +m[2], d = +m[3], g = pgcd(n, d), signe = m[1] ? '−' : '';
+  return g > 1 ? `${signe}${fr(n, d)} = <b>${signe}${d === g ? n / g : fr(n / g, d / g)}</b>` : null;
+}
+function terminer(juste, aSimplifier = []) {
   repondu = true;
   if (etatJeu === 'quiz') { if (juste) score++; bilan.push({ nom: question.nom, ok: juste }); updateScoreDisplay(); }
-  retourMsg(juste ? 'state-success' : 'state-error', juste ? '✅ Bravo !' : '❌ Ce n\'est pas ça.');
+  retourMsg(juste ? 'state-success' : 'state-error', juste ? (aSimplifier.length ? '✅ Juste, mais une fraction doit être simplifiée.' : '✅ Bravo !') : '❌ Ce n\'est pas ça.');
   const c = cont();
-  if (!juste) {
-    const d = document.createElement('div');
-    d.className = 'correction';
-    d.innerHTML = `<b class="titre">Correction :</b> ${question.correction}`;
-    c.appendChild(d);
-  }
+  // Correction (seulement en cas d'erreur) : le calcul sur les données de la question. Le cours est derrière « À retenir ».
+  const d = document.createElement('div');
+  d.className = juste && !aSimplifier.length ? 'apres-reponse' : 'correction';
+  d.innerHTML = (juste ? (aSimplifier.length ? `<b class="titre">À corriger :</b> ${aSimplifier.join(' ; ')}.` : '') : `<b class="titre">Correction :</b> ${question.correction}`)
+    + (question.retenir && etatJeu === 'quiz' ? '<div class="ligne-retenir"><button type="button" class="btn-retenir">À retenir</button></div>' : '');
+  if (d.innerHTML) c.appendChild(d);
   document.getElementById('zoneValider').remove();
   createNextBtn(c);
 }
+
+// Bouton « À retenir » : ouvre la fiche de cours du type de question en cours
+function ouvrirRetenir() {
+  if (!question || !question.retenir) return;
+  document.getElementById('retenirTitre').innerHTML = question.retenir.titre;
+  document.getElementById('retenirCorps').innerHTML = question.retenir.html;
+  document.getElementById('overlayRetenir').classList.add('ouvert');
+  document.getElementById('btnFermerRetenir').focus();
+}
+function fermerRetenir() {
+  const o = document.getElementById('overlayRetenir');
+  if (!o.classList.contains('ouvert')) return;
+  o.classList.remove('ouvert');
+  const champLibre = inputs().find(x => !x.disabled);      // on reprend la saisie là où on l'avait laissée
+  if (champLibre) champLibre.focus();
+}
+document.getElementById('container').addEventListener('click', e => { if (e.target.closest('.btn-retenir')) ouvrirRetenir(); });
+document.getElementById('btnFermerRetenir').onclick = fermerRetenir;
+document.getElementById('btnComprisRetenir').onclick = fermerRetenir;
+document.getElementById('overlayRetenir').addEventListener('click', e => { if (e.target.id === 'overlayRetenir') fermerRetenir(); });
 
 // Champs « pi » : les lettres pi tapées deviennent le symbole π
 document.getElementById('container').addEventListener('input', e => {
@@ -1955,6 +2434,225 @@ function fermerReglages() {
   o.classList.remove('ouvert');
   if (reglagesModifies) reglageChange();
 }
+/* ================= Fiche papier =================
+   Évaluation en classe : 10 questions tirées parmi les types cochés (mêmes règles que le quiz), en deux sujets.
+   Le sujet B reprend les mêmes types avec d'autres valeurs, dans un autre ordre. La colonne Réponse reste vide :
+   les champs de saisie deviennent des pointillés dans l'énoncé, les choix d'un QCM s'écrivent dans l'énoncé. */
+function tirerTypes(n) {
+  const sacsF = {}, types = [];
+  let pioche = [];
+  while (types.length < n) {
+    if (!pioche.length) {
+      const places = shuffle(CATEGORIES.filter(c => actifs.has(c.id)).flatMap(c => Array(c.poids).fill(c)));
+      const sures = places.filter(c => c.garanti), autres = places.filter(c => !c.garanti);
+      pioche = shuffle([...sures, ...autres.slice(0, Math.max(0, 10 - sures.length))]);
+      if (!pioche.length) break;
+    }
+    const cat = pioche.shift();
+    if (!sacsF[cat.id] || !sacsF[cat.id].length) sacsF[cat.id] = shuffle(autosActifs(cat));
+    types.push(sacsF[cat.id].shift());
+  }
+  return types;
+}
+/** Énoncé d'une question pour le papier. */
+function enoncePapier(q) {
+  const d = document.createElement('div');
+  d.innerHTML = (q.papier || (q.html.includes('scr-look') ? q.html.replace('ci-contre', 'ci-dessous') : q.html))
+    .replace("Compléter l'égalité", "Recopier et compléter l'égalité");     // la réponse s'écrit dans la colonne Réponse   // programme de calcul : blocs sous le texte
+  d.querySelectorAll('.aide').forEach(a => { if (/tape|Écris une fraction|Fraction \(/i.test(a.textContent)) a.remove(); });   // aides de saisie au clavier
+  d.querySelectorAll('input').forEach(i => {
+    const t = document.createElement('span'); t.className = 'trou'; t.textContent = '……';
+    const avant = i.previousSibling, apres = i.nextSibling;            // le trou ne se sépare pas de « A = » ni de son unité
+    if (avant && avant.nodeType === 3) avant.textContent = avant.textContent.replace(/\s+$/, '\u00a0');
+    if (apres && apres.nodeType === 3) apres.textContent = apres.textContent.replace(/^\s+/, '\u00a0');
+    i.replaceWith(t);
+  });
+  d.querySelectorAll('.ligne-rep').forEach(l => { if (l.textContent.replace(/[…\s]/g, '') === '') l.remove(); });
+  // Ligne « 1,25 = …… » ou « A = …… » qui ne fait que répéter ce que la consigne nomme déjà : inutile sur papier.
+  const net = t => t.replace(/[\s\u00a0]+/g, ' ').trim();
+  d.querySelectorAll('.ligne-rep').forEach(l => {
+    const m = /^(.+?) ?= ?……$/.exec(net(l.textContent));
+    let avant = ''; for (let e = l.previousElementSibling; e; e = e.previousElementSibling) avant = e.textContent + ' ' + avant;
+    if (m && net(avant).includes(m[1])) l.remove();
+  });
+  // Une seule forme de consigne sur papier.
+  //  « Calculer : » + « 8,1 + (−2,2) = …… »  →  « Calculer 8,1 + (−2,2). »
+  //  « Calculer le quart de 36 : …… »        →  « Calculer le quart de 36. »
+  //  égalité ou phrase à trou sans consigne   →  « Recopier et compléter : … »
+  const trou = l => l.querySelector('.trou');
+  d.querySelectorAll('.ligne-rep').forEach(l => {
+    const prec = l.previousElementSibling, texte = net(l.textContent), seul = trou(l) && l.querySelectorAll('.trou').length === 1;
+    if (seul && prec && /^(Calculer|Donner)\b.*:$/.test(net(prec.textContent)) && /= ?……$/.test(texte)) {
+      trou(l).remove(); l.innerHTML = l.innerHTML.replace(/(\s|&nbsp;)*=(\s|&nbsp;)*(<\/span>)*\s*$/, '$3') + '.';
+      if (/^Calculer ?:$/.test(net(prec.textContent))) { l.innerHTML = 'Calculer ' + l.innerHTML; prec.remove(); }
+    } else if (seul && /^Calculer /.test(texte) && /: ?……( ?\S{1,8})?$/.test(texte)) {
+      let n = trou(l); while (n.nextSibling) n.nextSibling.remove();
+      const avant = n.previousSibling; n.remove();
+      if (avant && avant.nodeType === 3) avant.textContent = avant.textContent.replace(/[\s\u00a0]*:[\s\u00a0]*$/, '.');
+    }
+  });
+  if (d.children.length === 1 && d.firstElementChild.classList.contains('ligne-rep') && trou(d)) d.insertAdjacentHTML('afterbegin', '<p>Recopier et compléter :</p>');               // ligne qui ne contenait que le champ
+  if (q.qcm) {
+    const lettres = 'abcd';
+    d.insertAdjacentHTML('beforeend', q.qcm.col1 || q.qcm.choix.some(c => plat(c).length > 22)
+      ? `<p>Répondre par la lettre :</p><div class="choix-papier">${q.qcm.choix.map((c, i) => `<div class="case-qcm"><b>${lettres[i]})</b> ${c}</div>`).join('')}</div>`
+      : `<p class="rep-qcm">Répondre par : ${q.qcm.choix.map(c => `<span class="case-qcm">${c}</span>`).join(' ')}</p>`);
+  }
+  return d.innerHTML;
+}
+function unitesReponse(q) {
+  const d = document.createElement('div');
+  d.innerHTML = q.html;
+  return [...d.querySelectorAll('input')].map(i => {
+    let h = '';
+    for (let n = i.nextSibling; n; n = n.nextSibling) h += n.nodeType === 3 ? n.textContent : n.outerHTML || '';
+    const t = plat(h).replace(/[\s\u00a0]+/g, ' ').trim();
+    return /^(°|%|€|[a-zA-Zé]{1,8}(\/h)?(\^[23])?|% des [a-zé]+\.?)$/.test(t) && !/^(et|ou|de|des|fois)$/.test(t) ? ' ' + h.trim().replace(/\.$/, '').replace(/<span class="expr">(.*?)<\/span>/g, '$1') : '';
+  });
+}
+const reponsePapier = q => q.reponse ? q.reponse : q.qcm
+  ? (q.qcm.col1 || q.qcm.choix.some(c => plat(c).length > 22) ? `<b>${'abcd'[q.qcm.bonne]})</b> ` : '') + q.qcm.choix[q.qcm.bonne]
+  : (u => q.champs.map((c, i) => String(c.sol).replace(/\^(\d+)/g, '<sup>$1</sup>').replace(/^-/, '−') + (u[i] || '')).join(' ; '))(unitesReponse(q));
+/** Forme d'une question, pour reconnaître son sous-type : l'énoncé sans ses valeurs (nombres, noms de points, unités).
+ *  Un générateur peut imposer la sienne avec le champ « cas » (« libre » : toute variante convient). */
+function formeQuestion(q) {
+  if (q.cas !== undefined) return String(q.cas);
+  const d = document.createElement('div');
+  d.innerHTML = String(q.papier || q.html).replace(/<svg[\s\S]*?<\/svg>/g, ' [figure] ').replace(/<table[\s\S]*?<\/table>/g, ' [tableau] ').replace(/<i>[^<]*<\/i>|<span class="ang">[^<]*<\/span>/g, '@');
+  d.querySelectorAll('.scr').forEach(e => e.replaceWith('[blocs]'));
+  return d.textContent.replace(/[\s\u00a0]+/g, ' ').replace(/\d[\d ,]*/g, '# ').replace(/# ?(km\/h|km|hm|dam|dm|cm|mm|m|kg|hg|dag|dg|cg|mg|g|hL|daL|dL|cL|mL|L)\b/g, '#u').replace(/[−+]/g, '±').replace(/\b(verte|bleue|rouge|jaune|noire)s?\b/g, 'couleur').replace(/ +/g, ' ').trim()
+    + (q.qcm ? ` |qcm${q.qcm.choix.length}` : '');
+}
+/** Sujet B : même type et même sous-type que la question du sujet A, avec d'autres valeurs. */
+function jumelle(a, modele) {
+  const forme = formeQuestion(modele), identite = x => (x.papier || x.html) + '|' + reponsePapier(x), original = identite(modele);
+  let q, secours = null;
+  for (let essai = 0; essai < 1500; essai++) {
+    q = a.gen();
+    if (formeQuestion(q) !== forme) continue;
+    if (identite(q) !== original) return q;        // même sous-type, mais pas la même question
+    secours = secours || q;
+  }
+  return secours || q;
+}
+/** Colonne Réponse à l'écran : pour le sujet A, les trois boutons qui changent la question ; pour le sujet B, le renvoi
+ *  à la question jumelle. Rien de tout cela ne s'imprime, et la mise en page n'en dépend pas (position absolue). */
+const BOUTONS_QUESTION = '<button type="button" data-mode="valeurs" title="Même question, autres valeurs">Valeurs</button><button type="button" data-mode="sous-type" title="Même type, autre variante">Sous-type</button><button type="button" data-mode="type" title="Autre type de question">Type</button>';
+const outilsReponse = (lettre, i) => {
+  if (lettre === 'A') return `<div class="ecran fiche-actions" data-sujet="A" data-i="${i}">${BOUTONS_QUESTION}</div>`;
+  const k = etatFiche.ordreB[i], libre = etatFiche.libreB[k];          // k : numéro (dans A) de la question dont celle-ci est la jumelle
+  return `<div class="ecran fiche-actions fiche-actions-b" data-sujet="B" data-i="${k}">
+    ${libre ? `<span class="fiche-boutons"><button type="button" class="retour-jumelle" data-mode="jumelle" title="Revenir à la jumelle de la question du sujet A">↩ jumelle de A${k + 1}</button></span>` : `<span class="fiche-renvoi">jumelle de A${k + 1}</span>`}
+    <span class="fiche-boutons">${BOUTONS_QUESTION}</span></div>`;
+};
+function pageSujet(lettre, questions) {
+  return `<section class="page"><div class="page-zoom">
+    <div class="fiche-tete"><div class="fiche-nom"><span>Nom :</span><span>Prénom :</span><span>Classe :</span></div><div class="fiche-note">/ ${questions.length}</div></div>
+    <div class="fiche-corps"><table class="fiche-table"><thead><tr><th class="num">N°</th><th>Automatismes — Sujet ${lettre}</th><th>Réponse</th></tr></thead>
+    <tbody>${questions.map((q, i) => { const e = enoncePapier(q); return `<tr><td class="num">${i + 1}</td><td class="q${/<svg|<table|class="scr|choix-papier/.test(e) ? '' : ' ligne'}">${e}</td><td class="rep">${outilsReponse(lettre, i)}</td></tr>`; }).join('')}</tbody></table></div>
+  </div></section>`;
+}
+/* État de la fiche : types[i] et A[i] pour la question i du sujet A, B[i] sa jumelle, ordreB l'ordre du sujet B.
+   Les boutons de la colonne Réponse permettent de changer une seule question (valeurs, sous-type ou type) sans refaire tout le tirage. */
+let etatFiche = null;
+const questionFiche = (a, q) => ({ nom: a.nom, cat: a.cat.nom, ...sansCesure(q) });
+function construireFiche() {
+  const types = tirerTypes(NB_QUESTIONS);
+  const A = types.map(a => questionFiche(a, a.gen()));
+  etatFiche = { types, A, typesB: types.slice(), B: types.map((a, i) => questionFiche(a, jumelle(a, A[i]))), libreB: types.map(() => false), ordreB: shuffle(types.map((_, i) => i)) };
+  rendreFiche();
+}
+/** Nouvelle question à la place de q (de type a). mode : 'valeurs' | 'sous-type' | 'type'. pris : types déjà dans le sujet. */
+function autreQuestion(a, q, mode, pris) {
+  if (mode === 'type') {
+    const libres = c => autosActifs(c).filter(x => !pris.includes(x));
+    const memeCat = actifs.has(a.cat.id) ? libres(a.cat) : [];                                  // d'abord dans la même catégorie : l'équilibre du sujet est gardé
+    const choix = memeCat.length ? memeCat : CATEGORIES.filter(c => actifs.has(c.id)).flatMap(libres);
+    if (!choix.length) return [a, q];
+    a = pick(choix);
+    return [a, questionFiche(a, a.gen())];
+  }
+  if (mode === 'sous-type') {
+    const forme = formeQuestion(q);
+    let n;
+    for (let essai = 0; essai < 300; essai++) { n = a.gen(); if (formeQuestion(n) !== forme) break; }   // un seul sous-type : ce seront d'autres valeurs
+    return [a, questionFiche(a, n)];
+  }
+  return [a, questionFiche(a, jumelle(a, q))];
+}
+/** Sujet A : change la question i ; sa jumelle du sujet B suit, sauf si elle a été modifiée à la main. */
+function changerQuestion(i, mode) {
+  const f = etatFiche;
+  [f.types[i], f.A[i]] = autreQuestion(f.types[i], f.A[i], mode, f.types);
+  if (!f.libreB[i]) { f.typesB[i] = f.types[i]; f.B[i] = questionFiche(f.types[i], jumelle(f.types[i], f.A[i])); }
+  rendreFiche();
+}
+/** Sujet B : par défaut la jumelle de A[i] ; on peut la modifier (elle devient « libre ») ou revenir à la jumelle. */
+function changerQuestionB(i, mode) {
+  const f = etatFiche;
+  if (mode === 'jumelle') { f.typesB[i] = f.types[i]; f.B[i] = questionFiche(f.types[i], jumelle(f.types[i], f.A[i])); f.libreB[i] = false; }
+  else {
+    [f.typesB[i], f.B[i]] = autreQuestion(f.typesB[i], f.B[i], mode, f.typesB);
+    if (mode !== 'valeurs' || f.typesB[i] !== f.types[i] || formeQuestion(f.B[i]) !== formeQuestion(f.A[i])) f.libreB[i] = true;   // d'autres valeurs d'une jumelle : toujours une jumelle
+  }
+  rendreFiche();
+}
+function rendreFiche() {
+  const { A, ordreB } = etatFiche, B = ordreB.map(i => etatFiche.B[i]);
+  const cellule = q => q ? `<small>${q.nom}</small>${reponsePapier(q)}` : '';
+  const zone = document.getElementById('fichePapier'), haut = zone.scrollTop;
+  document.getElementById('fichePages').innerHTML = pageSujet('A', A) + pageSujet('B', B)
+    + `<section class="page"><div class="page-zoom"><h2 style="margin:0 0 4mm;font-size:15pt">Réponses — pour le professeur</h2>
+      <table class="fiche-reponses"><thead><tr><th>N°</th><th>Sujet A</th><th>Sujet B</th></tr></thead>
+      <tbody>${A.map((q, i) => `<tr><td>${i + 1}</td><td>${cellule(q)}</td><td>${cellule(B[i])}</td></tr>`).join('')}</tbody></table></div></section>`;
+  zone.scrollTop = haut;
+  // Chaque sujet tient sur une page : on réduit l'échelle tant que le tableau déborde.
+  document.querySelectorAll('#fichePages .page-zoom').forEach(z => {
+    const contenu = z.querySelector('table');
+    const deborde = () => contenu.getBoundingClientRect().bottom > z.getBoundingClientRect().bottom + 0.5;
+    if (deborde()) z.classList.add('serre');            // d'abord des figures plus petites, ensuite seulement l'échelle
+    let k = 1;
+    for (let tour = 0; tour < 16; tour++) {
+      const cadre = z.getBoundingClientRect(), bas = contenu.getBoundingClientRect().bottom;
+      if (bas <= cadre.bottom + 0.5) break;
+      k *= Math.max(0.85, cadre.height / (bas - cadre.top)) * 0.995;
+      z.style.zoom = k; z.style.setProperty('--h-reponse', `${15 / k}mm`); z.style.setProperty('--inverse', 1 / k);      // 1,5 cm réel malgré l'échelle      // la hauteur à 100 % suit déjà le zoom : rien d'autre à régler
+    }
+  });
+}
+/** La fiche a sa propre page : la même adresse avec « ?fiche » (la sélection de types suit dans l'adresse). */
+const PAGE_FICHE = new URLSearchParams(location.search).has('fiche');
+const adresseFiche = () => location.pathname + '?fiche' + location.hash;
+function ouvrirPageFiche() {
+  if (actifs.size === 0) return;
+  ecrireSelection();
+  if (!window.open(adresseFiche(), '_blank')) ouvrirFiche();      // onglet bloqué : la fiche s'ouvre par-dessus l'appli
+}
+function ouvrirFiche() {
+  if (actifs.size === 0) return;
+  document.getElementById('fichePapier').classList.add('ouvert');
+  document.body.classList.add('fiche-ouverte');
+  construireFiche();
+  document.getElementById('fichePapier').scrollTop = 0;
+}
+function fermerFiche() {
+  if (PAGE_FICHE) return;                                            // sur la page de la fiche, il n'y a rien dessous
+  document.getElementById('fichePapier').classList.remove('ouvert'); document.body.classList.remove('fiche-ouverte');
+}
+function setupFiche() {
+  document.getElementById('btnImprimerFiche').onclick = () => window.print();
+  document.getElementById('btnNouvelleFiche').onclick = construireFiche;
+  document.getElementById('btnMelangerB').onclick = () => { etatFiche.ordreB = shuffle(etatFiche.ordreB.slice()); rendreFiche(); };
+  document.getElementById('fichePages').addEventListener('click', e => {
+    const b = e.target.closest('button[data-mode]');
+    const zone = b && b.closest('.fiche-actions');
+    if (zone) (zone.dataset.sujet === 'B' ? changerQuestionB : changerQuestion)(+zone.dataset.i, b.dataset.mode);
+  });
+  const btnFermer = document.getElementById('btnFermerFiche');
+  if (PAGE_FICHE) { btnFermer.textContent = "Ouvrir l'appli"; btnFermer.onclick = () => { location.href = location.pathname + location.hash; }; }
+  else btnFermer.onclick = fermerFiche;
+}
+
 function setupReglages() {
   const o = document.getElementById('overlayReglages');
   o.addEventListener('click', e => { if (e.target === o) fermerReglages(); });
@@ -2033,7 +2731,7 @@ function renderPanneauLateral() {
   setupSkipButton();
 }
 
-/* ================= Header : Atelier / Quiz, Nouvel onglet, Guide ================= */
+/* ================= Header : Atelier / Quiz, Nouvel onglet, Fiche papier, Guide ================= */
 function setupEtatToggle() {
   const conteneur = document.getElementById('topButtonsBar');
   const btnAtelier = document.createElement('button');
@@ -2080,13 +2778,17 @@ function setupGuide() {
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'btn-header'; btn.textContent = 'Guide';
   btn.onclick = () => overlay.classList.add('ouvert');
-  conteneur.append(filet, btn);
+  const btnFiche = document.createElement('button');
+  btnFiche.type = 'button'; btnFiche.id = 'btnFiche'; btnFiche.className = 'btn-header'; btnFiche.textContent = 'Fiche papier';
+  btnFiche.onclick = ouvrirPageFiche;
+  conteneur.append(filet, btnFiche, btn);
   document.getElementById('btnFermerGuide').onclick = () => overlay.classList.remove('ouvert');
   overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('ouvert'); });
 }
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { document.getElementById('overlayGuide').classList.remove('ouvert'); fermerReglages(); }
+  if (e.key === 'Escape') { document.getElementById('overlayGuide').classList.remove('ouvert'); fermerReglages(); fermerRetenir(); fermerFiche(); }
+  if (e.key === 'Enter' && document.getElementById('overlayRetenir').classList.contains('ouvert')) { e.preventDefault(); fermerRetenir(); return; }
   if (e.key === 'Enter' && e.target.tagName !== 'INPUT') {
     const nextBtn = document.getElementById('btnSuivant');
     if (nextBtn) { e.preventDefault(); nextBtn.click(); }
@@ -2097,7 +2799,8 @@ window.onload = () => {
   setupEtatToggle();
   renderPanneauLateral();
   setupBoutonNouvelOnglet();
-  setupGuide(); setupReglages();
+  setupGuide(); setupReglages(); setupFiche();
+  if (PAGE_FICHE) { document.title = 'Fiche papier — Automatismes 3e'; document.body.classList.add('page-fiche'); ouvrirFiche(); }
   demarrerQuestion();
 };
 </script>
