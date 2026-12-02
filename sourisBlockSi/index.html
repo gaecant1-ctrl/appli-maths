@@ -448,14 +448,14 @@ function construireProgramme(item) {
   const nouveau = type => { const b = ws.newBlock(type); b.initSvg(); return b; };
   const boucle = nouveau("repeter_arrivee"); verrou(boucle);
   if (item.mode === "prevoir") boucle.setFieldValue("🏁", "BUT");
-  // En mode « écrire », l'élève part d'une boucle vide
-  if (item.mode === "ecrire" || item.mode === "explorer") {
-    boucle.render();
-    boucle.moveBy(16, 16);
-    return;
-  }
   const dep = nouveau("depart"); verrou(dep);
   dep.nextConnection.connect(boucle.previousConnection);
+  // En mode « écrire » ou « explorer », l'élève part d'une boucle vide
+  if (item.mode === "ecrire" || item.mode === "explorer") {
+    ws.getAllBlocks(false).forEach(b => b.render());
+    dep.moveBy(16, 16);
+    return;
+  }
   let precedent = null;
   const accrocher = b => {
     (precedent ? precedent.nextConnection : boucle.getInput("DO").connection).connect(b.previousConnection);
