@@ -179,6 +179,7 @@ body.en-activite #titre { display: none; }
 .boule { width: 1.9rem; height: 1.9rem; border-radius: 50%; box-shadow: inset -3px -4px 6px rgba(0,0,0,.3); flex: none; }
 .boule.R { background: radial-gradient(circle at 35% 30%, #f5a59b, #c0392b 65%); }
 .boule.B { background: radial-gradient(circle at 35% 30%, #9db4ec, #1d3b8f 65%); }
+.boule.N { background: radial-gradient(circle at 35% 30%, #8a8a8a, #1b1b1b 65%); }
 .boule.prise { outline: 4px solid #ffd166; outline-offset: 2px; transform: scale(1.15); }
 .tirages { display: flex; gap: 1.6rem; }
 .tirage { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; color: var(--encre-douce); font-size: 0.95rem; }
@@ -424,6 +425,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
             <button type="button" class="carte-choix" data-exp="pieces"><b>Le lancer de deux pièces</b><small>Deux pièces équilibrées ; on note le résultat, par exemple PF.</small></button>
             <button type="button" class="carte-choix" data-exp="des"><b>Le lancer de deux dés</b><small>Un dé rouge, un dé vert ; on note la somme, par exemple 3 + 5 = 8.</small></button>
             <button type="button" class="carte-choix" data-exp="urne"><b>Deux tirages dans une urne</b><small>Avec remise ; on note les couleurs, par exemple RB.</small></button>
+            <button type="button" class="carte-choix" data-exp="urne3"><b>Urne à trois couleurs</b><small>2 rouges, 2 bleues, 1 noire ; deux tirages avec remise ; on note par exemple RN.</small></button>
         </div>
     </div>
 
@@ -741,15 +743,16 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
         ['Périmètre d\'un carré de côté 3 cm :', '12 cm', ['9 cm', '6 cm', '3 cm']], ['La moitié de 3 est', '1,5', ['1', '3,5', '2']]
     ].map(([texte, bonne, mauvaises]) => ({ texte, bonne, mauvaises }));
     const CLE = 'quizHasard.reglages2';
-    const reglages = { experience: 'qcm', mode: 'eleve', avecGain: false, gainsPieces: [3, -1, -1, 0], gainsUrne: [-1, 2, 2, -1], gainsDes: [-1, -1, -1, -1, -1, 4, -1, -1, -1, -1, -1], gainsPiece: [1, -1], gainsDe: [-1, -1, -1, -1, -1, 5], rouges: 3, bleues: 2, truquee: false, pile: 7, deTruque: false, face: 6, probaFace: 30, gainsQCM: null, gagnant: null, gainG: 3, gainP: 1, k: 2, source: 'calculs', n: 5, foule: 100, vitesse: 'lent',
+    const reglages = { experience: 'qcm', mode: 'eleve', avecGain: false, gainsPieces: [3, -1, -1, 0], gainsUrne: [-1, 2, 2, -1], gainsUrne3: [-1, -1, -1, -1, -1, -1, -1, -1, -1], gainsDes: [-1, -1, -1, -1, -1, 4, -1, -1, -1, -1, -1], gainsPiece: [1, -1], gainsDe: [-1, -1, -1, -1, -1, 5], rouges: 3, bleues: 2, truquee: false, pile: 7, deTruque: false, face: 6, probaFace: 30, gainsQCM: null, gagnant: null, gainG: 3, gainP: 1, k: 2, source: 'calculs', n: 5, foule: 100, vitesse: 'lent',
         affirmations: EXEMPLES_VF.map(a => ({ ...a })), qcm: EXEMPLES_QCM.map(q => ({ ...q, mauvaises: [...q.mauvaises] })) };
     try {
         const lu = JSON.parse(localStorage.getItem(CLE)) || {};
         const dans = (v, liste) => liste.includes(v);
         const nombres = t => Array.isArray(t) && t.every(Number.isFinite);
         if (dans(lu.mode, ['eleve', 'foule'])) reglages.mode = lu.mode;
-        if (dans(lu.experience, ['qcm', 'pieces', 'urne', 'des', 'piece', 'de'])) reglages.experience = lu.experience;
+        if (dans(lu.experience, ['qcm', 'pieces', 'urne', 'urne3', 'des', 'piece', 'de'])) reglages.experience = lu.experience;
         if (nombres(lu.gainsUrne) && lu.gainsUrne.length === 4) reglages.gainsUrne = lu.gainsUrne;
+        if (nombres(lu.gainsUrne3) && lu.gainsUrne3.length === 9) reglages.gainsUrne3 = lu.gainsUrne3;
         if (nombres(lu.gainsDes) && lu.gainsDes.length === 11) reglages.gainsDes = lu.gainsDes;
         if (nombres(lu.gainsPiece) && lu.gainsPiece.length === 2) reglages.gainsPiece = lu.gainsPiece;
         if (nombres(lu.gainsDe) && lu.gainsDe.length === 6) reglages.gainsDe = lu.gainsDe;
@@ -825,7 +828,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     }
 
     function dessinerReglages() {
-        const foule = reglages.mode === 'foule', exp = reglages.experience, pieces = exp === 'pieces', urne = exp === 'urne', des = exp === 'des', piece = exp === 'piece', de = exp === 'de', simple = piece || de;
+        const foule = reglages.mode === 'foule', exp = reglages.experience, pieces = exp === 'pieces', urne = exp === 'urne' || exp === 'urne3', urne3 = exp === 'urne3', des = exp === 'des', piece = exp === 'piece', de = exp === 'de', simple = piece || de;
         EVENEMENTS = evenementsPour(reglages.experience);
         choisirDans($('choixExperience'), 'exp', reglages.experience);
         // Textes qui dépendent de l'expérience choisie.
@@ -835,6 +838,8 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
             ? `On lance <b>un dé ${reglages.deTruque ? 'truqué' : 'équilibré'}</b> à six faces et on note le numéro obtenu. On regarde la fréquence de chaque issue et de chaque événement quand on recommence beaucoup de fois.`
             : des
             ? 'On lance <b>deux dés équilibrés</b> à six faces, <b>un rouge et un vert</b>, et on note la <b>somme</b>. On regarde la fréquence de chaque issue et de chaque événement quand on recommence beaucoup de fois.'
+            : urne3
+            ? 'Une urne contient <b>2 boules rouges, 2 boules bleues et 1 boule noire</b>. On tire une boule au hasard, on note sa couleur, on la <b>remet dans l\'urne</b>, puis on en tire une deuxième. On regarde la fréquence de chaque issue et de chaque événement quand on recommence beaucoup de fois.'
             : urne
             ? 'Une urne contient des boules rouges et des boules bleues. On tire une boule au hasard, on note sa couleur, on la <b>remet dans l\'urne</b>, puis on en tire une deuxième. On regarde la fréquence de chaque issue et de chaque événement quand on recommence beaucoup de fois.'
             : pieces
@@ -846,7 +851,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
         $('dModeFoule').textContent = piece ? 'Chaque personne lance la pièce une seule fois.' : de ? 'Chaque personne lance le dé une seule fois.' : des ? 'Chaque personne lance les deux dés une seule fois.' : urne ? 'Chaque personne fait les deux tirages une seule fois.' : pieces ? 'Chaque personne lance les deux pièces une seule fois.' : 'Chaque élève répond une seule fois, et tous ont le même QCM.';
         $('titreFoule').dataset.t = urne || pieces || des || simple ? 'Nombre de personnes' : 'Nombre d\'élèves';
         document.querySelectorAll('#reglages .qcm-seul').forEach(el => el.classList.toggle('cache-exp', exp !== 'qcm'));
-        document.querySelectorAll('#reglages .urne-seul').forEach(el => el.classList.toggle('cache-exp', !urne));
+        document.querySelectorAll('#reglages .urne-seul').forEach(el => el.classList.toggle('cache-exp', !urne || urne3));
         document.querySelectorAll('#reglages .piece-seul').forEach(el => el.classList.toggle('cache-exp', !piece));
         document.querySelectorAll('#reglages .de-seul').forEach(el => el.classList.toggle('cache-exp', !de));
         choisirDans($('choixDeTruque'), 'dt', reglages.deTruque ? 'oui' : 'non');
@@ -876,8 +881,8 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
                 h.textContent = `${++num}. ${h.dataset.t}`;
             });
         });
-        $('aucunReglage').classList.toggle('cache-exp', !(pieces || des));
-        $('aucunReglage').textContent = des ? 'Pas de réglage : les deux dés sont équilibrés, à six faces.' : 'Pas de réglage : les deux pièces sont équilibrées.';
+        $('aucunReglage').classList.toggle('cache-exp', !(pieces || des || urne3));
+        $('aucunReglage').textContent = urne3 ? 'Pas de réglage : 2 boules rouges, 2 boules bleues et 1 boule noire.' : des ? 'Pas de réglage : les deux dés sont équilibrés, à six faces.' : 'Pas de réglage : les deux pièces sont équilibrées.';
         $('titrePropres').textContent = 'Ses réglages : ' + (urne ? 'l\'urne' : pieces ? 'les deux pièces' : des ? 'les deux dés' : piece ? 'la pièce' : de ? 'le dé' : 'le QCM');
         choisirDans($('choixAvecGain'), 'avec', reglages.avecGain ? 'oui' : 'non');
         $('blocGain').classList.toggle('cache', !reglages.avecGain);
@@ -932,6 +937,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     function gainsCourants(r = reglages) {
         if (r.experience === 'pieces') return r.gainsPieces;
         if (r.experience === 'urne') return r.gainsUrne;
+        if (r.experience === 'urne3') return r.gainsUrne3;
         if (r.experience === 'des') return r.gainsDes;
         if (r.experience === 'piece') return r.gainsPiece;
         if (r.experience === 'de') return r.gainsDe;
@@ -945,7 +951,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     }
     const sorteDeJeu = x => Math.abs(x) < 1e-9 ? 'jeu équitable' : x > 0 ? 'jeu favorable' : 'jeu défavorable';
     function majConseilGain() {
-        const x = gainPrevu(), unite = ['pieces', 'des', 'piece', 'de'].includes(reglages.experience) ? 'lancer' : reglages.experience === 'urne' ? 'expérience' : 'partie';
+        const x = gainPrevu(), unite = ['pieces', 'des', 'piece', 'de'].includes(reglages.experience) ? 'lancer' : ['urne', 'urne3'].includes(reglages.experience) ? 'expérience' : 'partie';
         $('conseilGain').innerHTML = `Gain moyen prévu : <b>${jetons(Math.round(x * 100) / 100)}</b> par ${unite} (${sorteDeJeu(x)}).`
             + (reglages.gagnant && !baremeDuGagnant() ? ' Le barème a été retouché : il ne suit plus exactement l\'événement gagnant.' : '');
     }
@@ -1015,6 +1021,10 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     $('btnVider').onclick = () => { if (reglages.k === 2) reglages.affirmations = []; else reglages.qcm = []; dessinerLignes(); enregistrer(); };
 
     /* ============ Probabilités : loi binomiale de paramètres n et 1/k ============ */
+    // La composition de l'urne : [lettre, nombre de boules] pour chaque couleur.
+    const estUrne = e => e === 'urne' || e === 'urne3';
+    const compoUrne = (r = reglages) => r.experience === 'urne3' ? [['R', 2], ['B', 2], ['N', 1]] : [['R', r.rouges], ['B', r.bleues]];
+    const nbBoules = (r = reglages) => compoUrne(r).reduce((t, [, c]) => t + c, 0);
     function combinaisons(n, j) { let c = 1; for (let i = 1; i <= j; i++) c = c * (n - j + i) / i; return Math.round(c); }
 
     // Le modèle de l'expérience : les issues, et pour chacune le nombre de façons de l'obtenir
@@ -1031,6 +1041,9 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
             : { issues: ['1', '2', '3', '4', '5', '6'], favorables: [1, 1, 1, 1, 1, 1], total: 6 };
         if (r.experience === 'des') return { issues: Array.from({ length: 11 }, (_, j) => String(j + 2)),
             favorables: Array.from({ length: 11 }, (_, j) => Math.min(j + 1, 11 - j)), total: 36 };
+        if (r.experience === 'urne3') { const c = compoUrne(r), issues = [], fav = [];
+            c.forEach(([x, a]) => c.forEach(([y, b]) => { issues.push(x + y); fav.push(a * b); }));
+            return { issues, favorables: fav, total: nbBoules(r) ** 2 }; }
         if (r.experience === 'urne') { const a = r.rouges, b = r.bleues;
             return { issues: ['RR', 'RB', 'BR', 'BB'], favorables: [a * a, a * b, b * a, b * b], total: (a + b) ** 2 }; }
         const nn = r.n, kk = r.k;
@@ -1091,8 +1104,14 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
         { id: 'E', get court() { return `avoir ${reglages.n + 1} bonnes réponses`; }, couleur: '#7f8c8d', testAvec: (note, nn) => note === nn + 1 },
         { id: 'F', get court() { return `avoir au plus ${reglages.n} bonnes réponses`; }, couleur: '#2e86c1', testAvec: (note, nn) => note <= nn }
     ];
-    [...EV_QCM, ...EV_PIECES, ...EV_URNE, ...EV_DES, ...EV_PIECE, ...EV_DE].forEach(e => { e.test = issue => e.testAvec(issue, n); });
-    const evenementsPour = exp => exp === 'piece' ? EV_PIECE : exp === 'de' ? EV_DE : exp === 'pieces' ? EV_PIECES : exp === 'urne' ? EV_URNE : exp === 'des' ? EV_DES : EV_QCM;
+    // Urne à trois couleurs : issues RR RB RN BR BB BN NR NB NN (indices 0 à 8 ; même couleur : 0, 4, 8).
+    const EV_URNE3 = [
+        { id: 'A', court: 'tirer deux boules rouges', couleur: '#e67e22', testAvec: i => i === 0 },
+        { id: 'B', court: 'tirer deux boules de couleurs différentes', couleur: '#8e44ad', testAvec: i => i % 4 !== 0 },
+        { id: 'C', court: 'tirer deux boules de la même couleur', couleur: '#c2185b', testAvec: i => i % 4 === 0 }
+    ];
+    [...EV_QCM, ...EV_URNE3, ...EV_PIECES, ...EV_URNE, ...EV_DES, ...EV_PIECE, ...EV_DE].forEach(e => { e.test = issue => e.testAvec(issue, n); });
+    const evenementsPour = exp => exp === 'piece' ? EV_PIECE : exp === 'de' ? EV_DE : exp === 'pieces' ? EV_PIECES : exp === 'urne' ? EV_URNE : exp === 'urne3' ? EV_URNE3 : exp === 'des' ? EV_DES : EV_QCM;
     let EVENEMENTS = EV_QCM;
     let actifs = ['A'], focus = 'A';
     // Les probabilités calculées ne s'affichent que sur demande (bouton « Afficher les probabilités »).
@@ -1139,9 +1158,8 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     // L'urne : ses boules (rouges d'abord), et les deux places des boules tirées.
     function dessinerUrne() {
         $('feuille').className = 'scene';
-        const a = reglages.rouges, b = reglages.bleues;
         $('feuille').innerHTML = `<div class="scene-urne">
-            <div class="urne" id="urne">${Array.from({ length: a + b }, (_, i) => `<div class="boule ${i < a ? 'R' : 'B'}" data-i="${i}"></div>`).join('')}</div>
+            <div class="urne" id="urne">${Array.from({ length: nbBoules() }, (_, i) => `<div class="boule ${couleurBoule(i)}" data-i="${i}"></div>`).join('')}</div>
             <div><div class="tirages">
                 <div class="tirage"><div class="place" id="place1">?</div><span>1<sup>er</sup> tirage</span></div>
                 <div class="tirage"><div class="place" id="place2">?</div><span>2<sup>e</sup> tirage</span></div>
@@ -1149,8 +1167,8 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
         $('note').innerHTML = '<span class="lab">Issue :</span><span class="attente">les boules ne sont pas encore tirées</span>';
     }
     // Un tirage : le numéro de la boule (toutes aussi probables) ; les rouges sont les premières.
-    const tirerBoule = () => Math.floor(Math.random() * (reglages.rouges + reglages.bleues));
-    const couleurBoule = i => i < reglages.rouges ? 'R' : 'B';
+    const tirerBoule = () => Math.floor(Math.random() * nbBoules());
+    const couleurBoule = i => { for (const [x, c] of compoUrne()) { if (i < c) return x; i -= c; } };
     const tirerUrne = () => couleurBoule(tirerBoule()) + couleurBoule(tirerBoule());
     function poserBoule(place, c) { $(place).innerHTML = `<div class="boule ${c}">${c}</div>`; }
     function poserUrne(r) { poserBoule('place1', r[0]); poserBoule('place2', r[1]); }
@@ -1252,7 +1270,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
         if (EXP === 'piece' || EXP === 'de') return dessinerSimple();
         if (EXP === 'pieces') return dessinerScene();
         if (EXP === 'des') return dessinerDes();
-        if (EXP === 'urne') return dessinerUrne();
+        if (estUrne(EXP)) return dessinerUrne();
         $('feuille').className = n >= 8 ? 'serre' : '';
         $('feuille').style.setProperty('--k', k);
         $('feuille').innerHTML = questions.map((q, i) => `
@@ -1277,7 +1295,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     function afficherNote(note) {
         const issue = EXP === 'des' || EXP === 'piece' || EXP === 'de'
             ? `<span class="lab">Issue :</span><b class="val">${LIB[note]}</b>`
-            : EXP === 'urne'
+            : estUrne(EXP)
             ? `<span class="lab">Issue :</span><b class="val">${LIB[note]}</b>`
             : EXP === 'pieces'
             ? `<span class="lab">Issue :</span><b class="val">${LIB[note]}</b><span>${NOM_FACE[LIB[note][0]]} puis ${NOM_FACE[LIB[note][1]]}</span>`
@@ -1314,6 +1332,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     function couleurNote(note) {
         if (EXP === 'des') return `background:hsl(${30 + note * 20}, 60%, 85%);color:#23302a`;
         if (EXP === 'de') return `background:hsl(${30 + note * 50}, 60%, 85%);color:#23302a`;
+        if (EXP === 'urne3') return 'background:' + ({ R: '#f8c9c2', B: '#d9e8fb', N: '#d6d6d6' })[LIB[note][0]] + ';color:#23302a';
         if (EXP !== 'qcm') return 'background:' + ['#fde2b8', '#d9e8fb', '#e5dcf5', '#cfe9d5'][note] + ';color:#23302a';
         const t = note / n;
         return `background:hsl(${8 + 122 * t}, 55%, ${90 - 38 * t}%);color:${t > 0.65 ? '#fff' : '#23302a'}`;
@@ -1511,9 +1530,9 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
                 + '<span class="puce"><b>Dés</b> <b style="color:var(--rouge)">rouge</b> + <b style="color:var(--succes)">vert</b></span>'
                 + (reglages.avecGain ? `<span class="puce"><b>Jeu de gain</b>${GAGNANT ? ' : ' + GAGNANT.id + ' gagne' : ''}</span>` : '');
         }
-        if (EXP === 'urne') {
+        if (estUrne(EXP)) {
             $('resume').innerHTML = (mode === 'foule' ? `<span class="puce"><b>${entier(limite)}</b> personnes</span>` : '<span class="puce"><b>Un joueur</b> qui recommence</span>')
-                + `<span class="puce">Urne : <b style="color:var(--rouge)">${reglages.rouges} R</b> + <b class="bleu">${reglages.bleues} B</b></span>`
+                + `<span class="puce">Urne : <b style="color:var(--rouge)">${compoUrne()[0][1]} R</b> + <b class="bleu">${compoUrne()[1][1]} B</b>${EXP === 'urne3' ? ' + <b>1 N</b>' : ''}</span>`
                 + (reglages.avecGain ? `<span class="puce"><b>Jeu de gain</b>${GAGNANT ? ' : ' + GAGNANT.id + ' gagne' : ''}</span>` : '');
         }
         if (EXP === 'pieces') {
@@ -1530,11 +1549,11 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
         $('sMoyAtt').innerHTML = `<span class="bleu attendu">(on attend ${Number.isInteger(att * 100) ? '' : 'environ '}<b>${att.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}</b>)</span>`;
         $('motParties').textContent = 'Nombre total ' + MOTS.de;
 
-        $('titreIssues').textContent = EXP === 'piece' ? 'Issues : côté de la pièce' : EXP === 'de' ? 'Issues : numéro du dé' : EXP === 'des' ? 'Issues : somme des deux dés' : EXP === 'urne' ? 'Issues : couleurs des deux boules' : EXP === 'pieces' ? 'Issues : résultat des deux pièces' : 'Issues : nombre de bonnes réponses';
+        $('titreIssues').textContent = EXP === 'piece' ? 'Issues : côté de la pièce' : EXP === 'de' ? 'Issues : numéro du dé' : EXP === 'des' ? 'Issues : somme des deux dés' : estUrne(EXP) ? 'Issues : couleurs des deux boules' : EXP === 'pieces' ? 'Issues : résultat des deux pièces' : 'Issues : nombre de bonnes réponses';
         $('titreCourbe').textContent = `Fréquence de chaque événement, ${MOTS.unite} après ${MOTS.unite}`;
         $('btnUne').textContent = MOTS.une;
         $('btnUne').title = `${MOTS.une} seulement, lentement, puis on s'arrête sur le résultat`;
-        $('titreCopie').firstChild.textContent = EXP === 'piece' ? 'L\'expérience : le lancer d\'une pièce ' : EXP === 'de' ? 'L\'expérience : le lancer d\'un dé ' : EXP === 'des' ? 'L\'expérience : le lancer de deux dés ' : EXP === 'urne' ? 'L\'expérience : deux tirages avec remise ' : EXP === 'pieces' ? 'L\'expérience : le lancer de deux pièces ' : 'L\'expérience : la copie de l\'élève ';
+        $('titreCopie').firstChild.textContent = EXP === 'piece' ? 'L\'expérience : le lancer d\'une pièce ' : EXP === 'de' ? 'L\'expérience : le lancer d\'un dé ' : EXP === 'des' ? 'L\'expérience : le lancer de deux dés ' : estUrne(EXP) ? 'L\'expérience : deux tirages avec remise ' : EXP === 'pieces' ? 'L\'expérience : le lancer de deux pièces ' : 'L\'expérience : la copie de l\'élève ';
         $('cadreFoule').classList.toggle('cache', mode !== 'foule');
         $('activite').classList.toggle('large', EXP === 'qcm' && k >= 3);
     }
@@ -1584,7 +1603,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     async function partieLente(c) {
         if (EXP === 'piece' || EXP === 'de') return lancerSimpleLent(c);
         if (EXP === 'pieces') return lancerLent(c);
-        if (EXP === 'urne') return tirageLent(c);
+        if (estUrne(EXP)) return tirageLent(c);
         if (EXP === 'des') return lancerDesLent(c);
         const questions = questionsDeLaPartie();
         dessinerFeuille(questions);
@@ -1627,7 +1646,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
             afficherStats();
             return;
         }
-        if (EXP === 'urne') {
+        if (estUrne(EXP)) {
             let r;
             for (let p = 0; p < combien; p++) { r = tirerUrne(); compter(LIB.indexOf(r)); }
             if (!$('place1')) dessinerUrne();
@@ -1760,7 +1779,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
         LIB = m.issues; NI = LIB.length; favorables = m.favorables; total = m.total;
         limite = mode === 'foule' ? reglages.foule : 10000000;
         const foule = mode === 'foule';
-        MOTS = EXP === 'urne'
+        MOTS = estUrne(EXP)
             ? (foule ? { Parties: 'Personnes', de: 'de personnes', une: 'Une personne', unite: 'personne', pluriel: 'personnes', derniers: 'les NB dernières personnes', unUn: 'une personne', resultat: 'issue', fin: 'toute la foule a tiré' }
                      : { Parties: 'Expériences', de: 'd\'expériences', une: 'Une expérience', unite: 'expérience', pluriel: 'expériences', derniers: 'les NB dernières expériences', unUn: 'une expérience', resultat: 'issue', fin: '' })
             : ['pieces', 'des', 'piece', 'de'].includes(EXP)
@@ -1813,12 +1832,13 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
             if (reglages.avecGain) h += texteJeu();
             return h;
         }
-        if (EXP === 'urne') {
+        if (estUrne(EXP)) {
             const a = reglages.rouges, b = reglages.bleues, pl = x => x > 1 ? 's' : '';
-            let h = `<p>Une urne contient <b>${a} boule${pl(a)} rouge${pl(a)}</b> et <b>${b} boule${pl(b)} bleue${pl(b)}</b>, indiscernables au toucher. `
+            let h = (EXP === 'urne3' ? '<p>Une urne contient <b>2 boules rouges</b>, <b>2 boules bleues</b> et <b>1 boule noire</b>, indiscernables au toucher. '
+                : `<p>Une urne contient <b>${a} boule${pl(a)} rouge${pl(a)}</b> et <b>${b} boule${pl(b)} bleue${pl(b)}</b>, indiscernables au toucher. `)
                 + (foule ? `<b>${entier(limite)} personnes</b> font chacune l'expérience : ` : '')
                 + `On tire une boule au hasard, on la <b>remet dans l'urne</b>, puis on tire une deuxième boule.${foule ? '' : ' On recommence des centaines de fois.'}</p>`;
-            h += '<p class="issue">On note les couleurs des deux boules, par exemple <b>RB</b> (rouge au premier tirage, bleue au deuxième) : c\'est l\'<b>issue</b> de l\'expérience aléatoire.</p>';
+            h += `<p class="issue">On note les couleurs des deux boules, par exemple <b>RB</b> (rouge au premier tirage, bleue au deuxième)${EXP === 'urne3' ? ' ; <b>N</b> désigne la boule noire' : ''} : c'est l'<b>issue</b> de l'expérience aléatoire.</p>`;
             if (reglages.avecGain) h += texteJeu();
             return h;
         }
@@ -2110,7 +2130,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
             : EXP === 'piece' ? (reglages.truquee ? ' Indice : la pièce est truquée, Pile et Face n\'ont pas la même probabilité. Les fréquences sur un grand nombre de lancers en donnent une bonne estimation.' : ' Indice : la pièce est équilibrée, Pile et Face ont la même probabilité.')
             : EXP === 'de' ? (reglages.deTruque ? ' Indice : le dé est truqué, les six numéros n\'ont pas la même probabilité. Les fréquences sur un grand nombre de lancers en donnent une bonne estimation.' : ' Indice : le dé est équilibré, les six numéros ont la même probabilité.')
             : EXP === 'des' ? ' Indice : avec un dé rouge et un dé vert, il y a 6 × 6 = 36 résultats (rouge ; vert), tous aussi probables. Par exemple, la somme 3 s\'obtient avec (1 ; 2) et (2 ; 1).'
-            : EXP === 'urne' ? ` Indice : il y a ${reglages.rouges + reglages.bleues} boules dans l'urne, donc ${reglages.rouges + reglages.bleues} × ${reglages.rouges + reglages.bleues} = ${entier(total)} façons de tirer deux boules, toutes aussi probables.`
+            : estUrne(EXP) ? ` Indice : il y a ${nbBoules()} boules dans l'urne, donc ${nbBoules()} × ${nbBoules()} = ${entier(total)} façons de tirer deux boules, toutes aussi probables.`
             : EXP === 'pieces' ? ' Indice : les deux pièces sont équilibrées, et chaque issue est aussi probable que les autres.'
             : ` Indice : il y a ${k}${exposant(n)} = ${entier(total)} façons de remplir la copie, toutes aussi probables.`);
     };
@@ -2152,7 +2172,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     function syncEvenementsGauche() {
         const ouvert = !$('overlayCours').classList.contains('cache') && !$('activite').classList.contains('cache');
         if (ouvert) {
-            $('rappelExp').textContent = EXP === 'piece' ? `On lance une pièce ${reglages.truquee ? 'truquée' : 'équilibrée'} ; on note Pile ou Face.` : EXP === 'de' ? `On lance un dé ${reglages.deTruque ? 'truqué' : 'équilibré'} ; on note le numéro.` : EXP === 'des' ? 'On lance un dé rouge et un dé vert ; on note la somme.' : EXP === 'urne' ? `Urne : ${reglages.rouges} rouge${reglages.rouges > 1 ? 's' : ''} et ${reglages.bleues} bleue${reglages.bleues > 1 ? 's' : ''} ; deux tirages avec remise.` : EXP === 'pieces' ? 'On lance deux pièces équilibrées, l\'une après l\'autre.' : `Un élève répond au hasard à un QCM de ${n} question${n > 1 ? 's' : ''}.`;
+            $('rappelExp').textContent = EXP === 'piece' ? `On lance une pièce ${reglages.truquee ? 'truquée' : 'équilibrée'} ; on note Pile ou Face.` : EXP === 'de' ? `On lance un dé ${reglages.deTruque ? 'truqué' : 'équilibré'} ; on note le numéro.` : EXP === 'des' ? 'On lance un dé rouge et un dé vert ; on note la somme.' : EXP === 'urne3' ? 'Urne : 2 rouges, 2 bleues et 1 noire ; deux tirages avec remise.' : EXP === 'urne' ? `Urne : ${reglages.rouges} rouge${reglages.rouges > 1 ? 's' : ''} et ${reglages.bleues} bleue${reglages.bleues > 1 ? 's' : ''} ; deux tirages avec remise.` : EXP === 'pieces' ? 'On lance deux pièces équilibrées, l\'une après l\'autre.' : `Un élève répond au hasard à un QCM de ${n} question${n > 1 ? 's' : ''}.`;
             $('grandsEvenements').innerHTML = EVENEMENTS.map(e => `<div data-ev="${e.id}" style="--c:${e.couleur}"><b>${e.id}</b><span>« ${e.court} »</span></div>`).join('');
         }
         $('overlayEvenements').classList.toggle('cache', !ouvert);
@@ -2233,8 +2253,9 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     $('btnOnglet').onclick = () => window.open(location.href.split('#')[0], '_blank');
 
     /* ============ Le menu des expériences (entête) ============ */
-    const NOMS_EXP = { piece: 'Une pièce', de: 'Un dé', qcm: 'QCM au hasard', pieces: 'Deux pièces', des: 'Deux dés', urne: 'Urne avec remise' };
+    const NOMS_EXP = { piece: 'Une pièce', de: 'Un dé', qcm: 'QCM au hasard', pieces: 'Deux pièces', des: 'Deux dés', urne: 'Urne avec remise', urne3: 'Urne à trois couleurs' };
     function detailExp(e) {
+        if (e === 'urne3') return '2 rouges, 2 bleues, 1 noire ; deux tirages ; on note par exemple RN.';
         if (e === 'urne') return `${reglages.rouges} rouge${reglages.rouges > 1 ? 's' : ''} et ${reglages.bleues} bleue${reglages.bleues > 1 ? 's' : ''} ; deux tirages ; on note par exemple RB.`;
         if (e === 'pieces') return 'Deux pièces équilibrées ; on note par exemple PF.';
         if (e === 'des') return 'Un dé rouge, un dé vert ; on note la somme.';
@@ -2244,7 +2265,7 @@ body:not(.voir-freq) #evenements .freq { visibility: hidden; }
     }
     function marquerBtnExp() { $('btnExp').textContent = 'Expériences ▾'; }
     function ouvrirMenuExp() {
-        $('cartesMenuExp').innerHTML = ['piece', 'de', 'qcm', 'pieces', 'des', 'urne'].map(e =>
+        $('cartesMenuExp').innerHTML = ['piece', 'de', 'qcm', 'pieces', 'des', 'urne', 'urne3'].map(e =>
             `<button type="button" data-e="${e}" class="${e === reglages.experience ? 'choisi' : ''}"><b>${NOMS_EXP[e]}</b><small>${detailExp(e)}</small></button>`).join('');
         $('cartesMenuExp').querySelectorAll('button').forEach(b => b.onclick = () => {
             $('menuExp').classList.add('cache');
