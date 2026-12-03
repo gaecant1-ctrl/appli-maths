@@ -41,6 +41,7 @@ main{flex:1;display:flex;flex-direction:column}
 .eval-durees button{font-size:clamp(1.3rem,4vw,1.8rem);font-weight:700;min-width:110px;padding:12px 20px}
 .eval-durees button.on{background:var(--eval);border-color:var(--eval);color:#fff}
 .eval-temps{text-align:center;font-size:clamp(1.4rem,5vw,2rem);font-weight:800;color:var(--eval);background:var(--eval-bg);border:2px solid var(--eval);border-radius:14px;padding:8px 16px;margin:0 auto}
+.eval-temps .pct-temps{font-size:.75em;font-weight:700}
 .eval-info{font-size:clamp(1.1rem,3vw,1.5rem);text-align:center;color:var(--ink);margin:0;line-height:1.5}
 .mode{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:22px 18px;text-align:left;box-shadow:var(--shadow)}
 .mode:not(:disabled):hover{border-color:var(--accent)}
@@ -609,7 +610,7 @@ $('bHome').onclick = goHome;
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => start(b.dataset.mode));
 
 function start(m) {
-  mode = m; P = paramsDe(m); series = makeSeries(); idx = 0; score = 0; errors = [];
+  mode = m; P = paramsDe(m); series = makeSeries(); idx = 0; score = 0; errors = []; tempsUtilise = 0;
   if (m === 'eval') { evalIntro(); return; }
   lance();
 }
@@ -691,6 +692,9 @@ function tick() {
   if (remain <= 0) { stopTimer(); timerEnd(); }
 }
 function stopTimer() { if (timer) clearInterval(timer); timer = null; }
+// Temps utilisé (QCM / Saisie minutés) : cumul, pour chaque calcul, du temps écoulé avant la réponse (temps complet si écoulé)
+let tempsUtilise = 0;
+function noteTemps() { if (P && P.dur) tempsUtilise += Math.min(total, total - Math.max(0, remain)); }
 
 function flashPart(p) { ['flIntro', 'flRun', 'flEnd', 'flCorr'].forEach(id => $(id).classList.toggle('hidden', id !== p)); }
 function flashIntro() {
@@ -738,7 +742,7 @@ function qcmShow() {
 // b : bouton choisi, ou null si le temps est écoulé
 function qcmAnswer(b) {
   if (answered) return;
-  answered = true; stopTimer();
+  answered = true; stopTimer(); noteTemps();
   const c = series[idx], ok = b && Math.abs(parseNum(b.textContent) - c.a) < 1e-9;
   $('qChoices').querySelectorAll('.choice').forEach(x => {
     x.disabled = true;
@@ -778,14 +782,14 @@ function saisieValid(fin) {
   if (answered) return;
   const c = series[idx], inp = $('sInput'), v = parseNum(inp.value);
   if (fin === true && v == null) {
-    answered = true; inp.readOnly = true; $('sValid').disabled = true; inp.className = 'ko';
+    answered = true; noteTemps(); inp.readOnly = true; $('sValid').disabled = true; inp.className = 'ko';
     errors.push({ c, y: null });
     $('sFb').textContent = `Temps écoulé ! Réponse : ${fmt(c.a)}`; $('sFb').className = 'fb ko';
     $('sNext').classList.remove('hidden');
     return;
   }
   if (v == null) { $('sFb').textContent = inp.value.trim() ? 'Écris un nombre.' : ''; $('sFb').className = 'fb ko'; inp.focus(); return; }
-  answered = true; stopTimer(); inp.readOnly = true; $('sValid').disabled = true;
+  answered = true; stopTimer(); noteTemps(); inp.readOnly = true; $('sValid').disabled = true;
   if (Math.abs(v - c.a) < 1e-9) { score++; inp.className = 'ok'; $('sFb').textContent = 'Bravo !'; $('sFb').className = 'fb ok'; }
   else { inp.className = 'ko'; errors.push({ c, y: inp.value.trim() }); $('sFb').textContent = `Non. Réponse : ${fmt(c.a)}`; $('sFb').className = 'fb ko'; }
   setProg();
@@ -803,7 +807,8 @@ function next() {
   $('rScore').textContent = `${score} / ${N()}`;
   $('rParams').innerHTML = resumeParams();
   $('rTemps').classList.toggle('hidden', mode !== 'eval');
-  $('rTemps').innerHTML = `⏱ Temps par calcul : ${P.dur}&nbsp;s`;
+  const pctTemps = P.dur ? Math.round(tempsUtilise / (N() * P.dur * 1000) * 100) : null;
+  $('rTemps').innerHTML = `⏱ Temps par calcul : ${P.dur}&nbsp;s` + (pctTemps != null ? `<br><span class="pct-temps">Temps utilisé : ${pctTemps}&nbsp;% du temps disponible</span>` : '');
   // gros emoji en filigrane selon le score
   const taux = score / N();
   $('rEmoji').textContent = taux === 1 ? '🏆' : taux >= .8 ? '😃' : taux >= .5 ? '🙂' : '💪';
