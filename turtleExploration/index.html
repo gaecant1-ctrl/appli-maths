@@ -127,6 +127,8 @@ body.sans-nom{height:auto;}
 #champNom:focus{outline:none;border-color:var(--accent);}
 #erreurNom{color:var(--ko);font-size:.85rem;min-height:1.3em;margin:4px 0 10px;}
 .accueil .suite{width:auto;}
+#ouvrirOnglet{float:right;margin:-6px -10px 0 12px;font-size:.85rem;font-weight:600;color:var(--accent);text-decoration:none;border:1px solid var(--border);border-radius:8px;padding:6px 10px;background:#fff;}
+#ouvrirOnglet:hover{border-color:var(--accent);}
 #eleveInfo{font-size:.85rem;font-weight:600;white-space:nowrap;}
 </style>
 </head>
@@ -140,6 +142,7 @@ body.sans-nom{height:auto;}
   <button class="onglet" id="btnChangerEleve" title="Passer à un autre élève (il tapera son nom)">👤<span class="txt"> Changer d'élève</span></button>
 </header>
 <section class="accueil" id="accueil">
+  <a id="ouvrirOnglet" href="./" target="_blank" rel="noopener" title="Ouvrir la tortue en grand, dans un nouvel onglet">↗ Ouvrir dans un nouvel onglet</a>
   <h2>🐢 La tortue exploratrice</h2>
   <p>La tortue avance de sommet en sommet, en <b>u</b> (le côté d'un carreau) ou en <b>v</b> (sa diagonale).</p>
   <p><b>🔍 Explorer</b> : guide-la d'abord avec les flèches du clavier pour analyser la ligne.</p>
@@ -1070,6 +1073,7 @@ function demanderNom() {
   setTimeout(() => champ.focus(), 0);
 }
 document.getElementById("btnCommencer").onclick = commencer;
+document.getElementById("ouvrirOnglet").href = location.href.split("#")[0];   // la même page, en grand
 document.getElementById("champNom").addEventListener("keydown", e => { if (e.key === "Enter") commencer(); });
 document.getElementById("btnChangerEleve").onclick = () => {
   if (!confirm(`Passer à un autre élève ?\n\nLe travail de ${progres.nom} sera effacé.`)) return;
