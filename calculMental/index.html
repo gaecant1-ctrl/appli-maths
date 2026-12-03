@@ -9,6 +9,7 @@
   --bg:#f5f7fb; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#d8dee9;
   --accent:#2f6fde; --accent-soft:#e6eefc; --ok:#1f9d55; --ok-bg:#e2f6e9; --ko:#d64545; --ko-bg:#fde7e7;
   --shadow:0 2px 8px rgba(20,30,60,.08);
+  --eval:#b4410f; --eval-bg:#fff1e8;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -30,6 +31,17 @@ main{flex:1;display:flex;flex-direction:column}
 
 /* Accueil */
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px}
+.mode.eval{grid-column:1/-1;border-color:var(--eval);background:var(--eval-bg)}
+.mode.eval b{color:var(--eval)}
+.mode.eval:not(:disabled):hover{border-color:var(--eval)}
+/* Mode évaluation : bandeau bien visible pendant toute l'épreuve */
+.badge-eval{background:var(--eval);color:#fff;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:6px 14px;white-space:nowrap}
+.eval-titre{color:var(--eval);font-size:clamp(2.4rem,9vw,5rem);font-weight:900;margin:0;letter-spacing:.04em}
+.eval-durees{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.eval-durees button{font-size:clamp(1.3rem,4vw,1.8rem);font-weight:700;min-width:110px;padding:12px 20px}
+.eval-durees button.on{background:var(--eval);border-color:var(--eval);color:#fff}
+.eval-temps{text-align:center;font-size:clamp(1.4rem,5vw,2rem);font-weight:800;color:var(--eval);background:var(--eval-bg);border:2px solid var(--eval);border-radius:14px;padding:8px 16px;margin:0 auto}
+.eval-info{font-size:clamp(1.1rem,3vw,1.5rem);text-align:center;color:var(--ink);margin:0;line-height:1.5}
 .mode{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:22px 18px;text-align:left;box-shadow:var(--shadow)}
 .mode:not(:disabled):hover{border-color:var(--accent)}
 .mode b{display:block;font-size:1.5rem;margin-bottom:6px}
@@ -102,6 +114,9 @@ main{flex:1;display:flex;flex-direction:column}
 .err .r{color:var(--ok);font-weight:800}
 .err .y{color:var(--ko);font-size:1rem;flex:1 0 100%;padding-left:calc(1.56rem + 16px)} /* sous le calcul, pour lui laisser toute la ligne */
 .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px}
+/* Rappel des paramètres de la série, sur les écrans de correction */
+.params{color:var(--muted);font-size:.95rem;line-height:1.4;text-align:center;margin:4px 0 0}
+.params b{color:var(--ink);font-weight:600}
 
 /* Paramètres */
 .overlay{position:fixed;inset:0;background:rgba(15,20,35,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -129,6 +144,7 @@ main{flex:1;display:flex;flex-direction:column}
 <div class="app">
   <header id="hdr">
     <h1 id="hTitle">Calcul mental</h1>
+    <span id="hEval" class="badge-eval hidden">📝 ÉVALUATION</span>
     <span id="hProg" class="prog hidden"></span><span id="hScore" class="score hidden"></span>
     <span class="grow"></span>
     <button class="btn hidden" id="bPause">⏸ Pause</button>
@@ -143,6 +159,7 @@ main{flex:1;display:flex;flex-direction:column}
         <button class="mode" data-mode="flash"><b>Flash</b><span>10 calculs minutés, correction à la fin</span></button>
         <button class="mode" data-mode="qcm"><b>QCM</b><span>Choisis parmi 4 réponses</span></button>
         <button class="mode" data-mode="saisie"><b>Saisie</b><span>Tape la réponse</span></button>
+        <button class="mode eval" data-mode="eval"><b>📝 Évaluation</b><span id="evalDesc"></span></button>
       </div>
       <p class="info" id="homeInfo"></p>
       <button type="button" class="qr hidden" id="qrBox" title="Agrandir"><div id="qrImg"></div><span>Sur ton téléphone : scanne-moi</span></button>
@@ -164,8 +181,20 @@ main{flex:1;display:flex;flex-direction:column}
         <button class="btn primary" id="flShow" style="font-size:1.3rem;padding:14px 28px">Voir la correction</button>
       </div>
       <div class="hidden" id="flCorr">
+        <p class="params" id="flParams"></p>
         <div class="corr" id="flGrid"></div>
         <div class="actions"><button class="btn primary" id="flAgain">Nouvelle série</button></div>
+      </div>
+    </section>
+
+    <!-- Évaluation : écran d'annonce -->
+    <section class="screen hidden" id="sEval">
+      <div class="stage">
+        <p class="eval-titre">📝 ÉVALUATION</p>
+        <p class="eval-info" id="evInfo"></p>
+        <p class="eval-info">Temps par calcul :</p>
+        <div class="eval-durees" id="evDurees"></div>
+        <button class="btn primary" id="evStart" style="font-size:1.4rem;padding:14px 32px;background:var(--eval);border-color:var(--eval)">Commencer l’évaluation</button>
       </div>
     </section>
 
@@ -199,6 +228,8 @@ main{flex:1;display:flex;flex-direction:column}
       <div class="res">
         <div class="filigrane" id="rEmoji" aria-hidden="true"></div>
         <h2 id="rScore"></h2>
+        <p class="eval-temps hidden" id="rTemps"></p>
+        <p class="params" id="rParams"></p>
         <div id="rList"></div>
         <div class="actions">
           <button class="btn primary" id="rAgain">Rejouer</button>
@@ -270,8 +301,8 @@ function genTables() {
   const a = R(2, 9), b = R(2, 9);
   return { q: op(a, '×', b), a: a * b, w: [a * (b + 1), a * (b - 1), (a + 1) * b, (a - 1) * b, a + b] };
 }
-function genEntiers() {
-  switch (tire('entiers', [1, 2, 3, 4])) {
+function genEntiers(cas) {               // cas imposé (évaluation) : 1, 3 soustractions ; 2, 4 additions
+  switch (cas || tire('entiers', [1, 2, 3, 4])) {
     case 1: { // complément
       const t = tire('entiersT', [100, 100, 1000]), x = t === 100 ? R(11, 89) : R(110, 890), a = t - x;
       return { q: op(t, '−', x), a, w: [a + 10, a - 10, a + 1, a - 1] };
@@ -333,8 +364,8 @@ function genDouble() {
   const x = Math.random() < .75 ? 2 * R(7, 49) : 2 * R(5, 49) + 1, a = x / 2;
   return { q: `Moitié de ${fmt(x)}`, a, w: [2 * x, a + 1, a - 1, a + 5, a - 5] };
 }
-function genQuad() {
-  if (tire('quad', [0, 1])) { const x = R(6, 30), a = 4 * x; return { q: `Quadruple de ${fmt(x)}`, a, w: [2 * x, 3 * x, a + 10, a - 10, x + 4] }; }
+function genQuad(quad) {                // quad imposé (évaluation) : 1 quadruple, 0 quart
+  if (quad ?? tire('quad', [0, 1])) { const x = R(6, 30), a = 4 * x; return { q: `Quadruple de ${fmt(x)}`, a, w: [2 * x, 3 * x, a + 10, a - 10, x + 4] }; }
   const x = 4 * R(3, 25), a = x / 4;
   return { q: `Quart de ${fmt(x)}`, a, w: [x / 2, a + 1, a - 1, 4 * x, a + 2] };
 }
@@ -380,16 +411,16 @@ function genFractionNombre() {          // 3/4 × 20 : fraction irréductible et
   const p = a * k;
   return { q: `${frac(a, b)} × ${fmt(c)}`, a: p, w: [a * c, k, c, p + k, p - k, p + a] };
 }
-function genPourcentage() {             // 25 % × 60 : pourcentage simple, résultat entier
-  const p = tire('pourcent', [10, 20, 25, 30, 40, 50, 50, 60, 75]);
+function genPourcentage(pImpose) {      // 25 % × 60 : pourcentage simple, résultat entier ; pImpose : taux imposé (évaluation)
+  const p = pImpose || tire('pourcent', [10, 20, 25, 30, 40, 50, 50, 60, 75]);
   const d = 100 / pgcd(p, 100), num = p / pgcd(p, 100);     // p % = num/d
   const k = d === 2 ? R(6, 60) : d === 4 ? R(3, 25) : d === 5 ? R(2, 20) : p === 10 ? R(2, 40) : R(2, 12);
   const n = d * k, a = num * k;
   // erreurs typiques : fraction unitaire seule (75 % → le quart), reste (n − a), n − p, mauvais rang (× 10, : 10)
   return { q: `${p} % × ${fmt(n)}`, a, w: [k, n - a, n - p, a * 10, a / 10, a + k, p] };
 }
-function genAstucieux() {               // mêmes calculs que le plateau du puits de crapaudIbis
-  const forme = tire('astuce', [0, 0, 1, 2, 3, 4, 5, 5]);   // deux regroupements, deux factorisations, un calcul de chaque autre forme
+function genAstucieux(f) {              // mêmes calculs que le plateau du puits de crapaudIbis ; f : forme imposée (évaluation)
+  const forme = f ?? tire('astuce', [0, 0, 1, 2, 3, 4, 5, 5]);   // deux regroupements, deux factorisations, un calcul de chaque autre forme
   if (forme === 5) {                    // factoriser : (7 × 13) + (7 × 87) = 7 × 100, (6 × 108) − (6 × 8) = 6 × 100
     const a = tire('astuceA', [3, 4, 6, 7, 8, 9, 12, 15]), S = tire('astuceS', [10, 100, 100]), plus = tire('astuceP', [1, 1, 0]);
     let b, c;
@@ -443,6 +474,29 @@ const TYPES = [
   { id: 'dec',     label: 'Décimaux : + et −',        ex: '2,5 + 1,7',    on: false, gen: genDec },
 ];
 
+/* ================= Évaluation =================
+   Paramètres fixés par le professeur : l'élève ne peut pas les changer (⚙ ne les touche pas). */
+const EVAL = {
+  jeu: 'saisie',          // 'saisie', 'qcm' ou 'flash'
+  durees: [10, 15, 20],   // temps par calcul proposés sur l'écran d'annonce
+  duree: 15,              // choisi au départ
+  // répartition imposée : nombre de calculs de chaque sorte (total = nombre de calculs de l'évaluation)
+  repartition: [
+    { label: 'Addition',               n: 1, gen: () => genEntiers(tire('evAdd', [2, 4])) },
+    { label: 'Soustraction',           n: 1, gen: () => genEntiers(tire('evSous', [1, 3])) },
+    { label: 'Tables étendues',        n: 1, gen: () => genTablesEt() },
+    { label: 'Tables avec des zéros',  n: 2, gen: () => genTablesZeros() },
+    { label: 'Divisions exactes',      n: 2, gen: () => genDiv() },
+    { label: 'Quadruple',              n: 1, gen: () => genQuad(1) },
+    { label: 'Quart',                  n: 1, gen: () => genQuad(0) },
+    { label: 'Calculs avec parenthèses', n: 2, gen: () => genParen() },
+    { label: 'Fraction d’un nombre',   n: 3, gen: () => genFractionNombre() },
+    { label: 'Pourcentage d’un nombre', n: 3, gen: k => genPourcentage(k === 0 ? tire('ev2575', [25, 75]) : 0) },  // au moins un 25 % ou 75 %
+    { label: 'Calcul astucieux : produit', n: 1, gen: () => genAstucieux(tire('evProd', [0, 1, 3])) },  // 25 × 17 × 4, 99 × 7, 6 × 49
+    { label: 'Calcul astucieux : somme',   n: 2, gen: () => genAstucieux(tire('evSom', [2, 4, 5])) },   // 199 + 46, 342 − 99, (7 × 13) + (7 × 87)
+  ],
+};
+
 /* ================= Paramètres ================= */
 const KEY = 'calculMental6e';
 const settings = { types: Object.fromEntries(TYPES.map(t => [t.id, t.on])), duree: 10, qcmDuree: 10, saisieDuree: 15, nb: 20 };
@@ -456,6 +510,13 @@ try {
 } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} };
 const activeTypes = () => TYPES.filter(t => settings.types[t.id]);
+// Paramètres de la série en cours (fixés au démarrage) : ceux de ⚙, ou ceux de l'évaluation
+let P = null, evalDuree = EVAL.duree;   // le dernier temps choisi est gardé pour « Rejouer »
+function paramsDe(m) {
+  if (m === 'eval') return { jeu: EVAL.jeu, nb: EVAL.repartition.reduce((s, r) => s + r.n, 0), dur: evalDuree, rep: EVAL.repartition,
+    liste: EVAL.repartition.map(r => `${r.label} (${r.n})`).join(', ') };
+  return { jeu: m, nb: settings.nb, dur: { flash: settings.duree, qcm: settings.qcmDuree, saisie: settings.saisieDuree }[m], types: activeTypes() };
+}
 
 function renderSettings() {
   $('typeList').innerHTML = TYPES.map(t =>
@@ -482,10 +543,20 @@ $('ov').addEventListener('click', e => { if (e.target.id === 'ov') $('ov').class
 
 /* ================= Série ================= */
 function makeSeries() {
-  const types = activeTypes(), out = [], seen = new Set();
+  const types = P.types, out = [], seen = new Set();
   let guard = 0;
   sacs = {};
-  while (out.length < settings.nb && guard++ < 1000) {
+  if (P.rep) {                          // évaluation : exactement n calculs de chaque sorte, sans doublon
+    P.rep.forEach(r => {
+      for (let k = 0, essais = 0; k < r.n; essais++) {
+        const c = r.gen(k); c.a = rnd(c.a);   // k : rang du calcul dans sa sorte
+        if (seen.has(c.q) && essais < 50) continue;
+        seen.add(c.q); out.push(c); k++;
+      }
+    });
+    return shuffle(out);
+  }
+  while (out.length < P.nb && guard++ < 1000) {
     const t = tire('types', types), c = t.gen();
     c.a = rnd(c.a);
     if (seen.has(c.q)) { sacs.types.push(t); continue; }   // doublon : ce type garde son tour
@@ -508,7 +579,7 @@ function choices(c) {
 }
 
 /* ================= Navigation ================= */
-const SCREENS = ['sHome', 'sFlash', 'sQcm', 'sSaisie', 'sRes'];
+const SCREENS = ['sHome', 'sEval', 'sFlash', 'sQcm', 'sSaisie', 'sRes'];
 let mode = null, series = [], idx = 0, score = 0, errors = [];
 
 function show(id) {
@@ -520,11 +591,14 @@ function show(id) {
   $('hProg').classList.toggle('hidden', home || id === 'sRes');
   $('hScore').classList.toggle('hidden', !(id === 'sQcm' || id === 'sSaisie'));
   $('bPause').classList.add('hidden');
+  $('hEval').classList.toggle('hidden', home || mode !== 'eval');
 }
 const N = () => series.length;
 function renderHome() {
   const n = activeTypes().length;
-  document.querySelectorAll('.mode').forEach(b => b.disabled = n === 0);
+  document.querySelectorAll('.mode:not(.eval)').forEach(b => b.disabled = n === 0);
+  const e = paramsDe('eval');
+  $('evalDesc').textContent = `Paramètres fixés par le professeur : ${e.nb} calculs · ${EVAL.durees.join(', ').replace(/, (\d+)$/, ' ou $1')} s par calcul`;
   const info = $('homeInfo');
   info.classList.toggle('warn', n === 0);
   info.textContent = n === 0 ? 'Coche au moins un type de calcul dans ⚙ Paramètres.'
@@ -535,10 +609,25 @@ $('bHome').onclick = goHome;
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => start(b.dataset.mode));
 
 function start(m) {
-  mode = m; series = makeSeries(); idx = 0; score = 0; errors = [];
-  if (m === 'flash') flashIntro();
-  else { show(m === 'qcm' ? 'sQcm' : 'sSaisie'); m === 'qcm' ? qcmShow() : saisieShow(); }
+  mode = m; P = paramsDe(m); series = makeSeries(); idx = 0; score = 0; errors = [];
+  if (m === 'eval') { evalIntro(); return; }
+  lance();
 }
+function lance() {
+  if (P.jeu === 'flash') flashIntro();
+  else { show(P.jeu === 'qcm' ? 'sQcm' : 'sSaisie'); P.jeu === 'qcm' ? qcmShow() : saisieShow(); }
+}
+const JEUX = { flash: 'Flash', qcm: 'QCM', saisie: 'Saisie' };
+function evalIntro() {
+  show('sEval');
+  $('evInfo').innerHTML = `${JEUX[P.jeu]} · ${N()} calculs<br>Les paramètres sont fixés par le professeur.`;
+  $('evDurees').innerHTML = EVAL.durees.map(d => `<button class="btn ${d === P.dur ? 'on' : ''}" data-d="${d}">${d} s</button>`).join('');
+}
+$('evDurees').addEventListener('click', e => {
+  const d = +e.target.dataset.d; if (!d) return;
+  evalDuree = P.dur = d; evalIntro();
+});
+$('evStart').onclick = lance;
 function setProg() {
   $('hProg').textContent = `Calcul ${idx + 1} / ${N()}`;
   $('hScore').textContent = `✓ ${score}`;
@@ -576,6 +665,14 @@ function ajusteCorr() {
   }
 }
 
+/* Rappel des paramètres de la série (écrans de correction) */
+function resumeParams() {
+  const dur = P.dur;
+  const nom = mode === 'eval' ? `Évaluation (${JEUX[P.jeu]})` : JEUX[P.jeu];
+  const liste = P.liste || (P.types.length === TYPES.length ? 'tous les types' : P.types.map(t => t.label).join(', '));
+  return `<b>${nom}</b> · ${N()} calculs · ${dur ? dur + '&nbsp;s par calcul' : 'sans temps'}<br>${liste}`;
+}
+
 /* ================= Flash ================= */
 /* Minuteur commun : barre qui se vide en sec secondes, puis onEnd() */
 let timer = null, remain = 0, total = 0, last = 0, paused = false, timerBar = null, timerEnd = null;
@@ -599,7 +696,7 @@ function flashPart(p) { ['flIntro', 'flRun', 'flEnd', 'flCorr'].forEach(id => $(
 function flashIntro() {
   show('sFlash'); flashPart('flIntro');
   $('hProg').textContent = 'Flash';
-  $('flIntroTxt').textContent = `${N()} calculs · ${settings.duree} s`;
+  $('flIntroTxt').textContent = `${N()} calculs · ${P.dur} s`;
 }
 $('flStart').onclick = () => { idx = 0; flashPart('flRun'); $('bPause').classList.remove('hidden'); flashShow(); };
 function flashShow() {
@@ -608,7 +705,7 @@ function flashShow() {
   $('flNum').textContent = `n° ${idx + 1}`;
   $('flCalc').innerHTML = c.q; ajuste($('flCalc'));
   $('bPause').textContent = '⏸ Pause';
-  runTimer(settings.duree, 'flBar', () => {
+  runTimer(P.dur, 'flBar', () => {
     if (++idx < N()) flashShow();
     else { flashPart('flEnd'); $('bPause').classList.add('hidden'); $('hProg').textContent = 'Flash'; }
   });
@@ -618,11 +715,12 @@ $('flShow').onclick = () => {
   $('flGrid').style.gridTemplateRows = `repeat(${Math.ceil(N() / 2)}, auto)`;
   $('flGrid').innerHTML = series.map((c, i) =>
     `<div class="cell"><span class="n">${i + 1}</span><span class="calc">${c.q} = <span class="r">${fmt(c.a)}</span></span></div>`).join('');
+  $('flParams').innerHTML = resumeParams();
   $('hProg').textContent = 'Correction';
   flashPart('flCorr');
   ajusteCorr();
 };
-$('flAgain').onclick = () => start('flash');
+$('flAgain').onclick = () => start(mode);
 
 /* ================= QCM ================= */
 let answered = false, nextTO = null;
@@ -633,9 +731,9 @@ function qcmShow() {
   $('qFb').textContent = ''; $('qFb').className = 'fb';
   $('qNext').classList.add('hidden');
   $('qChoices').innerHTML = choices(c).map(s => `<button class="choice">${s}</button>`).join('');
-  $('qBarWrap').classList.toggle('hidden', !settings.qcmDuree);
+  $('qBarWrap').classList.toggle('hidden', !P.dur);
   ajuste($('qCalc'));
-  if (settings.qcmDuree) runTimer(settings.qcmDuree, 'qBar', () => qcmAnswer(null));
+  if (P.dur) runTimer(P.dur, 'qBar', () => qcmAnswer(null));
 }
 // b : bouton choisi, ou null si le temps est écoulé
 function qcmAnswer(b) {
@@ -670,9 +768,9 @@ function saisieShow() {
   $('sFb').textContent = ''; $('sFb').className = 'fb';
   $('sValid').disabled = false;
   $('sNext').classList.add('hidden');
-  $('sBarWrap').classList.toggle('hidden', !settings.saisieDuree);
+  $('sBarWrap').classList.toggle('hidden', !P.dur);
   ajuste($('sCalc'));
-  if (settings.saisieDuree) runTimer(settings.saisieDuree, 'sBar', () => saisieValid(true));
+  if (P.dur) runTimer(P.dur, 'sBar', () => saisieValid(true));
   inp.focus();
 }
 // fin : true quand le temps est écoulé (un nombre déjà tapé est quand même corrigé)
@@ -700,9 +798,12 @@ $('sNext').onclick = next;
 /* ================= Suite / résultats ================= */
 function next() {
   clearTimeout(nextTO);
-  if (++idx < N()) { mode === 'qcm' ? qcmShow() : saisieShow(); return; }
+  if (++idx < N()) { P.jeu === 'qcm' ? qcmShow() : saisieShow(); return; }
   show('sRes');
   $('rScore').textContent = `${score} / ${N()}`;
+  $('rParams').innerHTML = resumeParams();
+  $('rTemps').classList.toggle('hidden', mode !== 'eval');
+  $('rTemps').innerHTML = `⏱ Temps par calcul : ${P.dur}&nbsp;s`;
   // gros emoji en filigrane selon le score
   const taux = score / N();
   $('rEmoji').textContent = taux === 1 ? '🏆' : taux >= .8 ? '😃' : taux >= .5 ? '🙂' : '💪';
@@ -717,7 +818,7 @@ function next() {
 $('rAgain').onclick = () => start(mode);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { $('ov').classList.add('hidden'); $('qrOv').classList.add('hidden'); }
-  if (e.key === 'Enter' && mode === 'qcm' && answered && !$('sQcm').classList.contains('hidden') && document.activeElement !== $('qNext')) next();
+  if (e.key === 'Enter' && P && P.jeu === 'qcm' && answered && !$('sQcm').classList.contains('hidden') && document.activeElement !== $('qNext')) next();
 });
 
 /* ================= Nouvel onglet =================
