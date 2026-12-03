@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La tortue exploratrice</title>
+<script src="lib/blockly/blockly.min.js"></script>
+<link href="fonts/polices.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f1e8; --panel:#fffdf8; --ink:#1f2430; --muted:#6b6f7a; --border:#d9d2c3; --accent:#2f5fd0;
+  --vert:#2e8b57; --ok:#1f8a4c; --ok-bg:#e3f4e8; --ko:#c0392b; --ko-bg:#fbe6e3;
+}
+*{box-sizing:border-box;}
+html{font-size:18px;}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);line-height:1.45;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  display:flex;flex-direction:column;height:100vh;}
+button{font:inherit;cursor:pointer;}
+header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--border);}
+header h1{font-size:1.25rem;margin:0;margin-right:auto;}
+.pastilles{display:flex;gap:6px;align-items:center;}
+.pastilles{flex-wrap:wrap;}
+.pastille{width:30px;height:30px;border-radius:50%;border:2px solid var(--border);background:var(--bg);font-size:.8rem;color:var(--muted);padding:0;}
+.pastille:hover{border-color:var(--accent);}
+.pastille.fait{background:var(--ok);border-color:var(--ok);color:#fff;}
+.pastille.actif{border-color:var(--accent);color:var(--accent);font-weight:700;box-shadow:0 0 0 2px #dde7ff;}
+.pastille.fait.actif{color:#fff;}
+.onglet{border:1px solid var(--border);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 12px;font-size:.85rem;}
+.onglet:hover{border-color:var(--accent);}
+
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr);gap:20px;padding:20px;}
+.scene{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:20px;display:flex;flex-direction:column;min-height:0;}
+.entete{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:10px;}
+.entete h2{margin:0;font-size:1.3rem;}
+.entete h2 .titre{font-weight:400;color:var(--muted);font-size:1rem;}
+.phases{display:flex;align-items:center;gap:8px;font-size:.92rem;font-weight:600;color:var(--muted);}
+.phases button{border:1px solid var(--border);border-radius:999px;padding:4px 12px;background:var(--panel);color:var(--muted);font-weight:600;font-size:.92rem;}
+.phases button:hover{border-color:var(--accent);color:var(--accent);}
+.phases button.actif{border-color:var(--accent);background:var(--accent);color:#fff;}
+.phases button.fait:not(.actif){border-color:var(--ok);color:var(--ok);}
+.phases .ok{display:none;margin-left:5px;}
+.phases .fait .ok{display:inline;}
+.badge{font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:999px;background:#fff6d6;border:1px solid #e6c96b;color:#7a5a00;}
+.consigne{margin:0 0 14px;font-weight:600;font-size:1.05rem;}
+.plateau{flex:1;min-height:0;display:flex;gap:20px;flex-wrap:wrap;align-items:stretch;}
+.gauche{flex:none;display:flex;flex-direction:column;align-items:center;gap:8px;align-self:flex-start;}
+#toile{background:#fff;border-radius:10px;box-shadow:0 0 0 1px var(--border);display:block;}
+#toile:focus{outline:none;}
+body.explorer #toile{box-shadow:0 0 0 3px var(--vert);}
+body.explorer #toile:focus{box-shadow:0 0 0 3px var(--vert),0 0 0 7px #bfe5cc;}
+.legende{font-size:.85rem;color:var(--muted);text-align:center;max-width:360px;}
+.legende b{color:var(--ink);}
+.legende svg{display:block;margin:0 auto 2px;}
+:root{--u:#0e7c86;--v:#8e44ad;}
+.u{color:var(--u);font-weight:700;} .v{color:var(--v);font-weight:700;}
+/* La fiche des unités */
+#fondUnites{position:fixed;inset:0;background:rgba(31,36,48,.45);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px;}
+#fondUnites.ouvert{display:flex;}
+#ficheUnites{position:relative;background:var(--panel);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.3);padding:20px 24px;max-width:760px;width:100%;max-height:100%;overflow:auto;}
+#ficheUnites h2{margin:0 0 14px;font-size:1.2rem;}
+#ficheUnites .cartes{display:flex;gap:16px;flex-wrap:wrap;}
+#ficheUnites .carte{flex:1;min-width:220px;border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;background:#fff;}
+#ficheUnites .carte p{margin:6px 0 0;font-size:.95rem;}
+#ficheUnites .bloc-ex{display:inline-block;background:#5ba58c;color:#fff;border-radius:6px;padding:2px 10px;font-size:.85rem;margin-top:6px;}
+#ficheUnites .compare{margin-top:16px;border:2px dashed #e6c96b;background:#fffbea;border-radius:12px;padding:12px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;}
+#ficheUnites .compare p{margin:0;font-size:.95rem;max-width:300px;}
+#fermerUnites{position:absolute;top:8px;right:12px;border:none;background:none;font-size:26px;color:var(--muted);}
+.manette{display:none;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;}
+body.explorer .manette{display:grid;}
+.manette button{height:46px;border:1px solid var(--border);background:var(--panel);border-radius:10px;font-size:1.25rem;line-height:1;}
+.manette button:hover{border-color:var(--vert);color:var(--vert);}
+.manette button small{display:block;font-size:.6rem;color:var(--muted);margin-top:2px;}
+.touches{display:none;font-size:.8rem;color:var(--muted);max-width:340px;text-align:center;}
+body.explorer .touches{display:block;}
+kbd{font-family:inherit;font-size:.75rem;border:1px solid var(--border);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#fff;color:var(--ink);}
+.programme{flex:1;min-width:300px;display:flex;flex-direction:column;}
+#blocklyDiv{flex:1;min-height:300px;position:relative;border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+#blocklyDiv .injectionDiv{position:absolute;inset:0;}
+body.explorer #blocklyDiv{opacity:.55;}
+.blocklyHighlighted > .blocklyPath{stroke:#ffc400;stroke-width:5px;filter:drop-shadow(0 0 6px #ffc400);}
+
+.colonne{display:flex;flex-direction:column;gap:14px;min-height:0;overflow:auto;}
+aside{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px 18px;}
+aside h3{margin:0 0 10px;font-size:1rem;display:flex;justify-content:space-between;}
+aside h3 .ok{color:var(--ok);display:none;}
+aside.fait h3 .ok{display:inline;}
+#etape{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff6cc;border-left:5px solid #ffc400;font-size:.9rem;}
+#etape b{font-family:ui-monospace,Menlo,Consolas,monospace;}
+#btnPas.actif{border-color:#ffc400;background:#fff6cc;font-weight:600;}
+.meilleur{font-size:.85rem;color:var(--muted);margin:-4px 0 10px;min-height:1.2em;}
+.blocs{font-size:.9rem;margin:0 0 10px;padding:6px 10px;border-radius:8px;background:#fff6d6;display:flex;justify-content:space-between;}
+.suite{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:11px 20px;font-size:1.05rem;font-weight:600;width:100%;}
+.suite:hover{background:#2550b5;}
+.second{width:100%;background:none;border:1px solid var(--border);border-radius:10px;padding:9px;color:var(--ink);font-size:.95rem;margin-top:8px;}
+.second:hover{border-color:var(--accent);color:var(--accent);}
+.vitesse{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:.85rem;}
+.vitesse input{flex:1;accent-color:var(--accent);}
+#message{border-radius:10px;padding:10px 12px;font-size:.92rem;margin-top:12px;display:flex;gap:8px;}
+#message.hidden{display:none;}
+#message.ok{background:var(--ok-bg);border-left:5px solid var(--ok);}
+#message.ko{background:var(--ko-bg);border-left:5px solid var(--ko);}
+#message.info{background:#e6eefc;border-left:5px solid var(--accent);}
+#messageTexte{flex:1;}
+#message .fermer{cursor:pointer;color:var(--muted);font-size:.8rem;}
+
+
+.groupe{display:flex;align-items:center;gap:5px;padding:3px 8px 3px 10px;border:1px solid var(--border);border-radius:999px;background:var(--bg);}
+.groupe .nom{font-size:.72rem;color:var(--muted);margin-right:2px;white-space:nowrap;}
+#btnSuivant{margin-top:10px;}
+
+@media (max-width:1100px){ header .txt{display:none;} main{grid-template-columns:minmax(0,1fr) 260px;gap:14px;padding:14px;} }
+@media (max-width:860px){
+  body{height:auto;}
+  main{grid-template-columns:1fr;grid-template-rows:none;}
+  #blocklyDiv{flex:none;height:60vh;}
+}
+/* Accueil : tant que l'élève n'a pas donné son nom, la zone de travail est cachée */
+.accueil{display:none;max-width:720px;margin:28px auto;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px 28px;}
+body.sans-nom .accueil{display:block;}
+body.sans-nom main, body.sans-nom header .pastilles, body.sans-nom header .onglet, body.sans-nom #eleveInfo{display:none;}
+body.sans-nom{height:auto;}
+.accueil h2{margin:0 0 12px;font-size:1.3rem;}
+.accueil p{margin:6px 0;}
+.accueil label{display:block;margin-top:20px;font-weight:600;}
+#champNom{display:block;width:100%;max-width:420px;font:inherit;padding:10px 12px;margin-top:6px;border:2px solid var(--border);border-radius:10px;}
+#champNom:focus{outline:none;border-color:var(--accent);}
+#erreurNom{color:var(--ko);font-size:.85rem;min-height:1.3em;margin:4px 0 10px;}
+.accueil .suite{width:auto;}
+#eleveInfo{font-size:.85rem;font-weight:600;white-space:nowrap;}
+</style>
+</head>
+<body class="explorer sans-nom">
+<header>
+  <h1>🐢 La tortue exploratrice</h1>
+  <div class="pastilles" id="pastilles"></div>
+  <button class="onglet" id="btnUnites" title="Rappel : les unités u et v">📏<span class="txt"> Les unités u et v</span></button>
+  <button class="onglet" id="btnDiplome" title="Voir et imprimer le diplôme">🎓<span class="txt"> Diplôme</span></button>
+  <span id="eleveInfo"></span>
+  <button class="onglet" id="btnChangerEleve" title="Passer à un autre élève (il tapera son nom)">👤<span class="txt"> Changer d'élève</span></button>
+</header>
+<section class="accueil" id="accueil">
+  <h2>🐢 La tortue exploratrice</h2>
+  <p>La tortue avance de sommet en sommet, en <b>u</b> (le côté d'un carreau) ou en <b>v</b> (sa diagonale).</p>
+  <p><b>🔍 Explorer</b> : guide-la d'abord avec les flèches du clavier pour analyser la ligne.</p>
+  <p><b>🧱 Programmer</b> : écris ensuite le programme avec les blocs, en battant le record de blocs !</p>
+  <label for="champNom">Ton prénom et ton nom :</label>
+  <input id="champNom" name="eleve-tortue-sans-suggestion" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore data-form-type="other" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="Prénom Nom">
+  <div id="erreurNom"></div>
+  <button class="suite" id="btnCommencer">Commencer →</button>
+</section>
+<main>
+  <section class="scene">
+    <div class="entete">
+      <h2 id="titreCas">Cas 1</h2>
+      <div class="phases" id="phases">
+        <button data-phase="explorer" title="Guider la tortue avec les flèches du clavier">🔍 Explorer au clavier<span class="ok">✓</span></button><button data-phase="coder" title="Écrire le programme avec les blocs">🧱 Programmer<span class="ok">✓</span></button>
+      </div>
+      <span class="badge" id="badgeAide"></span>
+    </div>
+    <p class="consigne" id="consigne"></p>
+    <div class="plateau">
+      <div class="gauche">
+        <canvas id="toile" width="352" height="352" tabindex="0" aria-label="La ligne : les flèches guident la tortue"></canvas>
+        <div class="legende" id="legende"></div>
+        <div class="manette" id="manette">
+          <button data-cmd="annuler" title="Annuler (retour arrière)">↶<small>annuler</small></button>
+          <button data-cmd="avancer" title="Avancer jusqu'au sommet suivant (↑)">↑<small>avancer</small></button>
+          <button data-cmd="effacer" title="Repartir du départ">🗑<small>effacer</small></button>
+          <button data-cmd="gauche" title="Tourner à gauche de 45° (←)">↺<small>gauche</small></button>
+          <span></span>
+          <button data-cmd="droite" title="Tourner à droite de 45° (→)">↻<small>droite</small></button>
+        </div>
+        <div class="touches"><kbd>←</kbd> <kbd>→</kbd> tourner de 45° · <kbd>↑</kbd> avancer jusqu'au sommet suivant · <kbd>⌫</kbd> annuler</div>
+      </div>
+      <div class="programme"><div id="blocklyDiv"></div></div>
+    </div>
+  </section>
+  <div class="colonne">
+    <aside>
+      <h3>▶ Programme</h3>
+      <div class="blocs" title="Le record : le plus petit nombre de blocs pour tracer la ligne"><span>🧱 Blocs utilisés</span><b><span id="nbBlocs">0</span> / record <span id="record">0</span></b></div>
+      <div class="meilleur" id="meilleur"></div>
+      <button class="suite" id="btnExecuter">▶ Exécuter</button>
+      <button class="second" id="btnPas" title="Exécuter le programme un bloc à la fois">⏭ Pas à pas</button>
+      <div id="etape" hidden></div>
+      <button class="second" id="btnReinit">↺ Réinitialiser</button>
+      <div class="vitesse"><span>🐢</span><input type="range" id="vitesse" min="0" max="950" step="50" value="500" aria-label="Vitesse"><span>🐇</span></div>
+      <div id="message" class="hidden"><span id="messageTexte"></span><span class="fermer" onclick="fermerMessage()">✖</span></div>
+      <button class="suite" id="btnSuivant" hidden>Ligne suivante →</button>
+    </aside>
+  </div>
+</main>
+
+<script>
+// =====================================================================
+//  Les lignes du parcours (d'après l'exercice 2 de la fiche « Algorithme : écrire un programme »)
+//  Coordonnées des sommets sur le quadrillage (y vers le haut), départ = premier sommet,
+//  cap = orientation de départ (0° vers la droite, 90° vers le haut).
+// =====================================================================
+// Le parcours : trois niveaux, l'aide sur l'angle diminue ; dans chaque niveau, les virages se compliquent
+const NIVEAUX = [
+  { aide: "mesure", nom: "Angle et mesure", texte: "📐 L'angle et sa mesure sont affichés" },
+  { aide: "angle", nom: "Angle sans mesure", texte: "📐 L'angle est affiché, à toi de trouver sa mesure" },
+  { aide: "aucun", nom: "Sans l'angle", texte: "🙈 L'angle n'est plus affiché" }
+];
+// Chaque groupe suit la même progression : un parcours libre, une répétition en ligne,
+// une répétition avec un « parasite » (un virage avant la boucle, ou un déplacement seul à la fin), puis une ligne fermée.
+// Le programme attendu est noté à droite (G = tourner à gauche, D = à droite) ; record = son nombre de blocs.
+const TYPES = {
+  libre: "parcours libre",
+  ligne: "répétition en ligne",
+  parasite: "répétition et parasite",
+  fermee: "ligne fermée"
+};
+const CAS = [
+  // Groupe 1 : avec l'angle et sa mesure — 90° et 45°
+  { niveau: 0, type: "libre", titre: "Le crochet", record: 7, pts: [[3,6],[7,6],[7,9],[5,11],[3,11]], cap: 0 },                   // 4u G90 3u G45 2v G45 2u
+  { niveau: 0, type: "ligne", titre: "L'escalier", record: 5, pts: [[3,5],[5,5],[5,7],[7,7],[7,9],[9,9],[9,11]], cap: 0 },          // répéter 3 { 2u G90 2u D90 }
+  { niveau: 0, type: "parasite", titre: "La scie", record: 6, pts: [[3,6],[4,7],[5,6],[6,7],[7,6],[8,7],[9,6]], cap: 0 },          // G45 puis répéter 3 { 1v D90 1v G90 }
+  { niveau: 0, type: "fermee", titre: "Le carré", record: 3, pts: [[4,6],[8,6],[8,10],[4,10]], cap: 0, ferme: true },              // répéter 4 { 4u G90 }
+  // Groupe 2 : l'angle sans sa mesure — 45°, 90°, 135°
+  { niveau: 1, type: "libre", titre: "Le drapeau", record: 7, pts: [[4,5],[4,11],[7,11],[5,9],[7,9]], cap: 90 },                   // 6u D90 3u D135 2v G135 2u
+  { niveau: 1, type: "ligne", titre: "La rampe", record: 5, pts: [[3,6],[4,6],[5,7],[6,7],[7,8],[8,8],[9,9]], cap: 0 },            // répéter 3 { 1u G45 1v D45 }
+  { niveau: 1, type: "parasite", titre: "Le zigzag et sa flèche", record: 6, pts: [[6,5],[7,6],[6,7],[7,8],[6,9],[8,11]], cap: 45 },  // répéter 2 { 1v G90 1v D90 } puis 2v
+  { niveau: 1, type: "fermee", titre: "Le carré penché", record: 3, pts: [[6,5],[9,8],[6,11],[3,8]], cap: 45, ferme: true },       // répéter 4 { 3v G90 }
+  // Groupe 3 : sans l'angle — 135° surtout
+  { niveau: 2, type: "libre", titre: "La couronne", record: 9, pts: [[3,6],[3,9],[5,7],[7,9],[9,7],[9,10]], cap: 90 },             // 3u D135 2v G90 2v D90 2v G135 3u
+  { niveau: 2, type: "ligne", titre: "Les dents", record: 5, pts: [[3,6],[5,8],[5,6],[7,8],[7,6],[9,8],[9,6]], cap: 45 },          // répéter 3 { 2v D135 2u G135 }
+  { niveau: 2, type: "parasite", titre: "Les marches en biais", record: 7, pts: [[3,6],[5,6],[4,7],[6,7],[5,8],[7,8],[6,9],[9,9]], cap: 90 },  // D90, répéter 3 { 2u G135 1v D135 } puis 3u
+  { niveau: 2, type: "fermee", titre: "L'octogone", record: 5, pts: [[5,6],[7,6],[8,7],[8,9],[7,10],[5,10],[4,9],[4,7]], cap: 0, ferme: true }  // répéter 4 { 2u G45 1v G45 }
+];
+const aideDuCas = () => NIVEAUX[CAS[casCourant].niveau].aide;
+// Fenêtre affichée : x de 2 à 10, y de 4 à 12 (8 carreaux de côté)
+const X0 = 2, Y1 = 12, PAS = 44;
+const px = x => (x - X0) * PAS, py = y => (Y1 - y) * PAS;
+
+// Un « pas » de la tortue : 1u si elle est horizontale ou verticale, 1v si elle est en diagonale
+const dirPas = cap => { const r = cap * Math.PI / 180; return [Math.round(Math.cos(r)), Math.round(Math.sin(r))]; };
+const norm = a => ((a % 360) + 360) % 360;
+const uniteDe = cap => norm(cap) % 90 === 0 ? "u" : "v";
+const cle = (x1, y1, x2, y2) => (x1 < x2 || (x1 === x2 && y1 <= y2)) ? `${x1},${y1}|${x2},${y2}` : `${x2},${y2}|${x1},${y1}`;
+
+// Les côtés de la ligne, de sommet en sommet (une ligne fermée revient à son premier sommet)
+const segments = c => c.pts.slice(0, c.ferme ? undefined : -1).map((p, k) => [p, c.pts[(k + 1) % c.pts.length]]);
+// Les morceaux d'un pas de la ligne
+function analyserFigure(c) {
+  const morceaux = new Map();
+  for (const [[x1, y1], [x2, y2]] of segments(c)) {
+    const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)), dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+    for (let i = 0; i < n; i++) morceaux.set(cle(x1 + i * dx, y1 + i * dy, x1 + (i + 1) * dx, y1 + (i + 1) * dy), 1);
+  }
+  return { morceaux };
+}
+// =====================================================================
+//  L'état
+// =====================================================================
+let casCourant = 0, fig = null;
+const tortue = { x: 0, y: 0, cap: 0 };
+let traces = new Map();          // morceaux tracés (clé → [x1,y1,x2,y2])
+let enCours = null;              // un pas en train d'être animé : {x1,y1,x2,y2,f}
+let erreursMontrees = null;      // après une exécution : morceaux manquants à montrer en orange
+const explo = { mode: "explorer", actions: [], virage: 0, reussi: false, nbTrop: 0 };
+// Seule la progression de l'élève en cours est gardée dans ce navigateur, rangée sous son nom :
+// s'il recharge la page et retape son nom, il retrouve ses programmes, ses ✓ et ses records.
+// « Changer d'élève » efface tout.
+const CLE_ELEVES = "turtleExploration.eleves";
+let eleves = {};
+try { eleves = JSON.parse(localStorage.getItem(CLE_ELEVES)) || {}; } catch (e) {}
+const progres = {};          // la progression de l'élève en cours (vide tant qu'il n'a pas donné son nom)
+let cleEleve = null;
+const cleDe = nom => nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+const sauver = () => {
+  if (!cleEleve) return;
+  eleves = { [cleEleve]: JSON.parse(JSON.stringify(progres)) };   // un seul élève à la fois
+  try { localStorage.setItem(CLE_ELEVES, JSON.stringify(eleves)); } catch (e) {}
+};
+const etat = k => progres[k] || (progres[k] = {});
+
+const toile = document.getElementById("toile"), ctx = toile.getContext("2d");
+const imgTortue = new Image();
+imgTortue.src = "assets/tortue.png";
+imgTortue.onload = () => dessiner();
+
+let execVirage = null;   // le dernier virage exécuté par le programme : {a1, v}
+function remettreAuDepart() {
+  execVirage = null;
+  const c = CAS[casCourant];
+  tortue.x = c.pts[0][0]; tortue.y = c.pts[0][1]; tortue.cap = c.cap;
+  traces = new Map(); enCours = null; erreursMontrees = null;
+}
+
+// Un pas d'un coup (exploration) : en avant (+1) ; le tracé est noté morceau par morceau
+function faireUnPas() {
+  const [dx, dy] = dirPas(tortue.cap);
+  const x2 = tortue.x + dx, y2 = tortue.y + dy;
+  traces.set(cle(tortue.x, tortue.y, x2, y2), [tortue.x, tortue.y, x2, y2]);
+  tortue.x = x2; tortue.y = y2;
+}
+// Exploration : ↑ mène d'un sommet au sommet suivant, le long d'un côté de la ligne.
+// Renvoie le nombre de pas jusqu'à ce sommet, ou 0 s'il n'y a pas de côté dans cette direction.
+function pasJusquAuSommet() {
+  const [dx, dy] = dirPas(tortue.cap), sommets = CAS[casCourant].pts;
+  let x = tortue.x, y = tortue.y, n = 0;
+  while (fig.morceaux.has(cle(x, y, x + dx, y + dy))) {
+    x += dx; y += dy; n++;
+    if (sommets.some(([a, b]) => a === x && b === y)) return n;
+  }
+  return 0;
+}
+const dansLaFenetre = (x, y) => x >= X0 && x <= X0 + 8 && y >= Y1 - 8 && y <= Y1;
+
+function bilan() {
+  const manquants = [...fig.morceaux.keys()].filter(k => !traces.has(k));
+  const enTrop = [...traces.keys()].filter(k => !fig.morceaux.has(k));
+  const c = CAS[casCourant];
+  return { manquants, enTrop, complet: !manquants.length && !enTrop.length };
+}
+
+// =====================================================================
+//  Le dessin
+// =====================================================================
+function trait(x1, y1, x2, y2, couleur, epais, tirets) {
+  ctx.strokeStyle = couleur; ctx.lineWidth = epais; ctx.lineCap = "round";
+  ctx.setLineDash(tirets || []);
+  ctx.beginPath(); ctx.moveTo(px(x1), py(y1)); ctx.lineTo(px(x2), py(y2)); ctx.stroke();
+  ctx.setLineDash([]);
+}
+function dessiner() {
+  const c = CAS[casCourant];
+  ctx.clearRect(0, 0, toile.width, toile.height);
+  // quadrillage
+  ctx.strokeStyle = "#dcdcdc"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 8; i++) {
+    ctx.beginPath(); ctx.moveTo(i * PAS + .5, 0); ctx.lineTo(i * PAS + .5, toile.height); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * PAS + .5); ctx.lineTo(toile.width, i * PAS + .5); ctx.stroke();
+  }
+  // la ligne : en pointillés bleus, sommets en croix
+  for (const [a, b] of segments(c)) trait(...a, ...b, "#2f5fd0", 2, [6, 5]);
+  ctx.strokeStyle = "#2f5fd0"; ctx.lineWidth = 1.5;
+  for (const [x, y] of c.pts.slice(1)) {
+    ctx.beginPath(); ctx.moveTo(px(x) - 4, py(y)); ctx.lineTo(px(x) + 4, py(y)); ctx.moveTo(px(x), py(y) - 4); ctx.lineTo(px(x), py(y) + 4); ctx.stroke();
+  }
+  // le départ : point et flèche verts
+  const [xd, yd] = c.pts[0], rd = c.cap * Math.PI / 180;
+  ctx.fillStyle = ctx.strokeStyle = "#2e8b57";
+  ctx.beginPath(); ctx.arc(px(xd), py(yd), 5, 0, 2 * Math.PI); ctx.fill();
+  ctx.save(); ctx.translate(px(xd), py(yd)); ctx.rotate(-rd);
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(30, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(36, 0); ctx.lineTo(26, -6); ctx.lineTo(26, 6); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // les manquants (orange), le tracé de l'élève, les morceaux en trop (rouge)
+  if (erreursMontrees) for (const k of erreursMontrees) { const [a, b] = k.split("|").map(p => p.split(",").map(Number)); trait(a[0], a[1], b[0], b[1], "rgba(255,140,0,.85)", 6); }
+  const couleur = "#2e8b57";   // le tracé de la tortue est vert, au clavier comme en programme
+  for (const [k, [x1, y1, x2, y2]] of traces) trait(x1, y1, x2, y2, fig.morceaux.has(k) ? couleur : "rgba(220,38,38,.9)", fig.morceaux.has(k) ? 3 : 5);
+  if (enCours) {
+    const { x1, y1, x2, y2, f } = enCours;
+    trait(x1, y1, x1 + (x2 - x1) * f, y1 + (y2 - y1) * f, couleur, 3);
+  }
+  // la tortue
+  const tx = enCours ? enCours.x1 + (enCours.x2 - enCours.x1) * enCours.f : tortue.x;
+  const ty = enCours ? enCours.y1 + (enCours.y2 - enCours.y1) * enCours.f : tortue.y;
+  const capAffiche = tortue.capAnime ?? tortue.cap;
+  if (explo.mode === "explorer") dessinerAides();
+  else if (execVirage) dessinerVirage(execVirage.a1, capAffiche, execVirage.v, true);   // à l'exécution : l'angle et sa mesure, toujours
+  ctx.save(); ctx.translate(px(tx), py(ty)); ctx.rotate(-capAffiche * Math.PI / 180);
+  if (imgTortue.complete) ctx.drawImage(imgTortue, -16, -16, 32, 32);
+  ctx.restore();
+}
+
+// Une flèche orange qui part de la tortue, dans la direction « cap » (en degrés)
+function fleche(cap, long = 46) {
+  ctx.save(); ctx.translate(px(tortue.x), py(tortue.y)); ctx.rotate(-cap * Math.PI / 180);
+  ctx.strokeStyle = ctx.fillStyle = "#e67e22"; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(17, 0); ctx.lineTo(long - 8, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(long, 0); ctx.lineTo(long - 11, -6); ctx.lineTo(long - 11, 6); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+// Pendant l'exploration : la visée (où mène ↑) et le rapporteur du virage en cours
+function dessinerAides() {
+  // la visée : en vert jusqu'au sommet suivant ; sinon, juste une flèche
+  const [dx, dy] = dirPas(tortue.cap), n = pasJusquAuSommet(), r = tortue.cap * Math.PI / 180;
+  const X = px(tortue.x), Y = py(tortue.y);
+  ctx.lineWidth = 2;
+  if (n) {
+    const x2 = px(tortue.x + n * dx), y2 = py(tortue.y + n * dy);
+    ctx.strokeStyle = ctx.fillStyle = "#2e8b57"; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(X + 17 * Math.cos(r), Y - 17 * Math.sin(r)); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(x2, y2, 6, 0, 2 * Math.PI); ctx.fill();
+  } else {
+    // pas de côté dans cette direction : juste une flèche orange qui montre où regarde la tortue
+    if (!explo.virage || aideDuCas() === "aucun") fleche(tortue.cap, 40);
+  }
+  const v = aideDuCas() === "aucun" ? 0 : explo.virage;
+  if (v) dessinerVirage(tortue.cap - v, tortue.cap, v, aideDuCas() === "mesure");
+}
+
+// Le virage, comme sur un rapporteur : l'arc de a1 à a2 (en degrés), la mesure v (ou « ? »),
+// un repère tous les 45° si la mesure est affichée, et les deux flèches orange (début et fin)
+function dessinerVirage(a1, a2, v, avecMesure) {
+  if (Math.abs(a2 - a1) < 1) return;   // le virage commence à peine
+  {
+    const R = 30, rad = d => -d * Math.PI / 180, X = px(tortue.x), Y = py(tortue.y);
+    ctx.save();
+    ctx.fillStyle = "rgba(47,95,208,.15)"; ctx.strokeStyle = "#2f5fd0"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X, Y); ctx.arc(X, Y, R, rad(a1), rad(a2), v > 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (let k = 1; avecMesure && k < Math.abs(a2 - a1) / 45; k++) {
+      const a = rad(a1 + Math.sign(v) * 45 * k);
+      ctx.beginPath(); ctx.moveTo(X + (R - 7) * Math.cos(a), Y + (R - 7) * Math.sin(a)); ctx.lineTo(X + R * Math.cos(a), Y + R * Math.sin(a)); ctx.stroke();
+    }
+    const b = rad((a1 + a2) / 2), t = avecMesure ? Math.abs(v) + "°" : "?", tx = X + (R + 22) * Math.cos(b), ty = Y + (R + 22) * Math.sin(b);
+    ctx.font = "bold 13px -apple-system, Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const w = ctx.measureText(t).width;
+    ctx.fillStyle = "rgba(255,255,255,.92)"; ctx.fillRect(tx - w / 2 - 3, ty - 9, w + 6, 18);
+    ctx.fillStyle = "#2f5fd0"; ctx.fillText(t, tx, ty);
+    ctx.restore();
+    // les deux flèches orange : la direction au début du virage, et à la fin
+    fleche(a1);
+    fleche(a2);
+  }
+}
+
+// =====================================================================
+//  Messages
+// =====================================================================
+function message(t, sorte) {
+  document.getElementById("messageTexte").textContent = t;
+  document.getElementById("message").className = sorte || "info";
+}
+function fermerMessage() { document.getElementById("message").className = "hidden"; }
+
+// =====================================================================
+//  Étape 1 : explorer au clavier
+// =====================================================================
+// Les actions au clavier, regroupées : les virages de suite s'additionnent (pour afficher l'angle du virage en cours)
+function lignesCarnet() {
+  const lignes = [];
+  let cap = CAS[casCourant].cap;
+  for (const a of explo.actions) {
+    const der = lignes[lignes.length - 1];
+    if (a === "avancer") lignes.push({ t: "avancer" });
+    else {
+      const s = a === "gauche" ? 45 : -45;
+      cap += s;
+      if (der && der.t === "tour") { der.n += s; if (der.n % 360 === 0) lignes.pop(); }
+      else lignes.push({ t: "tour", n: s });
+    }
+  }
+  return lignes;
+}
+
+
+function rejouer() {
+  remettreAuDepart();
+  for (const a of explo.actions) {
+    if (a === "avancer") { for (let n = pasJusquAuSommet(); n > 0; n--) faireUnPas(); }
+    else tortue.cap += a === "gauche" ? 45 : -45;
+  }
+}
+
+function apresAction(silencieux) {
+  const lignes = lignesCarnet(), der = lignes[lignes.length - 1];
+  explo.virage = der && der.t === "tour" ? der.n : 0;
+  const b = bilan();
+  const reussi = b.complet;
+  if (!silencieux) {
+    if (reussi && !explo.reussi) {
+      etat(casCourant).explorer = true; sauver(); majProgres();
+      message("🎉 Bravo ! La tortue a parcouru toute la ligne. Clique sur « 🧱 Programmer » pour écrire le programme : il faudra mesurer chaque côté, en u ou en v."
+        + (CAS[casCourant].type === "libre" ? "" : " Quel motif se répète ?"), "ok");
+    } else if (b.enTrop.length > explo.nbTrop) {
+      message("Le trait rouge sort de la ligne : annule (retour arrière ⌫) et tourne la tortue.", "ko");
+    } else if (!reussi) fermerMessage();
+  }
+  explo.reussi = reussi;
+  explo.nbTrop = b.enTrop.length;
+  dessiner();
+}
+
+function commande(a) {
+  if (explo.mode !== "explorer") passerEnMode("explorer");
+  if (a === "annuler") { if (!explo.actions.length) return; explo.actions.pop(); rejouer(); }
+  else if (a === "effacer") { explo.actions = []; explo.reussi = false; explo.nbTrop = 0; rejouer(); fermerMessage(); }
+  else {
+    if (a === "avancer") {
+      const n = pasJusquAuSommet();
+      if (!n) { message("Dans cette direction, il n'y a pas de côté de la ligne : tourne la tortue (← ou →).", "info"); return; }
+      for (let k = 0; k < n; k++) faireUnPas();
+    } else tortue.cap += a === "gauche" ? 45 : -45;
+    explo.actions.push(a);
+  }
+  apresAction(a === "effacer");
+}
+
+// =====================================================================
+//  Les deux étapes
+// =====================================================================
+let execId = 0;
+function passerEnMode(mode) {
+  execId++;
+  arreterPas();
+  workspace.highlightBlock(null);
+  fermerMessage();
+  explo.mode = mode;
+  document.body.classList.toggle("explorer", mode === "explorer");
+  document.querySelectorAll("#phases button").forEach(b => b.classList.toggle("actif", b.dataset.phase === mode));
+  document.getElementById("btnSuivant").hidden = true;
+  document.getElementById("consigne").textContent = mode === "explorer"
+    ? "Avec les flèches, fais parcourir toute la ligne à la tortue, d'un bout à l'autre."
+    : "Écris le programme qui trace la ligne."
+      + " Mesure chaque côté en u ou en v.";
+  if (mode === "explorer") { rejouer(); apresAction(true); toile.focus({ preventScroll: true }); }
+  else { tortue.capAnime = null; dessiner(); }   // le tracé de l'exploration reste affiché jusqu'à l'exécution
+}
+
+function changerCas(k) {
+  casCourant = k;
+  fig = analyserFigure(CAS[k]);
+  explo.actions = []; explo.reussi = false; explo.nbTrop = 0;
+  document.getElementById("titreCas").innerHTML = `Ligne ${k + 1} <span class="titre">— ${CAS[k].titre} · ${TYPES[CAS[k].type]}</span>`;
+  document.getElementById("badgeAide").textContent = NIVEAUX[CAS[k].niveau].texte;
+  // le programme de chaque cas est gardé
+  workspace.clear();
+  const sauve = etat(k).blocs;
+  if (sauve) { try { Blockly.serialization.workspaces.load(sauve, workspace); } catch (e) {} }
+  if (!workspace.getTopBlocks().some(b => b.type === "programme")) {
+    const b = workspace.newBlock("programme"); b.initSvg(); b.render(); b.moveBy(30, 30);
+  }
+  recadrerBlocs();
+  majProgres();
+  majCompteur();
+  passerEnMode("explorer");
+}
+
+function majProgres() {
+  if (typeof majEleve === "function" && document.getElementById("eleveInfo")) majEleve();
+  const p = document.getElementById("pastilles");
+  p.replaceChildren(...NIVEAUX.map((n, i) => {
+    const g = document.createElement("div");
+    g.className = "groupe";
+    g.append(Object.assign(document.createElement("span"), { className: "nom", textContent: `${i + 1} · ${n.nom}` }));
+    CAS.forEach((c, k) => {
+      if (c.niveau !== i) return;
+      const fait = progres[k] && progres[k].coder;
+      const b = document.createElement("button");
+      b.className = "pastille" + (fait ? " fait" : "") + (k === casCourant ? " actif" : "");
+      b.textContent = fait ? "✓" : k + 1;
+      b.title = `Ligne ${k + 1} : ${c.titre} (${TYPES[c.type]})`;
+      b.onclick = () => changerCas(k);
+      g.append(b);
+    });
+    return g;
+  }));
+  const e = progres[casCourant] || {};
+  document.querySelector('#phases [data-phase="explorer"]').classList.toggle("fait", !!e.explorer);
+  document.querySelector('#phases [data-phase="coder"]').classList.toggle("fait", !!e.coder);
+}
+// =====================================================================
+//  Étape 2 : les blocs
+// =====================================================================
+Blockly.Blocks.programme = { init() {
+  this.appendDummyInput().appendField("Programme");
+  this.setNextStatement(true); this.setColour(290); this.setTooltip("Le début du programme.");
+} };
+Blockly.Blocks.avancer = { init() {
+  this.appendDummyInput().appendField("avancer de").appendField(new Blockly.FieldNumber(1, 1, 20, 1), "N")
+    .appendField(new Blockly.FieldDropdown([["u", "u"], ["v", "v"]]), "UNITE");
+  this.setPreviousStatement(true); this.setNextStatement(true); this.setColour(160);
+  this.setTooltip("u : le côté d'un carreau ; v : la diagonale d'un carreau.");
+} };
+Blockly.Blocks.gauche = { init() {
+  this.appendDummyInput().appendField("tourner ↺ à gauche de").appendField(new Blockly.FieldNumber(90, 0, 360), "A").appendField("°");
+  this.setPreviousStatement(true); this.setNextStatement(true); this.setColour(230);
+} };
+Blockly.Blocks.droite = { init() {
+  this.appendDummyInput().appendField("tourner ↻ à droite de").appendField(new Blockly.FieldNumber(90, 0, 360), "A").appendField("°");
+  this.setPreviousStatement(true); this.setNextStatement(true); this.setColour(230);
+} };
+Blockly.Blocks.repeter = { init() {
+  this.appendDummyInput().appendField("répéter").appendField(new Blockly.FieldNumber(2, 1, 20, 1), "N").appendField("fois");
+  this.appendStatementInput("DO");
+  this.setPreviousStatement(true); this.setNextStatement(true); this.setColour(40);
+} };
+
+const workspace = Blockly.inject("blocklyDiv", {
+  toolbox: `<xml>
+    <block type="programme"></block>
+    <block type="avancer"><field name="N">1</field><field name="UNITE">u</field></block>
+    <block type="avancer"><field name="N">1</field><field name="UNITE">v</field></block>
+    <block type="gauche"><field name="A">90</field></block>
+    <block type="droite"><field name="A">90</field></block>
+    <block type="repeter"></block></xml>`,
+  media: "lib/blockly/media/",
+  trashcan: true, zoom: { controls: true, startScale: 1 }
+});
+new ResizeObserver(() => Blockly.svgResize(workspace)).observe(document.getElementById("blocklyDiv"));
+
+const programme = () => workspace.getTopBlocks().find(b => b.type === "programme");
+// les blocs ne doivent jamais commencer sous le panneau de blocs (flyout) :
+// on fait défiler la zone pour que le coin haut-gauche des blocs soit visible
+function recadrerBlocs() {
+  Blockly.svgResize(workspace);
+  const blocs = workspace.getTopBlocks();
+  if (!blocs.length) return;
+  let x = Infinity, y = Infinity;
+  for (const b of blocs) { const r = b.getBoundingRectangle(); x = Math.min(x, r.left); y = Math.min(y, r.top); }
+  const s = workspace.scale, marge = 20;
+  workspace.scroll(marge - x * s, marge - y * s);
+}
+function majCompteur() {
+  const p = programme(), nb = p ? p.getDescendants(false).length - 1 : 0, c = CAS[casCourant];
+  document.getElementById("nbBlocs").textContent = nb;
+  document.getElementById("record").textContent = c.record;
+  const m = (progres[casCourant] || {}).meilleur;
+  document.getElementById("meilleur").textContent = m ? `🏅 Ton meilleur programme : ${m} blocs` + (m <= c.record ? " (record !)" : "") : "";
+}
+workspace.addChangeListener(e => {
+  if (e.isUiEvent) return;
+  majCompteur();
+  if (fig) { etat(casCourant).blocs = Blockly.serialization.workspaces.save(workspace); sauver(); }
+});
+
+// Le programme devient une liste d'actions (les répétitions sont déroulées)
+function compiler(bloc, actions) {
+  for (let b = bloc; b; b = b.getNextBlock()) {
+    if (b.type === "avancer") actions.push({ id: b.id, t: "avancer", n: +b.getFieldValue("N"), unite: b.getFieldValue("UNITE") });
+    else if (b.type === "gauche") actions.push({ id: b.id, t: "tour", a: +b.getFieldValue("A") });
+    else if (b.type === "droite") actions.push({ id: b.id, t: "tour", a: -b.getFieldValue("A") });
+    else if (b.type === "repeter") for (let i = 0; i < +b.getFieldValue("N"); i++) {
+      actions.push({ id: b.id, t: "boucle", tour: i + 1, total: +b.getFieldValue("N") });
+      compiler(b.getInputTargetBlock("DO"), actions);
+    }
+    if (actions.length > 2000) throw new Error("Le programme est trop long.");
+  }
+  return actions;
+}
+
+const duree = () => Math.max(40, 1000 - document.getElementById("vitesse").value);
+function animer(ms, id, f) {
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    const etape = t => {
+      if (id !== execId) return;
+      const k = Math.max(0, Math.min(1, (t - t0) / ms));
+      f(k); dessiner();
+      if (k < 1) requestAnimationFrame(etape); else resolve();
+    };
+    requestAnimationFrame(etape);
+  });
+}
+
+// Le programme en cours d'exécution (son numéro), pour ne pas l'interrompre par un clic sur la grille
+let execEnCours = 0;
+// ---------- Pas à pas : le programme s'arrête avant chaque bloc et attend « Pas suivant » ----------
+const pas = { actif: false, suite: null };
+const texteAction = a => a.t === "boucle" ? `répéter : tour ${a.tour} sur ${a.total}`
+  : a.t === "avancer" ? `avancer de ${a.n} ${a.unite}`
+  : a.a > 0 ? `tourner ↺ à gauche de ${a.a}°` : `tourner ↻ à droite de ${-a.a}°`;
+function majPas(texte) {
+  const e = document.getElementById("etape"), b = document.getElementById("btnPas");
+  e.hidden = !pas.actif || !texte;
+  e.innerHTML = texte || "";
+  b.classList.toggle("actif", pas.actif);
+  b.textContent = pas.actif ? "⏭ Pas suivant" : "⏭ Pas à pas";
+}
+function arreterPas() { pas.actif = false; pas.suite = null; majPas(""); }
+// attend le clic sur « Pas suivant » (ou sur « Exécuter », qui fait tout finir d'un coup)
+const attendrePas = () => new Promise(resolve => { pas.suite = resolve; });
+function avancerPas() {
+  if (pas.actif && pas.suite && execEnCours === execId) { const r = pas.suite; pas.suite = null; r(); }
+  else executer(true);
+}
+
+async function executer(pasAPas = false) {
+  try { await executerProgramme(pasAPas); } finally { if (execEnCours === execId) { execEnCours = 0; if (pas.actif) { pas.actif = false; majPas(""); document.getElementById("btnPas").textContent = "⏭ Pas à pas"; } } }
+}
+async function executerProgramme(pasAPas) {
+  if (explo.mode !== "coder") passerEnMode("coder");
+  arreterPas();
+  pas.actif = pasAPas;
+  majPas("");
+  const id = ++execId;
+  execEnCours = id;
+  fermerMessage();
+  document.getElementById("btnSuivant").hidden = true;
+  remettreAuDepart();
+  dessiner();
+  const p = programme();
+  if (!p) { message("Ajoute le bloc « Programme » et accroche tes blocs dessous.", "ko"); return; }
+  let actions;
+  try { actions = compiler(p.getNextBlock(), []); } catch (e) { message(e.message, "ko"); return; }
+  if (!actions.length) { message("Accroche des blocs sous « Programme ».", "info"); return; }
+  for (const [i, a] of actions.entries()) {
+    if (id !== execId) return;
+    workspace.highlightBlock(a.id);
+    if (pas.actif) {
+      majPas(`Pas ${i + 1} sur ${actions.length} : <b>${texteAction(a)}</b><br><small>Clique sur « Pas suivant » pour le faire.</small>`);
+      await attendrePas();
+      if (id !== execId) return;
+      majPas(`Pas ${i + 1} sur ${actions.length} : <b>${texteAction(a)}</b>`);
+    }
+    if (a.t === "boucle") { await animer(Math.min(150, duree() / 3), id, () => {}); continue; }
+    if (a.t === "tour") {
+      if (a.a % 45) {
+        message(`💥 La tortue doit rester sur les nœuds du quadrillage : elle ne peut tourner que de 45°, 90°, 135°, 180°… (pas de ${Math.abs(a.a)}°).`, "ko");
+        return;
+      }
+      const c0 = tortue.cap;
+      execVirage = { a1: c0, v: a.a };
+      await animer(duree() * Math.abs(a.a) / 90 * .6 + 60, id, k => tortue.capAnime = c0 + a.a * k);
+      tortue.cap = c0 + a.a; tortue.capAnime = null;
+      continue;
+    }
+    const u = uniteDe(tortue.cap);
+    if (a.unite !== u) {
+      message(u === "v"
+        ? `💥 La tortue est tournée en diagonale : elle avance en v (la diagonale d'un carreau), pas en u.`
+        : `💥 La tortue est tournée droit (horizontale ou verticale) : elle avance en u (le côté d'un carreau), pas en v.`, "ko");
+      dessiner();
+      return;
+    }
+    execVirage = null;
+    for (let i = 0; i < a.n; i++) {
+      const [dx, dy] = dirPas(tortue.cap);
+      if (!dansLaFenetre(tortue.x + dx, tortue.y + dy)) { message("💥 La tortue sort du quadrillage !", "ko"); dessiner(); return; }
+      enCours = { x1: tortue.x, y1: tortue.y, x2: tortue.x + dx, y2: tortue.y + dy, f: 0 };
+      await animer(duree() / Math.max(1, a.n / 2), id, k => enCours.f = k);
+      enCours = null;
+      faireUnPas();
+    }
+  }
+  if (id !== execId) return;
+  workspace.highlightBlock(null);
+  const b = bilan();
+  const avecBoucle = actions.some(x => x.t === "boucle");
+  if (b.complet && CAS[casCourant].type !== "libre" && !avecBoucle) {
+    message("Le tracé est juste ! Mais un motif se répète dans cette ligne : récris ton programme avec « répéter » pour la valider.", "info");
+  } else if (b.complet) {
+    const e = etat(casCourant), nb = +document.getElementById("nbBlocs").textContent, record = CAS[casCourant].record;
+    const ancien = e.meilleur;
+    if (!ancien || nb < ancien) e.meilleur = nb;
+    if (nb > record) {
+      sauver(); majProgres(); majCompteur();
+      message(`Le tracé est juste, avec ${nb} blocs ! Mais le record est de ${record} blocs : essaie de faire plus court pour valider la ligne.`, "info");
+      return;
+    }
+    e.coder = true; sauver(); majProgres(); majCompteur();
+    message(nb < record ? `🏆 Incroyable : ${nb} blocs, tu as battu le record (${record}) !` : `✅ Programme réussi, avec ${nb} blocs : tu as égalé le record !`, "ok");
+    document.getElementById("btnSuivant").hidden = casCourant === CAS.length - 1;
+    if (casCourant === CAS.length - 1) message(`🏆 Programme réussi : c'était la dernière ligne du parcours ! ` + (CAS.every((c, k) => progres[k] && progres[k].coder) ? "Tu as réussi tout le parcours !" : "Il reste des lignes sans ✓ en haut."), "ok");
+  } else {
+    erreursMontrees = b.manquants;
+    dessiner();
+    const det = [];
+    if (b.manquants.length) det.push("des morceaux manquent (en orange)");
+    if (b.enTrop.length) det.push("des traits sortent de la ligne (en rouge)");
+    message("❌ Pas encore : " + det.join(", et ") + ".", "ko");
+  }
+}
+
+// ---------- Les unités, en images ----------
+// Un carreau du quadrillage, avec son côté (u) ou sa diagonale (v) en couleur
+function svgCarreau(x, y, c, quoi) {
+  let t = `<rect x="${x}" y="${y}" width="${c}" height="${c}" fill="#f6f6f6" stroke="#bbb"/>`;
+  if (quoi === "u") t += `<line x1="${x}" y1="${y + c}" x2="${x + c}" y2="${y + c}" stroke="var(--u)" stroke-width="2.5" stroke-linecap="butt"/>
+    <text x="${x + c / 2}" y="${y + c + 17}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--u)">u</text>`;
+  else t += `<line x1="${x}" y1="${y + c}" x2="${x + c}" y2="${y}" stroke="var(--v)" stroke-width="2.5" stroke-linecap="butt"/>
+    <text x="${x + c / 2 + 9}" y="${y + c / 2 + 12}" font-size="15" font-weight="700" fill="var(--v)">v</text>`;
+  return t;
+}
+// Sous la grille : les deux unités, dessinées
+document.getElementById("legende").innerHTML = `<svg width="330" height="72" viewBox="0 0 330 72" aria-hidden="true">
+  ${svgCarreau(14, 8, 36, "u")}<text x="60" y="31" font-size="13" fill="#1f2430"><tspan class="u" fill="var(--u)">u</tspan> : le côté</text><text x="60" y="47" font-size="13" fill="#6b6f7a">d'un carreau</text>
+  ${svgCarreau(176, 8, 36, "v")}<text x="222" y="31" font-size="13" fill="#1f2430"><tspan fill="var(--v)" font-weight="700">v</tspan> : la diagonale</text><text x="222" y="47" font-size="13" fill="#6b6f7a">d'un carreau</text>
+</svg>La flèche verte : le départ de la tortue.`;
+
+// Un bout de quadrillage, la tortue qui avance de n pas (droit ou en biais), chaque pas marqué
+function svgPas(biais, n) {
+  const c = 40, m = 14, w = biais ? n : n + 1, h = biais ? n : 1, W = w * c + 2 * m, H = h * c + 2 * m;
+  let t = `<svg width="${W}" height="${H + 4}" viewBox="0 0 ${W} ${H + 4}" aria-hidden="true">`;
+  for (let i = 0; i <= w; i++) t += `<line x1="${m + i * c}" y1="${m}" x2="${m + i * c}" y2="${m + h * c}" stroke="#ddd"/>`;
+  for (let j = 0; j <= h; j++) t += `<line x1="${m}" y1="${m + j * c}" x2="${m + w * c}" y2="${m + j * c}" stroke="#ddd"/>`;
+  const x0 = m, y0 = m + h * c, coul = biais ? "var(--v)" : "var(--u)";
+  for (let k = 0; k < n; k++) {
+    const xa = x0 + k * c, ya = biais ? y0 - k * c : y0, xb = xa + c, yb = biais ? ya - c : ya;
+    t += `<line x1="${xa}" y1="${ya}" x2="${xb}" y2="${yb}" stroke="${coul}" stroke-width="2.5" stroke-linecap="butt"/>
+      <circle cx="${xb}" cy="${yb}" r="3" fill="${coul}"/>
+      <text x="${(xa + xb) / 2 + (biais ? 12 : 0)}" y="${(ya + yb) / 2 + (biais ? 10 : -9)}" text-anchor="middle" font-size="13" font-weight="700" fill="${coul}">1${biais ? "v" : "u"}</text>`;
+  }
+  t += `<circle cx="${x0}" cy="${y0}" r="5" fill="#2e8b57"/>`;
+  const xt = x0 + n * c, yt = biais ? y0 - n * c : y0;
+  t += `<image href="assets/tortue.png" x="${xt - 15}" y="${yt - 15}" width="30" height="30" transform="rotate(${biais ? -45 : 0} ${xt} ${yt})"/>`;
+  return t + "</svg>";
+}
+
+function montrerUnites() {
+  let fond = document.getElementById("fondUnites");
+  if (!fond) {
+    fond = document.createElement("div");
+    fond.id = "fondUnites";
+    fond.innerHTML = `<div id="ficheUnites" role="dialog" aria-label="Les unités u et v">
+      <button id="fermerUnites" aria-label="Fermer">×</button>
+      <h2>📏 Les deux unités de la tortue</h2>
+      <div class="cartes">
+        <div class="carte">${svgPas(false, 3)}
+          <p>La tortue regarde <b>droit</b> (→ ↑ ← ↓) :<br>chaque pas suit le côté d'un carreau, il mesure <span class="u">1u</span>.</p>
+          <span class="bloc-ex">avancer de 3 u</span></div>
+        <div class="carte">${svgPas(true, 3)}
+          <p>La tortue regarde <b>en biais</b> (↗ ↖ ↙ ↘) :<br>chaque pas suit la diagonale d'un carreau, il mesure <span class="v">1v</span>.</p>
+          <span class="bloc-ex">avancer de 3 v</span></div>
+      </div>
+      <div class="compare">
+        <svg width="150" height="96" viewBox="0 0 150 96" aria-hidden="true">
+          ${svgCarreau(8, 8, 60, "u")}
+          <line x1="8" y1="68" x2="68" y2="8" stroke="var(--v)" stroke-width="2.5" stroke-linecap="butt"/>
+          <text x="46" y="44" font-size="15" font-weight="700" fill="var(--v)">v</text>
+          <line x1="88" y1="20" x2="148" y2="20" stroke="var(--u)" stroke-width="2.5" stroke-linecap="butt"/><text x="118" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="var(--u)">u</text>
+          <line x1="88" y1="58" x2="${88 + 60 * Math.SQRT2}" y2="58" stroke="var(--v)" stroke-width="2.5" stroke-linecap="butt"/><text x="${88 + 30 * Math.SQRT2}" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="var(--v)">v</text>
+        </svg>
+        <p><b>v est plus long que u</b> : la diagonale dépasse le côté. On compte donc les <span class="u">u</span> et les <span class="v">v</span> à part, on ne les mélange pas.</p>
+      </div>
+    </div>`;
+    document.body.append(fond);
+    fond.addEventListener("click", e => { if (e.target === fond || e.target.id === "fermerUnites") fond.classList.remove("ouvert"); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") fond.classList.remove("ouvert"); });
+  }
+  fond.classList.add("ouvert");
+}
+
+// =====================================================================
+//  Branchements
+// =====================================================================
+document.addEventListener("keydown", e => {
+  if (explo.mode !== "explorer" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.body.classList.contains("diplome-ouvert") || document.body.classList.contains("sans-nom") || document.querySelector("#fondUnites.ouvert")) return;
+  if (e.target.closest && e.target.closest("#blocklyDiv, input, textarea, select, .blocklyWidgetDiv, .blocklyDropDownDiv")) return;
+  const cmd = { ArrowUp: "avancer", ArrowLeft: "gauche", ArrowRight: "droite", Backspace: "annuler" }[e.key];
+  if (!cmd) return;
+  e.preventDefault();
+  if (e.target.tagName === "BUTTON") e.target.blur();
+  commande(cmd);
+  toile.focus({ preventScroll: true });
+});
+document.querySelectorAll("#manette button").forEach(b => b.onclick = () => { commande(b.dataset.cmd); toile.focus({ preventScroll: true }); });
+document.querySelectorAll("#phases button").forEach(b => b.onclick = () => {
+  if (b.dataset.phase !== explo.mode) passerEnMode(b.dataset.phase);
+  if (explo.mode === "explorer") toile.focus({ preventScroll: true });
+});
+document.getElementById("btnSuivant").onclick = () => changerCas(Math.min(casCourant + 1, CAS.length - 1));
+// Un clic dans une zone suffit à changer d'étape : la grille pour explorer, les blocs pour programmer
+// (sauf pendant que le programme s'exécute : on le laisse finir)
+document.querySelector(".gauche").addEventListener("pointerdown", e => {
+  if (e.target.closest("button")) return;
+  if (explo.mode !== "explorer" && !(execEnCours && execEnCours === execId)) passerEnMode("explorer");
+  if (explo.mode === "explorer") setTimeout(() => toile.focus({ preventScroll: true }), 0);
+});
+document.getElementById("blocklyDiv").addEventListener("pointerdown", () => {
+  if (explo.mode === "explorer") passerEnMode("coder");
+}, true);
+// « Exécuter » pendant un pas à pas : le programme continue jusqu'au bout, sans s'arrêter
+document.getElementById("btnExecuter").onclick = () => {
+  if (pas.actif && pas.suite && execEnCours === execId) { pas.actif = false; majPas(""); const r = pas.suite; pas.suite = null; r(); }
+  else executer(false);
+};
+document.getElementById("btnPas").onclick = avancerPas;
+document.getElementById("btnReinit").onclick = () => {
+  if (explo.mode === "explorer") { commande("effacer"); return; }
+  execId++; arreterPas(); workspace.highlightBlock(null); fermerMessage(); remettreAuDepart(); tortue.capAnime = null; dessiner();
+};
+document.getElementById("btnUnites").onclick = montrerUnites;
+
+// =====================================================================
+//  Le diplôme (A4 paysage, à imprimer) : le nom, une médaille par groupe, une étoile par ligne réussie
+// =====================================================================
+const DIPLOME_CSS = `#overlayDiplome{position:fixed;inset:0;background:rgba(31,36,48,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;z-index:2000;padding:24px;}
+#overlayDiplome.ouverte{display:flex;}
+#diplomeCarte{position:relative;background:#fff;color:#1f2430;width:min(297mm,100%);border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.3);padding:10mm 10mm 12mm;}
+#btnFermerDiplome{position:absolute;top:8px;right:12px;border:none;background:none;font-size:28px;cursor:pointer;color:#6b6f7a;}
+#overlayDiplome .d-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px;}
+#overlayDiplome .d-actions label{font-weight:600;}
+#overlayDiplome .d-actions input{font:inherit;padding:7px 10px;border:2px solid #d9d2c3;border-radius:8px;width:240px;}
+#overlayDiplome .d-actions input:focus{outline:none;border-color:#2f5fd0;}
+#overlayDiplome .d-actions button{border:1px solid #2f5fd0;background:#2f5fd0;color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:.95rem;cursor:pointer;}
+#overlayDiplome .note-impression{font-size:.85rem;color:#6b6f7a;margin:0 0 8mm;}
+#overlayDiplome .diplome{width:277mm;height:190mm;flex:none;transform-origin:0 0;background:radial-gradient(ellipse at center,#fffdf6 0%,#fbf3de 100%);color:#1f2430;padding:4mm;border-radius:2mm;box-shadow:inset 0 0 0 1.5mm #1d3b8f;font-family:Georgia,"Times New Roman",serif;}
+#overlayDiplome .d-cadre{position:relative;height:100%;border:.6mm solid #c9a227;outline:.3mm solid #c9a227;outline-offset:-2.2mm;padding:10mm 16mm 6mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
+#overlayDiplome .d-c{position:absolute;width:14mm;height:14mm;}
+#overlayDiplome .d-c svg{width:100%;height:100%;display:block;}
+#overlayDiplome .d-c.hg{top:3mm;left:3mm;}
+#overlayDiplome .d-c.hd{top:3mm;right:3mm;transform:scaleX(-1);}
+#overlayDiplome .d-c.bg{bottom:3mm;left:3mm;transform:scaleY(-1);}
+#overlayDiplome .d-c.bd{bottom:3mm;right:3mm;transform:scale(-1,-1);}
+#overlayDiplome .d-dessin{position:absolute;left:14mm;top:9mm;width:42mm;}
+#overlayDiplome .d-titre{font-family:"Playfair Display",Georgia,serif;font-size:48pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1d3b8f;line-height:1.05;}
+#overlayDiplome .d-sous{font-size:14pt;color:#6b5a2e;letter-spacing:.04em;margin-top:1mm;}
+#overlayDiplome .d-sous b{color:#1d3b8f;}
+#overlayDiplome .d-milieu{display:flex;align-items:center;gap:12mm;width:100%;justify-content:center;}
+#overlayDiplome .d-texte{text-align:center;flex:1;}
+#overlayDiplome .d-decerne{font-style:italic;font-size:15pt;color:#6b5a2e;}
+#overlayDiplome .d-nom{font-family:"Dancing Script","Brush Script MT",cursive;font-size:42pt;font-weight:700;color:#1d3b8f;margin:1mm auto;padding:0 10mm 1mm;border-bottom:.4mm solid #c9a227;display:inline-block;min-width:120mm;}
+#overlayDiplome .d-pour{font-size:12.5pt;font-style:italic;color:#4a4a4a;margin-top:2mm;}
+#overlayDiplome .d-mention{font-size:18pt;font-weight:700;color:#1f8a4c;margin-top:3mm;letter-spacing:.03em;}
+#overlayDiplome .d-sceau{width:44mm;flex:none;filter:drop-shadow(0 1mm 1mm rgba(0,0,0,.25));}
+#overlayDiplome .d-sceau-note{font-family:Georgia,serif;font-size:22px;font-weight:700;fill:#1d3b8f;}
+#overlayDiplome .d-sceau-sur{font-family:Georgia,serif;font-size:8px;fill:#6b5a2e;}
+#overlayDiplome .d-meds{display:flex;gap:3mm;justify-content:center;}
+#overlayDiplome .d-med{border:.4mm solid #d9c58a;border-radius:3mm;padding:3mm 4mm;min-width:46mm;text-align:center;background:rgba(255,255,255,.6);}
+#overlayDiplome .d-med.complete{border-color:#c9a227;background:#fff6d6;}
+#overlayDiplome .d-med-nom{font-size:10pt;color:#6b5a2e;text-transform:uppercase;letter-spacing:.05em;}
+#overlayDiplome .d-med-pts{font-size:16pt;font-weight:700;color:#1d3b8f;}
+#overlayDiplome .d-etoiles{font-size:13pt;letter-spacing:.5mm;color:#d9d2c3;}
+#overlayDiplome .d-etoiles .pleine{color:#d4a62a;}
+#overlayDiplome .d-records{font-size:11pt;color:#6b5a2e;margin-top:1mm;}
+#overlayDiplome .d-bas{display:flex;justify-content:space-between;align-items:flex-end;width:100%;padding:0 6mm;font-size:12pt;}
+#overlayDiplome .d-signature{min-width:70mm;border-top:.3mm solid #1f2430;padding-top:1mm;text-align:center;margin-top:10mm;color:#4a4a4a;}
+#overlayDiplome .d-frise{display:flex;gap:1.5mm;margin-top:1mm;font-size:5mm;line-height:1;}
+body.diplome-ouvert{overflow:hidden;}
+@media print{
+  @page{size:A4 landscape;margin:10mm;}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  body.diplome-ouvert{height:auto !important;display:block !important;background:#fff !important;}
+  body.diplome-ouvert > :not(#overlayDiplome){display:none !important;}
+  #overlayDiplome{position:static;background:#fff;padding:0;display:block !important;overflow:visible;}
+  #diplomeCarte{box-shadow:none;width:100%;border-radius:0;padding:0;}
+  #btnFermerDiplome,#overlayDiplome .d-actions,#overlayDiplome .note-impression{display:none !important;}
+  #overlayDiplome .diplome{transform:none !important;margin:0 auto !important;break-inside:avoid;}
+}`;
+
+const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const nbReussies = () => CAS.filter((c, k) => progres[k] && progres[k].coder).length;
+const nbRecordsBattus = () => CAS.filter((c, k) => progres[k] && progres[k].meilleur && progres[k].meilleur < c.record).length;
+function mention(ok, total) {
+  const x = ok / total * 20;
+  return x >= 20 ? "Félicitations !" : x >= 16 ? "Très bien" : x >= 14 ? "Bien" : x >= 12 ? "Assez bien" : x >= 10 ? "Réussi" : "Continue tes efforts";
+}
+
+function diplomeContenu() {
+  const ok = nbReussies(), total = CAS.length, battus = nbRecordsBattus();
+  const date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  // une médaille par groupe, une étoile par ligne réussie
+  const medailles = NIVEAUX.map((n, i) => {
+    const lignes = CAS.map((c, k) => ({ c, k })).filter(x => x.c.niveau === i);
+    const r = lignes.filter(x => progres[x.k] && progres[x.k].coder).length;
+    const etoiles = lignes.map(x => `<span class="${progres[x.k] && progres[x.k].coder ? "pleine" : ""}" title="${esc(x.c.titre)}">★</span>`).join("");
+    return `<div class="d-med${r === lignes.length ? " complete" : ""}"><div class="d-med-nom">${n.nom}</div><div class="d-med-pts">${r} / ${lignes.length}</div><div class="d-etoiles">${etoiles}</div></div>`;
+  }).join("");
+  // le sceau doré : cercle festonné, rubans, lignes réussies au centre
+  const festons = Array.from({ length: 48 }, (_, k) => {
+    const a = k / 48 * 2 * Math.PI, r = k % 2 ? 44 : 48;
+    return (k ? "L" : "M") + (50 + r * Math.cos(a)).toFixed(2) + " " + (50 + r * Math.sin(a)).toFixed(2);
+  }).join(" ") + "Z";
+  const sceau = `<svg class="d-sceau" viewBox="0 0 100 130" aria-hidden="true">
+    <defs><linearGradient id="or" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7e08a"/><stop offset=".5" stop-color="#d4a62a"/><stop offset="1" stop-color="#a87a12"/></linearGradient></defs>
+    <path d="M30 80 L18 128 L32 118 L40 130 L48 86 Z" fill="#1d3b8f"/><path d="M70 80 L82 128 L68 118 L60 130 L52 86 Z" fill="#1d3b8f"/>
+    <path d="${festons}" fill="url(#or)" stroke="#a87a12" stroke-width="1"/>
+    <circle cx="50" cy="50" r="36" fill="#fffaf0" stroke="#c9a227" stroke-width="2"/>
+    <circle cx="50" cy="50" r="31" fill="none" stroke="#c9a227" stroke-width=".8" stroke-dasharray="2 2"/>
+    <text x="50" y="50" text-anchor="middle" class="d-sceau-note">${ok}</text>
+    <text x="50" y="64" text-anchor="middle" class="d-sceau-sur">lignes sur ${total}</text>
+  </svg>`;
+  // dans le coin : l'escalier de la tortue, en u et en v
+  const dessin = `<div class="d-dessin"><svg width="140" height="80" viewBox="0 0 70 40" aria-hidden="true">
+    <polyline points="4,36 14,36 14,26 24,26 34,16 44,16 54,6 64,6" fill="none" stroke="#1d3b8f" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="4" cy="36" r="1.8" fill="#2e8b57"/></svg></div>`;
+  const coin = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M2 38 V2 H38" fill="none" stroke="#c9a227" stroke-width="2"/><path d="M8 38 V8 H38" fill="none" stroke="#1d3b8f" stroke-width="1"/><rect x="11" y="11" width="8" height="8" transform="rotate(45 15 15)" fill="#c9a227"/></svg>`;
+  const frise = Array.from({ length: 6 }, () => ["🐢", "📐"]).flat().map(e => `<span>${e}</span>`).join("");
+  return `<div class="diplome">
+  <div class="d-cadre">
+    ${["hg", "hd", "bg", "bd"].map(p => `<div class="d-c ${p}">${coin}</div>`).join("")}
+    ${dessin}
+    <div class="d-titre">Diplôme</div>
+    <div class="d-sous">de programmation · <b>La tortue exploratrice</b></div>
+    <div class="d-milieu">
+      <div class="d-texte">
+        <div class="d-decerne">Ce diplôme est décerné à</div>
+        <div class="d-nom" id="dNom">${esc(progres.nom || "……………………")}</div>
+        <div class="d-pour">pour avoir guidé une tortue de sommet en sommet, mesuré ses pas en u et en v, et maîtrisé la boucle « répéter ».</div>
+        <div class="d-mention">${mention(ok, total)}</div>
+      </div>
+      ${sceau}
+    </div>
+    <div>
+      <div class="d-meds">${medailles}</div>
+      ${battus ? `<div class="d-records" style="text-align:center">🏆 ${battus} record${battus > 1 ? "s" : ""} de blocs battu${battus > 1 ? "s" : ""}</div>` : ""}
+    </div>
+    <div class="d-bas"><div>Fait le ${date}</div><div class="d-signature">Signature du professeur</div></div>
+    <div class="d-frise">${frise}</div>
+  </div>
+</div>`;
+}
+
+// Le diplôme garde sa taille A4 ; à l'écran, il est réduit pour tenir dans la fenêtre
+function ouvrirDiplome() {
+  let ov = document.getElementById("overlayDiplome");
+  if (!ov) {
+    const st = document.createElement("style");
+    st.textContent = DIPLOME_CSS;
+    document.head.append(st);
+    ov = document.createElement("div");
+    ov.id = "overlayDiplome";
+    ov.addEventListener("click", e => { if (e.target === ov) fermerDiplome(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") fermerDiplome(); });
+    document.body.append(ov);
+  }
+  ov.innerHTML = `<div id="diplomeCarte">
+    <button id="btnFermerDiplome" type="button" aria-label="Fermer">×</button>
+    <div class="d-actions">
+      <button type="button" id="btnImprimerDiplome">🖨️ Imprimer / Enregistrer en PDF</button>
+    </div>
+    <p class="note-impression">💡 Dans la fenêtre d’impression, décoche <strong>« En-têtes et pieds de page »</strong> et coche <strong>« Graphiques d’arrière-plan »</strong> pour garder les couleurs.</p>
+    ${diplomeContenu()}
+  </div>`;
+  document.getElementById("btnFermerDiplome").onclick = fermerDiplome;
+  document.getElementById("btnImprimerDiplome").onclick = () => window.print();
+  ov.classList.add("ouverte");
+  document.body.classList.add("diplome-ouvert");
+  const d = ov.querySelector(".diplome"), carte = getComputedStyle(d.parentElement);
+  const place = d.parentElement.clientWidth - parseFloat(carte.paddingLeft) - parseFloat(carte.paddingRight);
+  const r = d.getBoundingClientRect(), e = Math.min(1, place / r.width);
+  d.style.transform = `scale(${e})`;
+  d.style.marginBottom = -(1 - e) * r.height + "px";
+  d.style.marginRight = -(1 - e) * r.width + "px";
+}
+function fermerDiplome() {
+  const ov = document.getElementById("overlayDiplome");
+  if (ov) ov.classList.remove("ouverte");
+  document.body.classList.remove("diplome-ouvert");
+}
+document.getElementById("btnDiplome").onclick = ouvrirDiplome;
+
+// ---------- L'élève : son nom à l'ouverture, et à chaque changement d'élève ----------
+function majEleve() {
+  document.getElementById("eleveInfo").textContent = progres.nom ? `👤 ${progres.nom} · ${nbReussies()} / ${CAS.length}` : "";
+}
+function choisirEleve(nom) {
+  cleEleve = cleDe(nom);
+  for (const k in progres) delete progres[k];
+  Object.assign(progres, JSON.parse(JSON.stringify(eleves[cleEleve] || {})));
+  progres.nom = progres.nom || nom;   // le nom tel qu'il a été tapé la première fois
+  sauver();
+  document.body.classList.remove("sans-nom");
+  Blockly.svgResize(workspace);   // la zone des blocs était cachée : Blockly recalcule sa taille
+  // on reprend à la première ligne pas encore réussie
+  const k = CAS.findIndex((c, i) => !(progres[i] && progres[i].coder));
+  changerCas(k < 0 ? 0 : k);
+}
+function commencer() {
+  const champ = document.getElementById("champNom");
+  const nom = champ.value.trim().replace(/\s+/g, " ");
+  if (nom.length < 2 || !nom.includes(" ")) {
+    document.getElementById("erreurNom").textContent = "Écris ton prénom et ton nom.";
+    champ.focus();
+    return;
+  }
+  document.getElementById("erreurNom").textContent = "";
+  choisirEleve(nom);
+}
+function demanderNom() {
+  execId++; arreterPas(); fermerMessage(); fermerDiplome();
+  workspace.highlightBlock(null);
+  cleEleve = null;
+  for (const k in progres) delete progres[k];
+  document.body.classList.add("sans-nom");
+  const champ = document.getElementById("champNom");
+  champ.value = "";   // le nom n'est jamais prérempli : chaque élève tape le sien
+  // une valeur inconnue du navigateur l'empêche de proposer des noms déjà tapés
+  champ.setAttribute("autocomplete", "sans-suggestion-" + Date.now());
+  document.getElementById("erreurNom").textContent = "";
+  setTimeout(() => champ.focus(), 0);
+}
+document.getElementById("btnCommencer").onclick = commencer;
+document.getElementById("champNom").addEventListener("keydown", e => { if (e.key === "Enter") commencer(); });
+document.getElementById("btnChangerEleve").onclick = () => {
+  if (!confirm(`Passer à un autre élève ?\n\nLe travail de ${progres.nom} sera effacé.`)) return;
+  eleves = {};
+  try { localStorage.removeItem(CLE_ELEVES); } catch (e) {}
+  demanderNom();
+};
+
+changerCas(0);
+demanderNom();
+</script>
+</body>
+</html>
