@@ -376,6 +376,36 @@ export class ObjetStringNum {
 // Exposé pour evaluerAvecControle (gabarits-num.js), qui a besoin de
 // distinguer les types de nœuds sans réimporter la classe interne.
 export const _classesArbre = { _AtomeNum, _SommeNum, _DifferenceNum, _ProduitNum, _QuotientNum, _PuissanceNum };
+
+/* Priorités rendues explicites (6e) : aucun enchaînement d'opérations
+   différentes sans parenthèses. À l'affichage seulement
+   (instanceOptions.parenthese), jamais la valeur :
+     - produit / quotient dans une somme ou une différence :
+         "3 + 4 × 5"  → "3 + (4 × 5)"
+     - × et : mélangés :            "24 : 4 × 2" → "(24 : 4) × 2"
+     - + et − mélangés :            "9 − 3 + 2"  → "(9 − 3) + 2"
+     - − ou : enchaînés (non associatifs) :
+                                    "9 − 3 − 2"  → "(9 − 3) − 2"
+                                    "24 : 4 : 2" → "(24 : 4) : 2"
+   Seuls a + b + c et a × b × c restent sans parenthèses (pas
+   d'ambiguïté). Règle : en 6e tout est parenthésé ; à partir de la 5e,
+   on applique les règles de priorité (cette fonction n'est pas appelée). */
+const _estAdditif = n => n instanceof _SommeNum || n instanceof _DifferenceNum;
+const _estMultiplicatif = n => n instanceof _ProduitNum || n instanceof _QuotientNum;
+
+export function expliciterPriorites(noeud) {
+  if (!noeud || !Array.isArray(noeud.termes)) return noeud;
+  noeud.termes.forEach(t => {
+    const melange =
+      (_estAdditif(noeud) && _estMultiplicatif(t)) ||
+      (_estMultiplicatif(noeud) && _estMultiplicatif(t) && t.constructor !== noeud.constructor) ||
+      (_estAdditif(noeud) && _estAdditif(t) && t.constructor !== noeud.constructor) ||
+      (t.constructor === noeud.constructor && (t instanceof _DifferenceNum || t instanceof _QuotientNum));
+    if (melange && t.instanceOptions) t.instanceOptions.parenthese = true;
+    expliciterPriorites(t);
+  });
+  return noeud;
+}
 export { ZERO, UN };
 
 // ── Fonctions globales de confort ──────────────────────────────

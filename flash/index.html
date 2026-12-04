@@ -9,7 +9,11 @@
      ========================= -->
 <script>
 window.MathJax = {
+  // \textcolor (corrections en rouge, cf. trou.js) n'est pas dans le
+  // paquet de base : sans "color", MathJax l'affiche comme macro inconnue.
+  loader: { load: ['[tex]/color'] },
   tex: {
+    packages: { '[+]': ['color'] },
     displayMath: [['\\[','\\]'], ['$$','$$']],
     inlineMath: [['$','$']]
   },

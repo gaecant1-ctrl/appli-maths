@@ -11,7 +11,8 @@
   --border-soft: #93c5fd;
   --radius: 16px;
   --shadow: 0 6px 20px rgba(0,0,0,0.25);
-  --row-height: 110px;
+  --row-height: 82px;   /* réduit (110px) pour tenir 5 questions en vidéoprojection */
+  --question-gap: 0.5em;
 
 
   --papier:        #ffffff;
@@ -368,7 +369,7 @@ header {
 #flash-header {
   max-width: 1200px;
   width: 100%;
-  margin: 1.6em auto 0.8em auto;
+  margin: 0.6em auto 0.5em auto;
   padding: 0 1.2em;
   flex-shrink: 0;
   box-sizing: border-box;
@@ -487,29 +488,25 @@ header {
   position: relative; /* contexte de positionnement pour les overlays (guide, thèmes...) */
   max-width: 1200px;
   width: 100%;
-  margin: 0 auto 2.4em auto;
+  margin: 0 auto 0.6em auto;
   padding: 0 1.2em;
   box-sizing: border-box;
 
   display: flex;
   flex-direction: column;
-  gap: 1.1em;
+  gap: var(--question-gap);
 
   /* Beaucoup de questions (quiz) : défilement interne plutôt qu'une page
      qui grandit sans fin ou des cartouches rapetissées pour tout faire
      tenir — la hauteur de chaque question (--row-height) ne change jamais
      (voir flex-shrink:0 sur .question). Ascenseur non visible mais
      toujours fonctionnel (molette, tactile, clavier).
-     Hauteur plafonnée pour accueillir EXACTEMENT 5 questions (5 ×
-     --row-height + 4 espacements .gap) — pas une fraction du viewport : au
-     delà de 5, c'est l'ascenseur interne qui prend le relais, jamais celui
-     de la page entière. flex:1 + min-height:0 : si la fenêtre est trop
-     basse pour atteindre ce plafond, #flash rétrécit plutôt que de faire
-     déborder la page (le plafond de 5 lignes n'est alors plus garanti,
-     mais l'ascenseur reste interne). */
+     Pas de plafond en nombre de questions : #flash occupe toute la
+     hauteur disponible (flex:1) et affiche autant de questions que
+     l'écran le permet ; au-delà, c'est l'ascenseur interne qui prend le
+     relais, jamais celui de la page entière (min-height:0). */
   flex: 1 1 auto;
   min-height: 0;
-  max-height: calc(5 * var(--row-height) + 4 * 1.1em);
   overflow-y: auto;
   scrollbar-width: none;      /* Firefox */
   -ms-overflow-style: none;   /* anciens Edge/IE */
@@ -537,7 +534,7 @@ header {
   border: 2px solid var(--card-border);
   box-shadow: var(--shadow);
 
-  padding: 0.75em 1.1em;
+  padding: 0.25em 1em;
 
   display: flex;
   align-items: center;
@@ -583,9 +580,9 @@ header {
   min-width: 0;
 
   display: grid;
-  grid-template-columns: repeat(3, 34px);
-  grid-template-rows: repeat(2, 34px);
-  gap: 0.35em;
+  grid-template-columns: repeat(3, 30px);
+  grid-template-rows: repeat(2, 30px);
+  gap: 0.3em;
 
   justify-items: center;
   align-items: center;
@@ -603,8 +600,8 @@ header {
 
 
 .question button {
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
 
   border-radius: 50%;
   border: 2px solid var(--accent);

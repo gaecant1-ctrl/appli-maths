@@ -26,6 +26,7 @@ import probabilite from "./probabilite.js";
 import statistiques from "./statistiques.js";
 import sensOperation from "./sensOperation.js";
 import calculAstucieux from "./calculAsctucieux.js";
+import decimaux from "./decimaux.js";
 
 /* =========================
    Banque d’exercices
@@ -59,7 +60,8 @@ const banqueFlash = [
   ...probabilite,
   ...statistiques,
   ...sensOperation,
-  ...calculAstucieux
+  ...calculAstucieux,
+  ...decimaux
 ];
 
 const banqueById = Object.fromEntries(
@@ -153,7 +155,8 @@ const THEME_LABELS = {
   "probabilite": "Probabilité",
   "statistiques": "Statistiques",
   "sensOperation": "Sens des opérations",
-  "calcul-astucieux": "Calcul astucieux"
+  "calcul-astucieux": "Calcul astucieux",
+  "decimaux": "Nombres décimaux"
 };
 
 // Regroupement des thèmes en deux colonnes dans l'overlay de paramétrage

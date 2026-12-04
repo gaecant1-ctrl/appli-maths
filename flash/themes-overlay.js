@@ -34,7 +34,7 @@ export const TAXONOMIE = [
   // Colonne 2 — Calcul
   [
     { titre: "Calcul", items: [
-      { theme: "sensOperation" }, { theme: "calcul-num" }, { theme: "fractions" }, { theme: "comparaison" },
+      { theme: "sensOperation" }, { theme: "calcul-num" }, { theme: "decimaux" }, { theme: "fractions" }, { theme: "comparaison" },
       { theme: "arithmetique" }, { theme: "durees" }, { theme: "conversion" },
       { theme: "arrondis" }, { theme: "calcul-astucieux" }
     ] },

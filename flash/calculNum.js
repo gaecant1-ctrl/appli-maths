@@ -12,6 +12,7 @@
 import { Grandeur } from "./calcul-grandeur.js";
 import * as reponse from "./reponse.js";
 import { genererCalculNum } from "./gabarits-num.js";
+import { expliciterPriorites } from "./expr-num.js";
 
 function exoCalculNum(niveau, type) {
   return {
@@ -25,6 +26,9 @@ function exoCalculNum(niveau, type) {
     negatif: String(niveau) === "6" ? "non" : "oui",
     gen() {
       const { exerciceParse, resExact } = genererCalculNum(niveau, type);
+      // En 6e, les priorités opératoires ne sont jamais implicites : on
+      // écrit les parenthèses autour des produits/quotients d'une somme.
+      if (String(niveau) === "6") expliciterPriorites(exerciceParse.arbre);
       const expression = exerciceParse.toLatex();
 
       return {
