@@ -456,7 +456,7 @@ toString(opts={}) {
     );
 
     const cl=(v)=>
-        String(v).replace(/¤/g,'');
+        String(v).replace(/¤/g,'').replace('.',',');
 
     if(r.type==='simple')
         return cl(r.v);
@@ -477,6 +477,7 @@ toString(opts={}) {
     const cl=(v)=>
         String(v)
             .replace(/¤/g,'\\,')
+            .replace('.','{,}')
             .replace(/%/g,'\\%');
 
     if(r.type==='simple')

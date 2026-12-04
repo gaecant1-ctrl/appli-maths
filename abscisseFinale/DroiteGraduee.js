@@ -152,11 +152,17 @@ p.mousePressed = () => this._handlePointerDown(p.mouseX, p.mouseY);
 
     this.p5instance = new p5(this.sketch);
 
-    // Niveau / Type : on relance un exercice avec le nouveau réglage.
-    document.getElementById("niveau-select").addEventListener("change", () => this.initie());
+    // Type / Mode / Niveau : on relance un exercice avec le nouveau réglage.
+    const majDescription = () => { if (typeof mettreAJourDescriptionNiveau === 'function') mettreAJourDescriptionNiveau(); };
+    document.getElementById("niveau-select").addEventListener("change", () => { majDescription(); this.initie(); });
+    document.getElementById("mode-select").addEventListener("change", () => {
+      // Viser / Arrondir ont leurs propres niveaux (précision) : on adapte le menu
+      if (typeof adapterNiveaux === 'function') adapterNiveaux(); else majDescription();
+      this.initie();
+    });
     document.getElementById("type-select").addEventListener("change", () => {
-      // les niveaux proposés dépendent du type : on adapte le menu AVANT de tirer la question
-      if (typeof adapterNiveauxAuType === 'function') adapterNiveauxAuType();
+      // modes et niveaux proposés dépendent du type : on adapte les menus AVANT de tirer la question
+      if (typeof adapterMenusAuType === 'function') adapterMenusAuType();
       this.initie();
     });
 
@@ -284,13 +290,16 @@ initie() {
   this.curseur = new Curseur(this, emojiMagique);
   this.cliqueur = new Cliqueur(this, emojiMagique);
 
-  const niveau = parseInt(document.getElementById("niveau-select").value);
-  const typeChoisi = document.getElementById("type-select").value;
+  // Type / Mode / Niveau choisis, "Mixte" résolu au hasard (resoudreChoix, Configuration.js)
+  const choix = resoudreChoix(
+    document.getElementById("type-select").value,
+    document.getElementById("mode-select").value,
+    document.getElementById("niveau-select").value
+  );
+  const typeFinal = choix.mode, niveau = choix.niveau;
+  this.typeNombres = choix.type;
   this.curseur.visible = document.getElementById("curseur-checkbox").checked;
   this.cliqueur.visible = !this.curseur.visible;
-  console.log(this.curseur, this.cliqueur);
-  
-  const typeFinal = typeChoisi === "mixte" ? this.p.random(["placer", "lire"]) : typeChoisi;
 
   // --- Viser / Arrondir : exercices décimaux avec zoom (ZoomDecimal.js) ---
   if (typeFinal === "viser" || typeFinal === "arrondir") {
@@ -314,7 +323,7 @@ initie() {
   this._majBoutonsZoom();
 
   // --- Choix de l’affichage (rendu en LaTeX via MathJax, voir Configuration.js) ---
-  this.opts = { nombreAff: this.p.random(["auto", "fraction", "fractionMixte"]) };
+  this.opts = optsAffichage(this.typeNombres);
 
   this.nouvelleQuestion(niveau, typeFinal);
   
@@ -370,7 +379,7 @@ terminerQuiz() {
 
   nouvelleQuestion(niveau = 1, type = "placer") {
     this.typeExo = type;
-    const config = creerConfigurationExoNiveau(niveau, this.opts);
+    const config = creerConfigurationExo(this.typeNombres, niveau);
 
 
 // Déplacement ici : après mise à jour de typeExo
@@ -404,7 +413,8 @@ terminerQuiz() {
     if (this.modeAffichage !== "boucle") return;
 
     const champ = document.getElementById("reponse");
-    const rep = champ.value.trim().replace(",", ".");
+    // "3 400" → "3400" (espace des milliers), sans toucher à "1 1/2"
+    const rep = champ.value.trim().replace(/(\d)\s+(?=\d{3}(?!\d))/g, "$1").replace(",", ".");
 
     const feedbackEl = document.getElementById("feedback");
 
@@ -420,7 +430,7 @@ terminerQuiz() {
     }
 
     const afficherReponseAttendue = (prefixe) => {
-      feedbackEl.innerHTML = `${prefixe} \\(${this.exercice.config.getValeurCible().toLatex()}\\)`;
+      feedbackEl.innerHTML = `${prefixe} \\(${this.exercice.config.getValeurCible().toLatex(this.opts)}\\)`;
       if (window.MathJax?.typesetPromise) MathJax.typesetPromise([feedbackEl]);
     };
 

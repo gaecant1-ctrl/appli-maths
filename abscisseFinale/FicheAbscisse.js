@@ -48,19 +48,17 @@ class FicheAbscisse {
 
   /* ---------------- Génération des exercices (sans DOM) ---------------- */
 
-  _niveauActuel() {
-    const el = document.getElementById('niveau-select');
-    return el ? parseInt(el.value, 10) : 5;
-  }
-
   _genererSerie() {
-    if (typeof creerConfigurationExoNiveau !== 'function') return [];
+    if (typeof creerConfigurationExo !== 'function') return [];
 
-    const niveau = this._niveauActuel();
+    // Type et niveau du panneau ("Mixte" tiré pour chaque droite). Le mode est
+    // ignoré : une fiche ne contient que des droites à lire.
+    const val = (id) => document.getElementById(id)?.value;
     const liste = [];
     for (let i = 0; i < this.nbExercices; i++) {
-      const opts = { nombreAff: random(["auto", "fraction", "fractionMixte"]) };
-      const config = creerConfigurationExoNiveau(niveau, opts);
+      const { type, niveau } = resoudreChoix(val('type-select'), 'lire', val('niveau-select'));
+      const opts = optsAffichage(type);
+      const config = creerConfigurationExo(type, niveau);
       liste.push({ index: i + 1, config, opts });
     }
     return liste;

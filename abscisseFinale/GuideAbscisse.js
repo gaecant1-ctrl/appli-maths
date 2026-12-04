@@ -59,13 +59,17 @@ class GuideAbscisse {
       <h3>Objectif</h3>
       <p>Entraîne-toi à placer ou à lire l'abscisse d'un point sur une droite graduée.</p>
 
-      <h3>Niveau</h3>
-      <p>Choisis un niveau dans le panneau de gauche : niveaux 1 et 2 (pas entiers), niveaux 3 et 4 (pas fractionnaires simples ou composés), niveau 5 (fractions), niveau 6 (décimaux), ou <b>Mixte</b> pour un niveau tiré au hasard à chaque question.</p>
-
       <h3>Type</h3>
-      <p><b>Placer</b> : place le point à l'abscisse demandée. <b>Lire</b> : indique l'abscisse du point affiché. <b>Mixte</b> : placer ou lire, tiré au hasard à chaque question.</p>
-      <p><b>Viser un décimal</b> : de loin, on ne voit que 0, 1, 2, 3. Clique sur la droite pour viser, puis « Zoomer » : l'intervalle visé s'agrandit et se partage en 10 (dixièmes, puis centièmes). « Valider » quand le viseur est au bon endroit.</p>
-      <p><b>Arrondir</b> : le point A est entre deux graduations ; la seconde droite est un zoom de la première. Donne l'arrondi de son abscisse à la précision demandée.</p>
+      <p>Choisis les nombres : <b>Entiers</b>, <b>Fractions</b> ou <b>Décimaux</b>.</p>
+
+      <h3>Mode</h3>
+      <p><b>Placer</b> : place le point à l'abscisse demandée. <b>Lire</b> : indique l'abscisse du point affiché. <b>Mixte</b> : un mode tiré au hasard à chaque question.</p>
+      <p>Pour les décimaux seulement :</p>
+      <p><b>Viser</b> : de loin, on ne voit que 0, 1, 2, 3. Clique sur la droite pour viser, puis « Zoomer » : l'intervalle visé s'agrandit et se partage en 10 (dixièmes, puis centièmes, puis millièmes). « Valider » quand le viseur est au bon endroit.</p>
+      <p><b>Arrondir</b> : le point A est entre deux graduations ; chaque droite est un zoom de la précédente. Donne l'arrondi de son abscisse à la précision demandée.</p>
+
+      <h3>Niveau</h3>
+      <p><b>Entiers</b> : petits pas ou grands pas. <b>Fractions</b> : unité partagée, pas fractionnaire ou repères fractionnaires. <b>Décimaux</b> : dixièmes, centièmes ou millièmes. <b>Mixte</b> : un niveau du type tiré au hasard à chaque question.</p>
 
       <h3>Curseur</h3>
       <p>Coche la case pour déplacer un curseur mobile par glisser-déposer ; décoche-la pour placer le point en cliquant directement sur la position voulue.</p>
