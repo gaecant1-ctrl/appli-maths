@@ -17,8 +17,6 @@ function etiquette(x, y, s, { couleur = NOIR, fond = "rgba(244,232,205,.95)", ta
 }
 // un personnage qui brille quand on peut aller le toucher
 function halo(x, y, r, t, actif) { if (!actif) return; const g = ctx.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, `rgba(255,230,150,${.35 + .15 * Math.sin(t / 8)})`); g.addColorStop(1, "rgba(255,230,150,0)"); ctx.fillStyle = g; rond(x, y, r); }
-// une marche, une planche… apparaît sous le crapaud : il est posé dessus, pas coincé dedans
-function degager(b) { if (recouvre(boiteHeros(), b)) { heros.y = b.y - HH; heros.vy = 0; } }
 const anime = (v, cible, vitesse = .04) => v < cible ? Math.min(cible, v + vitesse) : Math.max(cible, v - vitesse);
 const enAttente = () => gardien.etat === "attend";
 
@@ -87,105 +85,9 @@ const radCap = c => c * Math.PI / 180;
 // Jörmungandr, vu de dessus, fait le tour du drakkar : son long corps ondule sous l'eau, ses anneaux crèvent la surface
 // dans l'écume ; monte (0 à 1) : à chaque erreur, sa tête se dresse hors de l'eau, gueule ouverte
 const AVANCE = 70;          // la durée d'une avancée du drakkar, après une manœuvre juste
-function serpentDessus(t, P) {
-  if (P.serpPres <= 0) return;
-  const monte = P.serpent, N = 110, pts = [];
-  for (let k = 0; k <= N; k++) { const a = P.serpAng + k / N * Math.PI * 1.6, r = 78 + Math.sin(k * .22 + t / 16) * 5; pts.push([ROSE.x + Math.cos(a) * r * 1.32, ROSE.y + Math.sin(a) * r * .98]); }
-  // quand il attaque, sa tête plonge vers la proue du drakkar
-  if (monte > 0) { const b = radCap(P.capAff) - Math.PI / 2, cible = [ROSE.x + P.dx + Math.cos(b) * 20, ROSE.y + P.dy + Math.sin(b) * 20];
-    for (let k = N - 16; k <= N; k++) { const w = lisse((k - (N - 16)) / 16) * monte * .75; pts[k] = [pts[k][0] + (cible[0] - pts[k][0]) * w, pts[k][1] + (cible[1] - pts[k][1]) * w]; } }
-  // l'épaisseur : fine à la queue, large au milieu, l'encolure un peu plus mince ; plus grosse quand il monte
-  const ep = k => { const u = k / N; return (1.2 + 6.2 * Math.sin(Math.min(1, u * 1.15) * Math.PI * .5) * (u > .9 ? 1 - (u - .9) * 2.2 : 1)) * (1 + monte * .25); };
-  const tang = k => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(N, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
-  const bord = (k, c) => { const [tx, ty] = tang(k), e = ep(k) * c; return [pts[k][0] - ty * e, pts[k][1] + tx * e]; };
-  const corps = (k0, k1) => { ctx.beginPath(); for (let k = k0; k <= k1; k++) { const [x, y] = bord(k, 1); k === k0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } for (let k = k1; k >= k0; k--) { const [x, y] = bord(k, -1); ctx.lineTo(x, y); } ctx.closePath(); };
-  // hors de l'eau : des anneaux qui ondulent ; plus il monte, plus il sort
-  const dehors = k => Math.sin(k * .3 - t / 10) + monte * 1.2 - .7 + (k > N - 14 ? monte * 3 : 0) > 0;
-  // 1) le corps sous l'eau : une ombre sombre et floue
-  ctx.save(); ctx.filter = "blur(1.5px)"; ctx.globalAlpha = .55; ctx.fillStyle = "#0c2a2a"; corps(0, N); ctx.fill(); ctx.restore();
-  // 2) les parties hors de l'eau, une à une
-  const morceaux = []; let deb = null;
-  for (let k = 0; k <= N; k++) { if (dehors(k) && deb === null) deb = k; if ((!dehors(k) || k === N) && deb !== null) { morceaux.push([deb, dehors(k) ? k : k - 1]); deb = null; } }
-  for (const [k0, k1] of morceaux) {
-    if (k1 - k0 < 2) continue;
-    // l'ombre portée sur l'eau, puis le dos
-    ctx.save(); ctx.translate(2.4, 2.8); ctx.fillStyle = "rgba(5,20,30,.4)"; corps(k0, k1); ctx.fill(); ctx.restore();
-    corps(k0, k1); ctx.save(); ctx.clip();
-    const [mx, my] = pts[Math.round((k0 + k1) / 2)], g = ctx.createRadialGradient(mx - 4, my - 4, 1, mx, my, 40); g.addColorStop(0, "#5f9a6a"); g.addColorStop(.6, "#2f6a4a"); g.addColorStop(1, "#173a2e"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H);
-    // les écailles : des petites rangées en écaille de poisson, plus claires sur le haut du dos
-    for (let k = k0; k <= k1; k += 1.5) { const kk = Math.floor(k), [tx, ty] = tang(kk), e = ep(kk);
-      for (const c of [-.55, 0, .55]) { const x = pts[kk][0] - ty * e * c + tx * (k - kk) * 2, y = pts[kk][1] + tx * e * c + ty * (k - kk) * 2;
-        ctx.strokeStyle = c ? "rgba(10,30,20,.45)" : "rgba(160,220,170,.35)"; ctx.lineWidth = .35; ctx.beginPath(); ctx.arc(x, y, e * .33, Math.atan2(ty, tx) + Math.PI * .5, Math.atan2(ty, tx) + Math.PI * 1.5); ctx.stroke(); } }
-    // un reflet de lumière le long du dos
-    ctx.strokeStyle = "rgba(220,255,220,.18)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let k = k0; k <= k1; k++) { const [x, y] = bord(k, -.35); k === k0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = "rgba(8,25,20,.8)"; ctx.lineWidth = .5; corps(k0, k1); ctx.stroke();
-    // la crête : des piquants sur le milieu du dos, tournés vers la queue
-    for (let k = k0 + 1; k < k1 - 1; k += 2.2) { const kk = Math.round(k), [tx, ty] = tang(kk), [x, y] = pts[kk], e = ep(kk) * .45;
-      poly([[x + tx * e * .6, y + ty * e * .6], [x - tx * e * 1.6 - ty * e * .5, y - ty * e * 1.6 + tx * e * .5], [x - tx * e * .4, y - ty * e * .4]], "#c8b060"); }
-    // l'écume là où il crève la surface
-    for (const k of [k0, k1]) { if (k === N) continue; const [x, y] = pts[k], e = ep(k);
-      for (let j = 0; j < 7; j++) { const b = j * .9 + k, d = e * (.6 + .7 * bruit(j + k)), r = e * (.35 + .25 * bruit(j * 3 + k)) * (1 + .15 * Math.sin(t / 6 + j));
-        const g2 = ctx.createRadialGradient(x + Math.cos(b) * d, y + Math.sin(b) * d, 0, x + Math.cos(b) * d, y + Math.sin(b) * d, r); g2.addColorStop(0, "rgba(240,250,255,.55)"); g2.addColorStop(1, "rgba(240,250,255,0)"); ctx.fillStyle = g2; rond(x + Math.cos(b) * d, y + Math.sin(b) * d, r); }
-      for (let j = 0; j < 5; j++) { ctx.fillStyle = "rgba(240,250,255,.7)"; rond(x + Math.cos(j * 1.3 + t / 9) * e * 1.6, y + Math.sin(j * 1.3 + t / 9) * e * 1.2, .35 + bruit(j) * .3); } }
-  }
-  // 3) la tête : sous l'eau, une ombre ; quand il attaque, elle se dresse, grossit (elle approche), gueule ouverte
-  const [hx, hy] = pts[N], [tx, ty] = tang(N - 2), a = Math.atan2(ty, tx), s = 1 + monte * .55;
-  if (monte < .15) { ctx.save(); ctx.filter = "blur(1.5px)"; ctx.globalAlpha = .55; ctx.translate(hx, hy); ctx.rotate(a); ctx.fillStyle = "#0c2a2a"; ovale(4, 0, 9, 5.6); ctx.restore(); return; }
-  // la gerbe d'eau autour du cou
-  for (let j = 0; j < 14; j++) { const b = j / 14 * Math.PI * 2, d = 7 + monte * 8 + Math.sin(t / 3 + j) * 1.5; ctx.fillStyle = `rgba(235,248,255,${.5 * monte})`; rond(hx + Math.cos(b) * d, hy + Math.sin(b) * d * .8, .7 + bruit(j) * .8); }
-  { const g3 = ctx.createRadialGradient(hx, hy, 2, hx, hy, 12 + monte * 6); g3.addColorStop(0, "rgba(240,250,255,0)"); g3.addColorStop(.7, `rgba(240,250,255,${.4 * monte})`); g3.addColorStop(1, "rgba(240,250,255,0)"); ctx.fillStyle = g3; rond(hx, hy, 12 + monte * 6); }
-  ctx.save(); ctx.translate(hx, hy); ctx.rotate(a);
-  ctx.fillStyle = "rgba(5,20,30,.35)"; ctx.save(); ctx.translate(4 + monte * 6, 4 + monte * 6); ctx.scale(s, s); ovale(8, 0, 12, 7); ctx.restore();     // son ombre sur l'eau, d'autant plus loin qu'il est haut
-  ctx.scale(s, s);
-  const ouvre = Math.max(0, monte - .4) * 1.6 * (1 + .15 * Math.sin(t / 3));
-  // la mâchoire du bas (on la voit quand la gueule s'ouvre), la langue fourchue
-  if (ouvre > 0) { ctx.fillStyle = "#6a1020"; ctx.beginPath(); ctx.moveTo(2, -4); ctx.quadraticCurveTo(14, -5 - ouvre * 2, 19 + ouvre * 2, -1); ctx.lineTo(19 + ouvre * 2, 1); ctx.quadraticCurveTo(14, 5 + ouvre * 2, 2, 4); ctx.closePath(); ctx.fill();
-    trait([[8, 0], [20 + ouvre * 4, 0], [22 + ouvre * 4, -1.6]], "#d83048", .6); trait([[20 + ouvre * 4, 0], [22 + ouvre * 4, 1.6]], "#d83048", .6);
-    for (const c of [-1, 1]) for (let k = 0; k < 4; k++) poly([[10 + k * 2.4, c * (4.2 + ouvre * .6)], [11 + k * 2.4, c * (2.6 + ouvre * .2)], [12 + k * 2.4, c * (4 + ouvre * .6)]], "#f4f0e0"); }
-  // le crâne : large derrière, effilé vers le museau, en deux moitiés qui s'écartent quand il ouvre la gueule
-  const gt = ctx.createLinearGradient(0, -7, 0, 7); gt.addColorStop(0, "#2a5a40"); gt.addColorStop(.5, "#5a9a64"); gt.addColorStop(1, "#2a5a40");
-  for (const c of [-1, 1]) { ctx.save(); ctx.translate(0, c * ouvre * .9); ctx.rotate(c * ouvre * .05);
-    ctx.fillStyle = gt; ctx.beginPath(); ctx.moveTo(-2, 0); ctx.quadraticCurveTo(-1, c * 7.4, 6, c * 7); ctx.quadraticCurveTo(14, c * 5.4, 20, c * 1.6); ctx.quadraticCurveTo(21, c * .4, 20, 0); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "rgba(8,25,20,.7)"; ctx.lineWidth = .4; ctx.stroke();
-    for (let k = 0; k < 6; k++) { ctx.strokeStyle = "rgba(10,30,20,.4)"; ctx.lineWidth = .3; ctx.beginPath(); ctx.arc(2 + k * 2.8, c * (3.6 - k * .35), 1.3, 0, Math.PI * 2); ctx.stroke(); }
-    // l'arcade sourcilière, l'œil jaune à pupille fendue, la narine
-    ctx.fillStyle = "#1e4430"; ovale(6.5, c * 4.8, 3.4, 1.8, c * -.2);
-    ctx.fillStyle = "#ffd84a"; ovale(7, c * 5.6, 1.9, 1.3); ctx.fillStyle = NOIR; ovale(7.2, c * 5.6, .35, 1.1); ctx.fillStyle = "rgba(255,255,255,.7)"; rond(6.6, c * 5.2, .3);
-    ctx.fillStyle = "#0e2418"; ovale(18, c * 1.4, .7, .4);
-    ctx.restore(); }
-  // les cornes, vers l'arrière, et la crête du crâne
-  for (const c of [-1, 1]) poly([[0, c * 4.6], [-9, c * 8.4], [-1.4, c * 2.2]], "#d8c070");
-  for (let k = 0; k < 3; k++) poly([[1 - k * 3, 0], [-2.6 - k * 3, -1.4], [-2.6 - k * 3, 1.4]], "#c8b060");
-  ctx.restore();
-}
 // la traversée jusqu'au fjord, vue à hauteur de crapaud : la vue de dessus se fond (fin 40 → 70), puis le drakkar file
 // sur la mer, le soir tombe, et la côte du fjord arrive avec la caverne et la pierre runique (accostage vers la fin)
 const FIN_MER = { fondu: 40, cote: 55, arrivee: 220, total: 270 };
-// les anneaux de Jörmungandr vus de côté : des arches écailleuses qui sortent de la mer et y replongent, crête dorée, écume
-// (enfonce : 0 = bien sortis, 1 = disparus sous l'eau)
-function anneauxCote(x0, n, y, t, s, sortie = 1) {
-  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L, y + .5); ctx.clip();
-  for (let k = 0; k < n; k++) {
-    const x = x0 + k * 30 * s, R = (9 + 1.5 * Math.sin(t / 18 + k)) * s, h = R * (.25 + .75 * sortie) * (1 + .1 * Math.sin(t / 11 + k * 2)), ep = 3.6 * s;
-    const arche = (r, c) => { ctx.beginPath(); ctx.ellipse(x, y, r, h * r / R, 0, Math.PI, 0); ctx.strokeStyle = c; ctx.stroke(); };
-    ctx.lineCap = "butt";
-    ctx.lineWidth = ep + 1.2; arche(R, "#0e2a20");
-    const g = ctx.createLinearGradient(0, y - h - ep, 0, y); g.addColorStop(0, "#6aa874"); g.addColorStop(.5, "#2f6a4a"); g.addColorStop(1, "#173a2e");
-    ctx.lineWidth = ep; arche(R, g);
-    // les écailles et le reflet du dos
-    for (let j = 1; j < 10; j++) { const b = Math.PI + j / 10 * Math.PI, px = x + Math.cos(b) * R, py = y + Math.sin(b) * h; ctx.strokeStyle = "rgba(10,30,20,.5)"; ctx.lineWidth = .3; ctx.beginPath(); ctx.arc(px, py, ep * .3, b - 1.2, b + 1.2); ctx.stroke(); }
-    ctx.lineWidth = .7; ctx.beginPath(); ctx.ellipse(x, y, R + ep * .25, (h + ep * .25), 0, Math.PI * 1.15, Math.PI * 1.6); ctx.strokeStyle = "rgba(220,255,220,.3)"; ctx.stroke();
-    // la crête : des piquants dorés sur le dessus de l'arche
-    for (let j = 2; j < 9; j++) { const b = Math.PI + j / 10 * Math.PI, nx = Math.cos(b), ny = Math.sin(b) * h / R, px = x + nx * (R + ep * .4), py = y + ny * (R + ep * .4) * h / R / (h / R || 1);
-      const qx = x + Math.cos(b) * (R + ep * .4), qy = y + Math.sin(b) * (h + ep * .4); poly([[qx - 1 * s, qy], [qx + Math.cos(b - .4) * 3 * s, qy + Math.sin(b - .4) * 3 * s], [qx + 1 * s, qy]], "#d8c070"); }
-    // l'écume aux deux bouts, là où l'arche crève la surface
-    for (const c of [-1, 1]) for (let j = 0; j < 4; j++) { const fx = x + c * R + (bruit(j + k) - .5) * 5 * s, g2 = ctx.createRadialGradient(fx, y, 0, fx, y, 3 * s); g2.addColorStop(0, `rgba(240,250,255,${.6 * sortie})`); g2.addColorStop(1, "rgba(240,250,255,0)"); ctx.fillStyle = g2; ovale(fx, y - .5, 3.4 * s, 1.6 * s); }
-  }
-  ctx.restore();
-  // les reflets tremblés dans l'eau
-  ctx.globalAlpha = .18 * sortie; for (let k = 0; k < n; k++) { const x = x0 + k * 30 * s; ctx.fillStyle = "#2f6a4a"; for (let j = 0; j < 4; j++) ctx.fillRect(x - 9 * s + Math.sin(t / 7 + j) * 1.5, y + 1.5 + j * 2.2, 18 * s - j * 3, 1); } ctx.globalAlpha = 1;
-}
 function decorTraversee(P, t) {
   const u = Math.max(0, (P.fin - FIN_MER.cote) / (FIN_MER.total - FIN_MER.cote)), nuit = lisse(Math.min(1, u * 1.3));
   const vit = 1 - lisse(Math.max(0, (u - .7) / .3)), x = (P.fin - FIN_MER.cote) * 2.2 - Math.max(0, P.fin - FIN_MER.arrivee) * 1.1;
@@ -305,10 +207,33 @@ const PORTE_RUNES = { x: 202, y: 70, w: 14, h: 80 };
 // les blocs taillés de la porte (x0, y0, x1, y1), et le moment où chacun s'effondre
 const BLOCS_PORTE = [[200, 60, 213, 92], [213, 60, 236, 92], [200, 92, 222, 111], [222, 92, 236, 111], [200, 111, 210, 130], [210, 111, 236, 130], [200, 130, 220, 150], [220, 130, 236, 150]];
 const RETARD_BLOCS = [.05, 0, .15, .1, .25, .3, .42, .38];
+// le grand frêne Yggdrasil, la nuit : un tronc énorme et noueux, ses grandes branches qui couvrent le ciel, ses racines
+// qui plongent dans le sol ; un liseré vert d'aurore sur ses bords, de la mousse, quelques bouquets de feuilles
+function grandFrene(x, sol, t) {
+  const brun = "#2c2620", brunC = "#3d342b";
+  // les grandes branches : elles partent du haut du tronc et s'étalent jusqu'aux bords du ciel
+  const branche = (x0, y0, x1, y1, x2, y2, e0, e1) => { const n = 14; ctx.fillStyle = brun; ctx.beginPath();
+    const P2 = u => [(1 - u) * (1 - u) * x0 + 2 * u * (1 - u) * x1 + u * u * x2, (1 - u) * (1 - u) * y0 + 2 * u * (1 - u) * y1 + u * u * y2];
+    const gauche = [], droite = []; for (let k = 0; k <= n; k++) { const u = k / n, [px, py] = P2(u), [qx, qy] = P2(Math.min(1, u + .01)), a = Math.atan2(qy - py, qx - px) + Math.PI / 2, e = e0 + (e1 - e0) * u; gauche.push([px + Math.cos(a) * e, py + Math.sin(a) * e]); droite.push([px - Math.cos(a) * e, py - Math.sin(a) * e]); }
+    [...gauche, ...droite.reverse()].forEach(([px, py], k) => k ? ctx.lineTo(px, py) : ctx.moveTo(px, py)); ctx.closePath(); ctx.fill(); };
+  for (const [x1, y1, x2, y2, e] of [[60, 20, -10, 6, 5], [150, 18, 250, 8, 5], [80, 6, 30, -10, 3.4], [136, 4, 190, -10, 3.4], [92, 40, 40, 34, 3], [126, 38, 176, 30, 3], [104, 4, 96, -10, 3]]) branche(x, 56, x + (x1 - 108), y1, x + (x2 - 108), y2, e, .8);
+  for (const [bx, by, a] of [[40, 10, -.4], [70, 2, .2], [150, 0, -.2], [190, 6, .4], [20, 22, 0], [214, 16, 0]]) for (let k = 0; k < 3; k++) trait([[bx, by], [bx + Math.cos(a + k - 1) * 12, by - 6 + k * 3]], brun, .9);
+  // le tronc, noueux, avec ses sillons
+  ctx.fillStyle = degrade(40, sol, brunC, brun, "#221d18"); ctx.beginPath(); ctx.moveTo(x - 22, sol); ctx.quadraticCurveTo(x - 12, sol - 30, x - 15, sol - 60); ctx.quadraticCurveTo(x - 18, sol - 85, x - 12, sol - 104); ctx.lineTo(x + 12, sol - 104); ctx.quadraticCurveTo(x + 18, sol - 85, x + 15, sol - 60); ctx.quadraticCurveTo(x + 12, sol - 30, x + 22, sol); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = .7; for (let k = 0; k < 6; k++) { const dx = -9 + k * 3.6; ctx.beginPath(); ctx.moveTo(x + dx, sol - 100); ctx.quadraticCurveTo(x + dx + Math.sin(k) * 4, sol - 50, x + dx * 1.4, sol - 2); ctx.stroke(); }
+  for (const [dx, dy, r] of [[-6, -70, 3], [7, -44, 2.4], [-3, -30, 2]]) { ctx.fillStyle = "#1a1612"; ovale(x + dx, sol + dy, r, r * 1.3); ctx.strokeStyle = brunC; ctx.lineWidth = .5; ctx.beginPath(); ctx.ellipse(x + dx, sol + dy, r + .8, r * 1.3 + .8, 0, 0, 7); ctx.stroke(); }      // les nœuds
+  // les racines qui plongent dans le sol
+  for (const [dx, ex, h] of [[-18, -44, 6], [-10, -30, 4], [14, 40, 6], [20, 60, 5]]) { ctx.fillStyle = brun; ctx.beginPath(); ctx.moveTo(x + dx - 3, sol - h); ctx.quadraticCurveTo(x + (dx + ex) / 2, sol - h * .7, x + ex, sol + 1); ctx.lineTo(x + dx + 3, sol + 1); ctx.closePath(); ctx.fill(); }
+  // le liseré vert de l'aurore sur un bord du tronc, la mousse, quelques bouquets de feuilles
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = `rgba(120,255,190,${.18 + .06 * Math.sin(t / 40)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + 12, sol - 104); ctx.quadraticCurveTo(x + 18, sol - 85, x + 15, sol - 60); ctx.quadraticCurveTo(x + 12, sol - 30, x + 22, sol); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "rgba(80,120,60,.5)"; for (let k = 0; k < 12; k++) ovale(x - 14 + bruit(k + 80) * 28, sol - 96 + bruit(k + 81) * 90, 1.6 + bruit(k) * 2, .8);
+  for (const [lx, ly] of [[22, 12], [52, 0], [74, -4], [146, -2], [176, 4], [206, 14], [-2, 8], [238, 10]]) for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? "rgba(40,70,45,.85)" : "rgba(55,90,55,.85)"; ovale(lx + (bruit(k + lx) - .5) * 10, ly + (bruit(k + ly + 3) - .5) * 6 + 4, 4, 2.4, bruit(k) * 2); }
+}
 function decorRunes(P, t) {
   fjord("runes-nuit", { moment: "nuit", horizon: 132, neige: .7, foret: true, cascades: [21], graine: 2, sansDroite: true,
     premierPlan: () => falaiseNord([[186, 150], [188, 96], [192, 40], [206, 14], [216, 0], [240, 0], [240, 150]], "nuit", 7) }, t, () => aurore(t, 4, 50, 1.1));
   eauVivante(132, 150, t, "nuit"); brumeVivante(132, t, "nuit", .18);
+  grandFrene(108, 150, t);      // Yggdrasil, le grand frêne : Urd vit à son pied
   // la falaise et l'entrée de la caverne, à droite
   ctx.fillStyle = "#120e0b"; ctx.beginPath(); ctx.moveTo(200, 150); ctx.lineTo(200, 78); ctx.quadraticCurveTo(218, 62, 236, 78); ctx.lineTo(236, 150); ctx.closePath(); ctx.fill();
   if (P.porteAff > 0) { const g = ctx.createRadialGradient(222, 130, 2, 222, 130, 40); g.addColorStop(0, `rgba(255,200,110,${.5 * P.porteAff})`); g.addColorStop(1, "rgba(255,200,110,0)"); ctx.fillStyle = g; ctx.fillRect(196, 70, 44, 80); }
@@ -367,55 +292,7 @@ function decorRunes(P, t) {
   const cherchee = runique ? q.cherche[0] : null;
   steleRunes(64, 151, 64, 82, "", runique ? q.sait.map(l => ({ texte: l })) : [], t, { graine: 3, nuit: true, cherchee });
   steleRunes(152, 151, 64, 82, "", runique ? [{ texte: cherche, or: trouve }] : [], t, { graine: 9, eclat: P.eclat / 30, nuit: true, cherchee });
-  crapaudNordique(108, 150, 1.3, t, { dieu: "urd" });
-}
-
-// ============================================================
-//  ESCALE 5 — LE LAC GELÉ (les nombres décimaux)
-// ============================================================
-const BLOCS_GLACE = [104, 150, 196];
-const TROU = { x0: 40, x1: 64 };
-function toucheGlace(e2, P) {
-  if (!question || !question.glisse || suiteEnAttente) return false;
-  const F = P.fen;
-  if (e2.key === "ArrowLeft" || e2.key === "ArrowRight") { const p = P.pos + (e2.key === "ArrowLeft" ? -F.pas : F.pas); if (p >= F.a && p <= F.a + 10 * F.pas) { P.pos = p; P.dir = e2.key === "ArrowLeft" ? -1 : 1; son("glisse"); } return true; }
-  if ((e2.key === "ArrowDown" || e2.key === " ") && P.niveau < 2) { P.niveau++; P.fen = fenetreGlace(P.niveau, P.pos); P.zoom = 0; son("magie"); return true; }
-  if (e2.key === "ArrowUp" && P.niveau > 0) { P.niveau--; P.fen = fenetreGlace(P.niveau, P.pos); P.zoom = 0; son("pion"); return true; }
-  return false;
-}
-// la droite graduée du lac gelé : une fenêtre [a ; a + 10 × pas], en centièmes ; on zoome (pas = 100, 10, puis 1)
-const DROITE_GLACE = { x0: 22, x1: 218, y: 140 };
-const xGlace = (v, F) => DROITE_GLACE.x0 + (v - F.a) / (10 * F.pas) * (DROITE_GLACE.x1 - DROITE_GLACE.x0);
-const ecrire = c => nb(c / 100);                                  // un nombre en centièmes, écrit en décimal
-function fenetreGlace(niveau, pos) { const pas = [100, 10, 1][niveau]; return { a: niveau ? Math.floor(Math.min(pos, 999) / (10 * pas)) * 10 * pas : 0, pas }; }
-function decorGlace(P, t) {
-  fjord("glace", { moment: "nuit", horizon: 128, neige: .9, foret: true, gele: true, graine: 4 }, t, () => aurore(t, 6, 50, 1.5 + P.aurore * 1.5));
-  // le lac gelé, au premier plan
-  ctx.fillStyle = degrade(128, 180, "rgba(170,200,225,.25)", "rgba(110,145,175,.85)"); ctx.fillRect(0, 128, 240, 52);
-  ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = .35;
-  for (let k = 0; k < 14; k++) { const x = bruit(k) * 240, y = 150 + bruit(k + 1) * 28; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 8, y + 1); ctx.lineTo(x + 12, y - 1); ctx.stroke(); }
-  // la droite graduée, gravée dans la glace : seules les extrémités de la fenêtre sont écrites
-  const F = P.fenAff, D = DROITE_GLACE;
-  ctx.fillStyle = "rgba(230,245,255,.18)"; ctx.fillRect(D.x0 - 6, D.y - 12, D.x1 - D.x0 + 12, 24);
-  trait([[D.x0 - 4, D.y], [D.x1 + 4, D.y]], "rgba(240,250,255,.95)", 1);
-  for (let k = 0; k <= 10; k++) { const x = D.x0 + k * (D.x1 - D.x0) / 10, l = k === 0 || k === 10 ? 7 : k === 5 ? 5 : 3.4; trait([[x, D.y - l], [x, D.y + l * .5]], "rgba(240,250,255,.95)", k % 5 ? .6 : .9); }
-  const lab = { taille: 6.5, couleur: "#f4fbff", contour: "#1c3550" };
-  if (P.niveau === 0 && P.zoom >= 1) for (let k = 0; k <= 10; k++) texte(String(k), D.x0 + k * (D.x1 - D.x0) / 10, D.y + 9, lab);
-  else if (P.zoom >= 1) { texte(ecrire(P.fen.a), D.x0, D.y + 9, lab); texte(ecrire(P.fen.a + 10 * P.fen.pas), D.x1, D.y + 9, lab); }
-  // l'effet de loupe pendant le zoom
-  if (P.zoom < 1) { const u = P.zoom; ctx.strokeStyle = `rgba(220,240,255,${.8 * (1 - u)})`; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(xGlace(P.pos, F), D.y, 10 + u * 120, 0, Math.PI * 2); ctx.stroke(); }
-  // le trou de pêche (pour la question où l'on lit une abscisse)
-  if (P.trou != null) { const x = xGlace(P.trou, F); if (x > D.x0 - 8 && x < D.x1 + 8) { ctx.fillStyle = "#0e2a42"; ovale(x, D.y + 3, 3.4, 1.6); ctx.fillStyle = "rgba(200,230,255,.6)"; ovale(x, D.y + 2.4, 3.4, .5); trait([[x, D.y - 10], [x, D.y - 2]], "#f4fbff", .5); poly([[x, D.y - 10], [x + 6, D.y - 8.5], [x, D.y - 7]], "#c8302e"); } }
-  // la bonne position, montrée après une erreur
-  if (P.montre != null) { const x = xGlace(P.montre, F); if (x > D.x0 - 8 && x < D.x1 + 8) { trait([[x, D.y - 14], [x, D.y + 2]], "#7dff9a", 1); poly([[x, D.y - 14], [x + 6, D.y - 12], [x, D.y - 10]], "#7dff9a"); } }
-  // le crapaud qui glisse sur la droite
-  const xc = xGlace(P.posAff, F);
-  ctx.fillStyle = "rgba(255,255,255,.4)"; ovale(xc, D.y + 1, 7, 1.2);
-  dessinerCrapaud({ x: xc - HW / 2, y: D.y - HH - .5, auSol: true, dir: P.dir, vx: 0, vy: 0 }, t);
-  trait([[xc, D.y - 12], [xc, D.y + 3]], "rgba(255,220,120,.85)", .5);
-  if (P.eclat > 0) eclats(xc, D.y - 6, t, 12, 12);
-  flocons(t, 30, .2);
-  crapaudNordique(120, 126, .75, t, { dieu: "skadi" });
+  placerDieu(figUrd, {}, ...URD_APPUI, 108, 151, .4, t);      // Urd, la Norne, d'après le visuel
 }
 
 // ============================================================
@@ -451,14 +328,13 @@ function intrusGrotte(k) {
     if (seules.length === 1 && seules[0] === p) return { ...G, liste, p };
   }
 }
-const xStal = (P, k) => xRange(k);
 const departChute = k => 10 + bruit(k * 5 + 1) * 14;
 const piliersGrotte = (G, C) => G.liste.map((v, k) => k).filter(k => k !== G.p && C.t >= departChute(k) + 14).map(k => { const h = (BOUTS[k] - 12) * .45; return { x: xRange(k) - 4.4, y: 151 - h, w: 8.8, h }; });                          // chaque stalactite qui tombe a son petit retard
 // dehors : au crépuscule, en haut du torrent gelé ; la cascade gelée cache la grotte. Foncer à droite mène à une fausse
 // lueur (la glace est trop épaisse) ; le vrai passage est tout en haut : il faut monter par la gauche, de corniche en corniche
 // à gauche, un éperon rocheux en marches ; de son surplomb part un pont de neige gelée jusqu'au haut de la cascade
-const BLOCS_GROTTE = [[0, 150, 240, 30], [70, 132, 16, 18], [30, 106, 40, 44], [0, 80, 30, 70], [0, 0, 24, 50], [128, 128, 16, 22], [150, 112, 26, 38], [176, 70, 64, 80], [206, 0, 34, 44]];
-const PONT_GROTTE = [[30, 55, 36, 6], [66, 54, 40, 5], [106, 58, 36, 5], [142, 62, 34, 5]];
+const BLOCS_GROTTE = [[0, 150, 240, 30], [70, 132, 16, 18], [30, 106, 40, 44], [0, 80, 30, 70], [0, 0, 8, 44], [128, 128, 16, 22], [150, 112, 26, 38], [176, 70, 64, 80], [206, 0, 34, 44]];
+const PONT_GROTTE = [[10, 53, 56, 6], [66, 54, 40, 5], [106, 58, 36, 5], [142, 62, 34, 5]];
 function dehorsGrotte(P, t) {
   fjord("grotte-dehors", { moment: "aube", horizon: 128, neige: .9, foret: true, gele: true, graine: 4, sansDroite: true }, t);
   falaiseNord([[172, 150], [174, 70], [204, 70], [205, 34], [214, 10], [228, 0], [240, 0], [240, 150]], "aube", 5, { neige: .9 });
@@ -481,8 +357,8 @@ function dehorsGrotte(P, t) {
   ctx.fillStyle = degrade(148, 180, "#e4ecf4", "#a4b8cc"); ctx.fillRect(0, 149, 176, 31); ctx.fillRect(176, 150, 64, 30);
   ctx.fillStyle = "rgba(150,200,230,.55)"; ctx.beginPath(); ctx.moveTo(0, 164); ctx.quadraticCurveTo(90, 158, 176, 152); ctx.lineTo(220, 152); ctx.quadraticCurveTo(110, 168, 0, 175); ctx.closePath(); ctx.fill();
   // l'éperon rocheux, à gauche : deux marches, une niche, et le surplomb d'où part le pont
-  falaiseNord([[0, 0], [24, 0], [22, 30], [30, 50], [66, 54], [64, 61], [32, 63], [8, 66], [0, 68], [0, 80], [30, 80], [30, 106], [70, 106], [70, 150], [0, 150]], "aube", 9, { neige: .9 });
-  ctx.fillStyle = "rgba(240,248,255,.92)"; for (const [x, y, w] of [[0, 79, 30], [30, 105, 40], [30, 53.5, 36]]) ctx.fillRect(x, y, w, 1.6);
+  falaiseNord([[0, 0], [12, 0], [10, 28], [12, 50], [66, 54], [64, 60], [30, 60], [12, 59], [4, 46], [0, 46], [0, 80], [30, 80], [30, 106], [70, 106], [70, 150], [0, 150]], "aube", 9, { neige: .9 });
+  ctx.fillStyle = "rgba(240,248,255,.92)"; for (const [x, y, w] of [[0, 79, 30], [30, 105, 40], [12, 52, 54]]) ctx.fillRect(x, y, w, 1.6);
   // les blocs de glace du torrent, et le tas de glace au pied de la cascade
   for (const i of [1, 5, 6]) { const [x, y, w, h] = BLOCS_GROTTE[i]; ctx.fillStyle = degrade(y, y + h, "#e8f4fc", "#9cc0dc", "#6a90b0"); ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + 3); ctx.quadraticCurveTo(x, y, x + 3, y); ctx.lineTo(x + w - 3, y); ctx.quadraticCurveTo(x + w, y, x + w, y + 3); ctx.lineTo(x + w, y + h); ctx.closePath(); ctx.fill();
     ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(x + 1, y, w - 2, 1.2); trait([[x + w * .3, y + 3], [x + w * .45, y + h * .5]], "rgba(255,255,255,.4)", .4); }
@@ -491,10 +367,19 @@ function dehorsGrotte(P, t) {
   ctx.fillStyle = degrade(52, 72, "#ffffff", "#b8d4ea", "#7fa4c4"); ctx.beginPath(); dessus.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); dessous.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill();
   trait(dessus, "rgba(255,255,255,.95)", 1);
   for (let j = 0; j < 22; j++) { const x = 64 + j * 5.2, y = x < 104 ? 62 : x < 130 ? 62.5 + (x - 104) * .06 : 64 + (x - 130) * .18, h = 2 + bruit(j + 80) * 5; poly([[x - 1.2, y - .5], [x + 1.2, y - .5], [x, y + h]], "rgba(225,242,255,.85)"); }
+  // la brume : un voile général, plus épais vers le bas et à hauteur de la passerelle, et des nappes qui dérivent
+  ctx.fillStyle = degrade(0, H, "rgba(225,228,240,0)", "rgba(225,228,240,.28)", "rgba(225,228,240,.5)"); ctx.fillRect(0, 0, L, H);
+  for (let k = 0; k < 12; k++) { const x = (bruit(k + 600) * (L + 120) + t * .45 * (.6 + bruit(k))) % (L + 120) - 60, y = (k < 6 ? 58 + bruit(k + 610) * 46 : 120 + bruit(k + 610) * 34) + Math.sin(t / 40 + k * 1.7) * 4, a = .5 + .2 * Math.sin(t / 30 + k);
+    const g = ctx.createRadialGradient(x, y, 2, x, y, 60); g.addColorStop(0, `rgba(232,235,246,${a})`); g.addColorStop(1, "rgba(232,235,246,0)"); ctx.fillStyle = g; ovale(x, y, 70 + bruit(k) * 30, 14 + bruit(k + 2) * 8); }
   // il se glisse dans le passage
   if (P.vue === "entree") { ctx.save(); ctx.globalAlpha = Math.max(0, 1 - P.entree / 22); dessinerCrapaud({ ...heros, x: heros.x + P.entree * .7, auSol: true, vx: 1, vy: 0 }, t); ctx.restore(); }
 }
+function decorPasserelle(P, t) {
+  if (P.vue === "pont") { dessinerPont(P, t); return; }
+  dehorsGrotte(P, t); if (P.vue === "entree") { ctx.fillStyle = `rgba(6,16,32,${Math.min(1, P.entree / 30)})`; ctx.fillRect(0, 0, L, H); }
+}
 function decorGrotte(P, t) {
+  if (P.vue === "pont") { dessinerPont(P, t); return; }
   if (P.vue === "dehors" || P.vue === "entree") { dehorsGrotte(P, t); if (P.vue === "entree") { ctx.fillStyle = `rgba(6,16,32,${Math.min(1, P.entree / 30)})`; ctx.fillRect(0, 0, L, H); } return; }
   interieurGrotte(P, t);
   if (P.dedans < 30) { ctx.fillStyle = `rgba(6,16,32,${1 - P.dedans / 30})`; ctx.fillRect(0, 0, L, H); }
@@ -517,7 +402,7 @@ function interieurGrotte(P, t) {
   const lueur = (x, y, c, r = 22) => { ctx.save(); ctx.globalCompositeOperation = "lighter"; const gl = ctx.createRadialGradient(x, y, 1, x, y, r); gl.addColorStop(0, `rgba(${c},.7)`); gl.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = gl; rond(x, y, r); ctx.restore(); };
   if (!G) return;
   // Skadi, grande et évanescente, flotte dans le fond de la grotte, derrière les stalactites
-  ctx.save(); ctx.globalAlpha = .38 + .06 * Math.sin(t / 40); crapaudNordique(120, 132 + Math.sin(t / 50) * 3, 2.3, t, { dieu: "skadi" }); ctx.restore();
+  placerDieu(figSkadi, { rocher: false, loup: false }, ...SKADI_APPUI, 120, 146 + Math.sin(t / 50) * 2, .92, t, .4 + .06 * Math.sin(t / 40));      // Skadi, évanescente, dans le fond
   // à droite, le mur de glace ; le passage vers la salle suivante est en haut : on n'y arrive qu'en montant sur une stalactite tombée
   ctx.fillStyle = degrade(100, 150, "#dcecf8", "#8fb4d4", "#6a90b0"); ctx.fillRect(226, 100, 14, 50); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(226, 99, 14, 1.6);
   ctx.beginPath(); ctx.moveTo(228, 99); ctx.lineTo(228, 84); ctx.quadraticCurveTo(234, 72, 240, 74); ctx.lineTo(240, 99); ctx.closePath();
@@ -567,250 +452,160 @@ function verifierGrotte(P) {
 function salleGrotte(P) { P.chute = null; P.porte = false; Object.assign(heros, { x: 4, y: 150 - HH, vx: 0, vy: 0, auSol: true, dir: 1, etat: "libre" }); }
 
 // ============================================================
-//  ESCALE 9 — LE MARCHÉ DE HEDEBY (la proportionnalité)
+//  YGGDRASIL, LE FRÊNE DU MONDE (priorités, calcul astucieux) : chaque bonne réponse fait pousser une branche ;
+//  on grimpe de branche en branche jusqu'à Asgard, au-dessus des nuages
 // ============================================================
-const PALISSADE = { x: 206, y: 96, w: 10, h: 54 };
-function decorMarche(P, t) {
-  fjord("marche", { moment: "jour", horizon: 118, neige: .4, foret: true, cascades: [55], graine: 5, parois: 2 }, t);
-  rayons(t, "jour", .04); eauVivante(118, 134, t, "jour"); goelands(t, 4, 30);
-  for (const x of [70, 150, 196]) drakkar(x, 128, .38, t, { rames: 0, gonfle: .4, roulis: .03 });
-  // le rempart de terre de Hedeby, au bord de l'eau
-  ctx.fillStyle = "#6f8a4a"; ctx.beginPath(); ctx.moveTo(0, 132); ctx.quadraticCurveTo(120, 126, 240, 132); ctx.lineTo(240, 150); ctx.lineTo(0, 150); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "rgba(255,240,200,.25)"; ctx.fillRect(0, 130, 240, .6);
-  maisonLongue(164, 128, 34, 18, { t });
-  // les étals : auvents rayés, fourrures, ambre, tonneaux
-  for (const [x, c] of [[4, ROUGE], [56, BLEU]]) {
-    ctx.fillStyle = BOIS_F; ctx.fillRect(x + 2, 122, 1.4, 28); ctx.fillRect(x + 34, 122, 1.4, 28);
-    for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? CREME : c; ctx.fillRect(x + k * 6, 118, 6, 6); }
-    ctx.fillStyle = BOIS; ctx.fillRect(x, 138, 38, 3);
-  }
-  ctx.fillStyle = "#b07040"; ovale(14, 135, 6, 3); ctx.fillStyle = "#e0d4c0"; ovale(26, 135, 5, 2.6);
-  for (let k = 0; k < 5; k++) { ctx.fillStyle = `hsl(${30 + k * 6},90%,${50 + k * 3}%)`; rond(62 + k * 4, 136, 1.4); }
-  for (const x of [80, 86]) { ctx.fillStyle = "#7a4a22"; ctx.fillRect(x, 142, 5, 8); ctx.fillStyle = "#3a2616"; ctx.fillRect(x, 144, 5, .8); ctx.fillRect(x, 148, 5, .8); }
-  // le sol : des planches posées sur la boue (les rues de Hedeby)
-  ctx.fillStyle = degrade(150, 180, "#6b5236", "#3f2c1a"); ctx.fillRect(0, 150, 240, 30);
-  ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = .4; for (let x = 0; x < 240; x += 8) { ctx.beginPath(); ctx.moveTo(x, 150); ctx.lineTo(x, 156); ctx.stroke(); }
-  // la balance de Freyja : à gauche les fourrures, à droite les lingots d'argent
-  const bx = 146, by = 100, A = 24, inc = (1 - P.aff / 4) * .3;
-  ctx.fillStyle = BOIS_F; ctx.fillRect(bx - 1.4, by, 2.8, 50); ctx.fillRect(bx - 7, 147, 14, 3);
-  const [gx, gy] = [bx - A * Math.cos(inc), by + A * Math.sin(inc)], [dx, dy] = [bx + A * Math.cos(inc), by - A * Math.sin(inc)];
-  trait([[gx, gy], [dx, dy]], "#c0a060", 1.4); ctx.fillStyle = OR; rond(bx, by, 1.6);
-  for (const [x, y] of [[gx, gy], [dx, dy]]) { trait([[x, y], [x - 7, y + 16]], "#c0a060", .35); trait([[x, y], [x + 7, y + 16]], "#c0a060", .35); ctx.fillStyle = "#b8963a"; ovale(x, y + 16, 8, 1.8); }
-  ctx.fillStyle = "#b07040"; ovale(gx, gy + 13.6, 6.6, 3); ctx.fillStyle = "#8a5a30"; ovale(gx + 1, gy + 11.4, 4.8, 2.4); ctx.fillStyle = "#e0d4c0"; ovale(gx - 2, gy + 10, 3, 1.6);
-  for (let k = 0; k < Math.round(P.aff); k++) { const x = dx - 5.4 + (k % 2) * 5.6, y = dy + 12.6 - Math.floor(k / 2) * 2.4; ctx.fillStyle = "#d8dde2"; ctx.fillRect(x, y, 5, 2.2); ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(x, y, 5, .5); }
-  if (P.eclat > 0) eclats(dx, dy + 10, t, 12, 10);
-  // Freyja, la déesse de l'or au bonnet de fourrure
-  halo(108, 140, 16, t, enAttente());
-  idoleBois(108, 151, 1.5, t, { dieu: "freyja", parle: question || suiteEnAttente ? 1 : enAttente() ? .5 : 0 });
-  // la palissade et sa porte : elle s'ouvre quand la balance est en équilibre
-  ctx.fillStyle = BOIS_F; for (let x = 216; x < 240; x += 5) { ctx.fillRect(x, 92, 4.4, 58); poly([[x, 92], [x + 2.2, 88], [x + 4.4, 92]], BOIS_F); }
-  ctx.save(); ctx.translate(PALISSADE.x, 150);
-  const ouv = P.porteAff;
-  ctx.fillStyle = BOIS; ctx.fillRect(0, -54, PALISSADE.w * (1 - ouv * .85), 54);
-  ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = .4; ctx.strokeRect(0, -54, PALISSADE.w * (1 - ouv * .85), 54);
+// une tour ronde de pierre, cerclée d'or, au toit conique d'écailles dorées
+function tourDoree(x, base, w, h, t) {
+  const gp = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); gp.addColorStop(0, "#4a4036"); gp.addColorStop(.45, "#8a7c68"); gp.addColorStop(1, "#3a3229");
+  ctx.fillStyle = gp; ctx.fillRect(x - w / 2, base - h, w, h);
+  for (const y of [base - h + 1, base - h * .55, base - 2]) { ctx.fillStyle = "#d8a840"; ctx.fillRect(x - w / 2, y, w, .8); }
+  for (let k = 0; k < 3; k++) { const y = base - h * (.8 - k * .22); ctx.fillStyle = `rgba(255,200,110,${.75 + .25 * Math.sin(t / 7 + k + x)})`; ctx.beginPath(); ctx.moveTo(x - .8, y + 2.4); ctx.lineTo(x - .8, y); ctx.arc(x, y, .8, Math.PI, 0); ctx.lineTo(x + .8, y + 2.4); ctx.fill(); }
+  const top = base - h - w * 1.9;
+  toitEcailles([[x - w / 2 - 1.4, base - h + .5], [x, top], [x + w / 2 + 1.4, base - h + .5]], top, base - h, x - w / 2 - 2, x + w / 2 + 2, { or: true, nuit: true });
+  trait([[x, top], [x, top - 4]], "#f0d070", .5); ctx.fillStyle = "#fff0b0"; rond(x, top - 4.4, .7);
+}
+// un étage d'église en bois debout : un mur sombre à fenêtres dorées, un toit-jupe d'écailles d'or, un pignon aux dragons croisés
+function etageStave(cx, yb, w, hm, hp, t, dragons = true) {
+  ctx.fillStyle = degrade(yb - hm, yb, "#4a2e18", "#26160a"); ctx.fillRect(cx - w / 2, yb - hm, w, hm);
+  for (let x = cx - w / 2 + 1.5, k = 0; x < cx + w / 2 - 1; x += 3, k++) if (k % 2) { ctx.fillStyle = `rgba(255,200,110,${.7 + .3 * Math.sin(t / 6 + k + yb)})`; ctx.fillRect(x - .5, yb - hm * .72, 1, hm * .4); }
+  ctx.fillStyle = "#d8a840"; ctx.fillRect(cx - w / 2, yb - hm, w, .7); ctx.fillRect(cx - w / 2, yb - .8, w, .8);
+  const yt = yb - hm, e = 3.4;
+  toitEcailles([[cx - w / 2 - e, yb - hm * .25], [cx - w / 2 + 1, yt - hp * .45], [cx + w / 2 - 1, yt - hp * .45], [cx + w / 2 + e, yb - hm * .25]], yt - hp * .45, yb - hm * .25, cx - w / 2 - e, cx + w / 2 + e, { or: true, nuit: true });
+  toitEcailles([[cx - w * .32, yt - hp * .35], [cx, yt - hp], [cx + w * .32, yt - hp * .35]], yt - hp, yt - hp * .35, cx - w * .32, cx + w * .32, { or: true, nuit: true });
+  trait([[cx - w * .32, yt - hp * .35], [cx, yt - hp], [cx + w * .32, yt - hp * .35]], "#fff0b0", .5);
+  trait([[cx - w / 2 - e, yb - hm * .25], [cx - w / 2 + 1, yt - hp * .45], [cx + w / 2 - 1, yt - hp * .45], [cx + w / 2 + e, yb - hm * .25]], "#f6dc90", .4);
+  if (dragons) { teteDragonFaite(cx, yt - hp + .5, -1, .55, "#3a2410"); teteDragonFaite(cx, yt - hp + .5, 1, .55, "#3a2410");
+    teteDragonFaite(cx - w / 2 - e + .5, yb - hm * .25, -1, .4, "#3a2410"); teteDragonFaite(cx + w / 2 + e - .5, yb - hm * .25, 1, .4, "#3a2410"); }
+}
+// ASGARD, la ville d'or des dieux : au centre la grande halle d'Odin, trois étages d'écailles d'or et de dragons,
+// sa porte qui ruisselle de lumière ; de part et d'autre, deux halles et deux tours rondes
+function asgardDoree(cx, base, t, ouvert = 0) {
+  // l'aura d'or
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  const ga = ctx.createRadialGradient(cx, base - 30, 4, cx, base - 30, 80); ga.addColorStop(0, `rgba(255,200,110,${.26 + .06 * Math.sin(t / 20) + .08 * ouvert})`); ga.addColorStop(1, "rgba(255,200,110,0)"); ctx.fillStyle = ga; rond(cx, base - 30, 80);
+  // les rayons qui tournent lentement derrière la halle
+  for (let k = 0; k < 9; k++) { const a = -Math.PI / 2 + (k - 4) * .26 + Math.sin(t / 90 + k) * .03, l = 70 + 10 * Math.sin(t / 30 + k); ctx.fillStyle = `rgba(255,220,150,${.05 + .04 * ouvert})`; ctx.beginPath(); ctx.moveTo(cx, base - 40); ctx.lineTo(cx + Math.cos(a - .05) * l, base - 40 + Math.sin(a - .05) * l); ctx.lineTo(cx + Math.cos(a + .05) * l, base - 40 + Math.sin(a + .05) * l); ctx.closePath(); ctx.fill(); }
   ctx.restore();
-  ctx.fillStyle = BOIS_F; ctx.fillRect(204, 92, 2.4, 58);
+  // les deux tours rondes, aux bouts
+  tourDoree(cx - 30, base, 7, 30, t); tourDoree(cx + 31, base, 8, 36, t);
+  // les deux halles, de part et d'autre
+  halleRoyale(cx - 18, base, 26, 26, t, { nuit: true, or: true, banniere: false, porche: false });
+  halleRoyale(cx + 19, base, 26, 28, t, { nuit: true, or: true, banniere: false, porche: false });
+  // la grande halle d'Odin : trois étages
+  etageStave(cx, base, 24, 20, 14, t);
+  etageStave(cx, base - 26, 17, 10, 11, t);
+  etageStave(cx, base - 44, 10, 7, 14, t, false);
+  // la flèche, et l'aigle d'or au sommet
+  trait([[cx, base - 64], [cx, base - 70]], "#f0d070", .6);
+  ctx.fillStyle = "#f0d070"; ctx.beginPath(); ctx.moveTo(cx, base - 71); ctx.quadraticCurveTo(cx - 3, base - 74, cx - 5.5, base - 72); ctx.quadraticCurveTo(cx - 3, base - 72.4, cx, base - 70); ctx.quadraticCurveTo(cx + 3, base - 72.4, cx + 5.5, base - 72); ctx.quadraticCurveTo(cx + 3, base - 74, cx, base - 71); ctx.fill();
+  // la grande porte en arc, qui ruisselle de lumière
+  const pw = 8, ph = 15;
+  ctx.fillStyle = "#3a2410"; ctx.beginPath(); ctx.moveTo(cx - pw / 2 - 1.4, base); ctx.lineTo(cx - pw / 2 - 1.4, base - ph + pw / 2); ctx.arc(cx, base - ph + pw / 2, pw / 2 + 1.4, Math.PI, 0); ctx.lineTo(cx + pw / 2 + 1.4, base); ctx.fill();
+  ctx.strokeStyle = "#e8c060"; ctx.lineWidth = .6; ctx.stroke();
+  const gl = ctx.createLinearGradient(0, base - ph, 0, base); gl.addColorStop(0, "#fff6d8"); gl.addColorStop(1, `rgba(255,${200 + 40 * ouvert},120,1)`);
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.moveTo(cx - pw / 2, base); ctx.lineTo(cx - pw / 2, base - ph + pw / 2); ctx.arc(cx, base - ph + pw / 2, pw / 2, Math.PI, 0); ctx.lineTo(cx + pw / 2, base); ctx.fill();
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const gp = ctx.createRadialGradient(cx, base - 5, 1, cx, base - 5, 22 + 10 * ouvert); gp.addColorStop(0, `rgba(255,230,160,${.6 + .2 * Math.sin(t / 9)})`); gp.addColorStop(1, "rgba(255,230,160,0)"); ctx.fillStyle = gp; rond(cx, base - 5, 22 + 10 * ouvert); ctx.restore();
+  // deux torches de part et d'autre de la porte
+  for (const sx of [-1, 1]) { const tx = cx + sx * 9, ty = base - 10; trait([[tx, base], [tx, ty]], "#2a1a0c", .7); ctx.fillStyle = `rgba(255,${170 + 30 * Math.sin(t / 2.3 + sx)},70,.95)`; ovale(tx, ty - 1.2, .9, 1.6); }
 }
-
-// ============================================================
-//  ESCALE 10 — LE HALL DU JARL : le hnefatafl (le repérage dans le plan)
-// ============================================================
-const TAFL = { x: 120, y: 90, c: 15 };              // le centre du plateau (l'origine) et la taille d'une case
-const caseTafl = (a, b) => [TAFL.x + a * TAFL.c, TAFL.y - b * TAFL.c];
-const ATTAQUANTS = [[-4, -1], [-4, 0], [-4, 1], [-3, 0], [4, -1], [4, 0], [4, 1], [3, 0], [-1, 4], [0, 4], [1, 4], [0, 3], [-1, -4], [0, -4], [1, -4], [0, -3]];
-const occupe = (a, b) => ATTAQUANTS.some(([x, y]) => x === a && y === b) || (a === 0 && b === 0);
-function caseLibre(sauf = []) { let a, b; do { a = entier(-3, 3); b = entier(-3, 3); } while (occupe(a, b) || a === 0 || b === 0 || sauf.some(([x, y]) => x === a && y === b)); return [a, b]; }
-// l'arrivée devant la halle royale de Tyr, la nuit, sous l'aurore
-const INTRO_HALL = 170;
-function exterieurHalle(t, k) {
-  fjord("halle", { moment: "nuit", horizon: 116, neige: .9, foret: true, graine: 14, cascades: [141] }, t, () => aurore(t, 4, 50, 1.3));
-  eauVivante(116, 136, t, "nuit");
-  ctx.fillStyle = degrade(134, 180, "#d8e4ee", "#9fb2c4"); ctx.beginPath(); ctx.moveTo(0, 138); ctx.quadraticCurveTo(120, 128, 240, 138); ctx.lineTo(240, 180); ctx.lineTo(0, 180); ctx.closePath(); ctx.fill();
-  halleRoyale(116, 150, 176, 96, t, { nuit: true });
-  ctx.fillStyle = "rgba(255,190,90,.12)"; ovale(116, 156, 30, 5);
-  for (const x of [88, 144]) crapaudNordique(x, 153, 1.15, t, { dieu: "valkyrie" });
-  const u = Math.min(1, k / 110);
-  dessinerCrapaud({ x: 8 + u * 96, y: 160 - HH, auSol: true, dir: 1, vx: u < 1 ? 1.5 : 0, vy: 0 }, t);
-  flocons(t, 25, .2);
-  const a = Math.min(1, k / 30) * Math.min(1, (INTRO_HALL - 30 - k) / 20 + 1);
-  ctx.fillStyle = `rgba(10,14,24,${.55 * a})`; ctx.fillRect(40, 8, 160, 18);
-  texte("La halle de Tyr", 120, 17.5, { taille: 9, couleur: `rgba(243,212,140,${a})`, police: "Cinzel, Georgia, serif" });
-}
-function decorTafl(P, t) {
-  // le hall : murs de planches, piliers sculptés, le foyer qui rougeoie
-  ctx.fillStyle = degrade(0, H, "#3a2414", "#1a0f08"); ctx.fillRect(0, 0, L, H);
-  ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = .5; for (let x = 0; x < L; x += 7) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  const f = .5 + .15 * Math.sin(t / 5) + .1 * Math.sin(t / 2.3);
-  let g = ctx.createRadialGradient(TAFL.x, 178, 5, TAFL.x, 178, 140); g.addColorStop(0, `rgba(255,150,60,${f})`); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H);
-  for (const x of [12, 228]) { ctx.fillStyle = "#4a2e17"; ctx.fillRect(x - 5, 0, 10, H); for (let y = 10; y < H; y += 24) bouclierRond(x, y, 4.4, [ROUGE, BLEU, OR][(y / 24 | 0) % 3], "#f0e2c0"); }
-  // le plateau de hnefatafl : 9 × 9 cases ; les axes du repère passent par le trône, au centre
-  const c = TAFL.c, x0 = TAFL.x - 4.5 * c, y0 = TAFL.y - 4.5 * c;
-  ctx.fillStyle = "#c49a5e"; ctx.fillRect(x0 - 3, y0 - 3, 9 * c + 6, 9 * c + 6);
-  ctx.fillStyle = "#e0bd82"; ctx.fillRect(x0, y0, 9 * c, 9 * c);
-  ctx.strokeStyle = "#6a4526"; ctx.lineWidth = .5; for (let k = 0; k <= 9; k++) { ctx.beginPath(); ctx.moveTo(x0 + k * c, y0); ctx.lineTo(x0 + k * c, y0 + 9 * c); ctx.moveTo(x0, y0 + k * c); ctx.lineTo(x0 + 9 * c, y0 + k * c); ctx.stroke(); }
-  for (const [a, b] of [[0, 0], [-4, -4], [-4, 4], [4, -4], [4, 4]]) { const [x, y] = caseTafl(a, b); ctx.fillStyle = "rgba(106,69,38,.35)"; ctx.fillRect(x - c / 2 + .5, y - c / 2 + .5, c - 1, c - 1); trait([[x - 4, y - 4], [x + 4, y + 4]], "#6a4526", .4); trait([[x + 4, y - 4], [x - 4, y + 4]], "#6a4526", .4); }
-  // les axes gradués
-  trait([[x0 - 2, TAFL.y], [x0 + 9 * c + 5, TAFL.y]], "#1f4e8c", .7); trait([[TAFL.x, y0 + 9 * c + 2], [TAFL.x, y0 - 5]], "#1f4e8c", .7);
-  poly([[x0 + 9 * c + 6, TAFL.y], [x0 + 9 * c + 3, TAFL.y - 1.4], [x0 + 9 * c + 3, TAFL.y + 1.4]], "#1f4e8c"); poly([[TAFL.x, y0 - 6], [TAFL.x - 1.4, y0 - 3], [TAFL.x + 1.4, y0 - 3]], "#1f4e8c");
-  const lab = { taille: 5, couleur: "#123a74", contour: "rgba(255,248,230,.95)" };
-  for (let k = -4; k <= 4; k++) { if (!k) continue; texte(String(k), TAFL.x + k * c + 3.6, TAFL.y + 4.4, lab); texte(String(k), TAFL.x - 4.4, TAFL.y - k * c - 3.6, lab); }
-  texte("0", TAFL.x - 3.6, TAFL.y + 4.2, lab);
-  texte("x", x0 + 9 * c + 8, TAFL.y - 3, { taille: 4.4, couleur: "#9fc4ff", police: "Georgia, serif" }); texte("y", TAFL.x + 4, y0 - 6, { taille: 4.4, couleur: "#9fc4ff", police: "Georgia, serif" });
-  // les pions de Tyr (les attaquants, noirs)
-  for (const [a, b] of ATTAQUANTS) { if (P.pris.some(([x, y]) => x === a && y === b)) continue; const [x, y] = caseTafl(a, b); ctx.fillStyle = "rgba(0,0,0,.3)"; ovale(x + .6, y + 1, 4.6, 2); ctx.fillStyle = "#2a1c14"; rond(x, y, 4.2); ctx.fillStyle = "#4a3424"; rond(x - 1, y - 1, 1.6); }
-  // le pion à lire (une question sur deux) : un guerrier noir entouré de rouge
-  if (P.corbeau) { const [x, y] = caseTafl(...P.corbeau); ctx.fillStyle = "#2a1c14"; rond(x, y, 4.6); ctx.strokeStyle = `rgba(255,90,60,${.6 + .4 * Math.sin(t / 5)})`; ctx.lineWidth = .9; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.stroke(); corbeau(x - .5, y + 2, .55, t, 0, 1); }
-  // la bonne case, montrée après une erreur
-  if (P.montre) { const [x, y] = caseTafl(...P.montre); ctx.strokeStyle = "#2a8a3a"; ctx.lineWidth = 1.2; ctx.strokeRect(x - c / 2 + 1, y - c / 2 + 1, c - 2, c - 2); }
-  // le roi : le crapaud d'or
-  const [kx, ky] = caseTafl(P.rx, P.ry);
-  ctx.fillStyle = `rgba(255,230,150,${.35 + .2 * Math.sin(t / 7)})`; rond(kx, ky, 6.6);
-  ctx.save(); ctx.translate(kx, ky + 4); ctx.scale(.85, .85); dessinerCrapaud({ x: -HW / 2, y: -HH, auSol: true, dir: 1, vx: 0, vy: 0 }, t); ctx.restore();
-  if (P.eclat > 0) eclats(kx, ky, t, 10, 9);
-  // le Tyr, qui regarde la partie
-  idoleBois(226, 182, 2.3, t, { dieu: "tyr", parle: question || suiteEnAttente ? 1 : enAttente() ? .5 : 0 });
-  if (P.intro < INTRO_HALL) { ctx.globalAlpha = Math.min(1, (INTRO_HALL - P.intro) / 30); exterieurHalle(t, P.intro); ctx.globalAlpha = 1; }
-}
-
-function toucheTafl(e, P) {
-  if (!question || !question.placer || suiteEnAttente) return false;
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-  if (!d) return false;
-  P.px = Math.max(-4, Math.min(4, P.px + d[0])); P.py = Math.max(-4, Math.min(4, P.py + d[1])); son("pion");
-  return true;
-}
-
-// ============================================================
-//  ESCALE 12 — LE BIFRÖST, LE PONT ARC-EN-CIEL (priorités, calcul astucieux)
-// ============================================================
-const marcheArc = k => ({ x: 58 + 22 * k, y: 137 - 13 * k, w: 20, h: 4 });
-const COULEURS_ARC = ["#e0443a", "#f08a2a", "#f2d040", "#5ab84a", "#3a8ad8", "#8a5ad8"];
+// la toute fin : Heimdall devant la porte, puis on recule, et le serpent du monde et Huginn en or viennent se placer au-dessus
+const FIN_BIFROST = { dezoom: 30, embleme: 220, fin: 400 };
 function decorBifrost(P, t) {
-  fjord("bifrost", { moment: "nuit", horizon: 140, neige: .8, foret: true, graine: 6, cascades: [62], premierPlan: () => falaiseNord([[190, 180], [191, 96], [193, 74], [204, 71], [240, 70], [240, 180]], "nuit", 9, { neige: 1 }) }, t, () => aurore(t, 4, 60, 1 + P.fin / 60));
-  eauVivante(140, 150, t, "nuit");
-  // Asgard, en haut à droite : la Valhalla, toit couvert de boucliers d'or
-  halleRoyale(218, 72, 40, 32, t, { nuit: true, or: true, banniere: false });
-  // l'arc-en-ciel : les marches posées, chacune de sa couleur
-  for (let k = 0; k < 6; k++) {
-    const m = marcheArc(k), a = P.marches[k];
-    if (a <= 0) { ctx.strokeStyle = "rgba(255,255,255,.18)"; ctx.setLineDash([1.5, 1.5]); ctx.lineWidth = .4; ctx.strokeRect(m.x, m.y, m.w, m.h); ctx.setLineDash([]); continue; }
-    ctx.globalAlpha = a;
-    const gg = ctx.createRadialGradient(m.x + m.w / 2, m.y + 2, 1, m.x + m.w / 2, m.y + 2, 16); gg.addColorStop(0, COULEURS_ARC[k] + "aa"); gg.addColorStop(1, COULEURS_ARC[k] + "00"); ctx.fillStyle = gg; rond(m.x + m.w / 2, m.y + 2, 16);
-    for (let b = 0; b < 4; b++) { ctx.fillStyle = COULEURS_ARC[(k + b) % 6]; ctx.fillRect(m.x, m.y + b, m.w, 1); }
-    ctx.globalAlpha = 1;
+  const pf = P.porte || 0, F = FIN_BIFROST;
+  if (pf <= F.dezoom) { decorBifrostScene(P, t); return; }
+  // on recule le long de l'arc-en-ciel : l'inverse de la montée, Asgard (et Heimdall devant sa porte) repart au loin
+  const u = Math.min(1, (pf - F.dezoom) / (F.fin - F.dezoom)), e = u * u * (3 - 2 * u), Q = Object.create(P);
+  Q.av = 1 - e; Q.defile = P.defile - 9 * e; Q.bond = 0; Q.arc = Math.max(0, 1 - (pf - F.dezoom) / 90); Q.eau = 20 * e;
+  // et l'on place, en bas, sur l'eau, le serpent du monde et Huginn, tout en or
+  if (pf > F.embleme && IMG_EMBLEME.naturalWidth) Q.dessusYgg = yb => {
+    const a = Math.min(1, (pf - F.embleme) / 110), ew = 170, eh = ew * IMG_EMBLEME.naturalHeight / IMG_EMBLEME.naturalWidth, ex = (L - ew) / 2, ey = H - eh - 6 + (1 - a) * 8 + Math.sin(t / 40) * 1.2;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; const go = ctx.createRadialGradient(L / 2, ey + eh / 2, 10, L / 2, ey + eh / 2, 120); go.addColorStop(0, `rgba(255,210,120,${a * (.16 + .05 * Math.sin(t / 20))})`); go.addColorStop(1, "rgba(255,210,120,0)"); ctx.fillStyle = go; ctx.fillRect(0, 0, L, H); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a; ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 6 * echelle; ctx.drawImage(embleme(true), ex, ey, ew, eh); ctx.restore();
+  };
+  decorBifrostScene(Q, t);
+}
+function decorBifrostScene(P, t) {
+  const av = P.av, d = 1 - .84 * av, s = .26 / d, bob = -Math.abs(Math.sin(P.bond)) * 2.5;
+  const yb = 70 + 50 * av * av;             // le pied de la halle descend vers nous à mesure qu'on approche
+  ctx.save(); ctx.translate(0, bob);
+  // le fjord, la nuit, sous les aurores : il s'enfonce doucement à mesure qu'on monte sur l'arc-en-ciel
+  ciel("#02061a", "#0a1838", -4, 40);
+  ctx.save(); ctx.translate(0, 28 * av - (P.eau || 0));      // P.eau : à la toute fin, l'eau monte jusqu'aux racines d'Yggdrasil
+  fjord("bifrost-vue", { moment: "nuit", horizon: 128, neige: .8, foret: true, graine: 6, cascades: [40, 196] }, t, () => aurore(t, 2, 46, 1));
+  eauVivante(128, 190, t, "nuit"); brumeVivante(128, t, "nuit", .25);
+  ctx.restore();
+  if (P.eau) { ctx.fillStyle = "#171d25"; ctx.fillRect(0, H - P.eau - 1, L, P.eau + 1); }      // l'eau monte : on prolonge le fjord jusqu'en bas
+  // la lumière d'Asgard
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const ga = ctx.createRadialGradient(120, yb - 30 * s, 2, 120, yb - 30 * s, 40 + 50 * s); ga.addColorStop(0, `rgba(255,210,130,${.28 + .07 * av})`); ga.addColorStop(1, "rgba(255,210,130,0)"); ctx.fillStyle = ga; ctx.fillRect(0, -4, L, H + 8); ctx.restore();
+  // des lambeaux de brume, sous l'arc-en-ciel, qui défilent
+  for (let k = 0; k < 10; k++) { const z = ((k / 10) + P.defile * .15) % 1, y = 132 + z * z * 50, r = 6 + z * 30, x = (bruit(k) < .5 ? 60 - z * 90 : 180 + z * 90) + (bruit(k + 3) - .5) * 30; ctx.fillStyle = `rgba(150,170,205,${(.06 + .1 * z) * (P.arc ?? 1)})`; ovale(x, y, r, r * .22); }
+  // Yggdrasil, le frêne du monde : Asgard flotte devant son tronc, sa couronne couvre le ciel
+  ctx.save(); ctx.translate(120, yb); ctx.scale(s, s); ctx.translate(-120, -72); yggdrasil(120, 242, 380, t); ctx.restore();
+  if (P.dessusYgg) P.dessusYgg(yb);          // la toute fin : l'emblème d'or, entre l'arbre et Asgard
+  // l'île de nuages sous Asgard, et Asgard
+  for (let k = 0; k < 7; k++) { ctx.fillStyle = `rgba(200,210,235,${.5 - k * .04})`; ovale(120 + (k - 3) * 9 * s * 1.4, yb + 3 * s + (k % 2) * 2 * s, 16 * s * 1.4, 4.5 * s * 1.4); }
+  ctx.save(); ctx.translate(120, yb); ctx.scale(s, s); ctx.translate(-120, -72); asgardDoree(120, 72, t, Math.max(P.fin, P.appel / 60)); ctx.restore();
+  // l'appel du cor de Heimdall : des anneaux d'or qui partent de la porte
+  if (P.appel > 0) for (let k = 0; k < 3; k++) { const u = ((60 - P.appel) / 60 + k / 3) % 1; ctx.strokeStyle = `rgba(255,220,140,${.5 * (1 - u)})`; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(120, yb - 6 * s, 6 * s + u * 50, (6 * s + u * 50) * .5, 0, 0, Math.PI * 2); ctx.stroke(); }
+  // l'arc-en-ciel en perspective : six bandes, du bas de l'écran jusqu'à la porte
+  const ka = P.arc ?? 1;                    // à la toute fin, l'arc-en-ciel s'efface
+  ctx.globalAlpha = ka;
+  const hb = 82, ht = 4.2 * s, couleurs = ["#e0443a", "#f08a2a", "#f2d040", "#5ab84a", "#3a8ad8", "#8a5ad8"];
+  const bord = (u, z) => { const y = yb + (H + 6 - yb) * z, demi = ht + (hb - ht) * z, arc = Math.sin(Math.PI * (1 - z)) * 16 * (1 - .7 * av); return [120 - demi + 2 * demi * u, y - arc]; };
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const gg = ctx.createLinearGradient(0, yb, 0, H); gg.addColorStop(0, "rgba(255,255,255,.05)"); gg.addColorStop(1, "rgba(255,255,255,.25)"); ctx.fillStyle = gg;
+  ctx.beginPath(); for (let z = 0; z <= 1.001; z += .05) ctx.lineTo(...bord(-.08, z)); for (let z = 1; z >= -.001; z -= .05) ctx.lineTo(...bord(1.08, z)); ctx.closePath(); ctx.fill(); ctx.restore();
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = couleurs[i]; ctx.globalAlpha = ka * (.82 + .08 * Math.sin(t / 30 + i)); ctx.beginPath();
+    for (let z = 0; z <= 1.001; z += .05) ctx.lineTo(...bord(i / 6, z)); for (let z = 1; z >= -.001; z -= .05) ctx.lineTo(...bord((i + 1) / 6, z));
+    ctx.closePath(); ctx.fill();
   }
-  // le sol de Midgard (la terre des hommes… et des crapauds)
-  ctx.fillStyle = degrade(150, 180, "#2a3a2a", "#0e160e"); ctx.fillRect(0, 150, 192, 30);
-  for (let k = 0; k < 6; k++) sapin(8 + k * 32 + bruit(k) * 8, 150, 12 + bruit(k + 1) * 8, "#0e2018", .5);
-  // Heimdall, le gardien, et sa corne, Gjallarhorn
-  halo(28, 140, 18, t, enAttente());
-  crapaudNordique(28, 150, 1.5, t, { dieu: "heimdall" });
-  // à la fin : Huginn, le corbeau d'Odin, tourne au-dessus d'Asgard
-  if (P.fin) for (let k = 0; k < 1; k++) { const a = t / 30 + k * Math.PI; corbeau(216 + Math.cos(a) * 26, 26 + Math.sin(a) * 9, 1.1, t, 1, Math.sin(a) > 0 ? -1 : 1); }
+  ctx.globalAlpha = ka;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; for (let i = 0; i < 6; i++) { ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 2.4; ctx.beginPath(); for (let z = 0; z <= 1.001; z += .05) ctx.lineTo(...bord((i + .5) / 6, z)); ctx.stroke(); } ctx.restore();
+  // des traits de lumière qui filent sur l'arc (ils défilent quand on avance) et des étincelles
+  for (let k = 0; k < 10; k++) { const z = 1 - ((k / 10 + P.defile) % 1), zz = z * z; const [x0, y0] = bord(.05, zz), [x1] = bord(.95, zz); ctx.fillStyle = `rgba(255,255,255,${.04 + .1 * zz})`; ctx.fillRect(x0, y0 - .2 - zz * .5, x1 - x0, .4 + zz); }
+  for (let k = 0; k < 24; k++) { const z = ((bruit(k) + t / 400 + P.defile) % 1), zz = z * z, [x, y] = bord(bruit(k + 7), zz); ctx.fillStyle = `rgba(255,255,240,${.3 + .5 * Math.sin(t / 5 + k) ** 2})`; rond(x, y - 1 - zz * 3, .4 + zz * 1.2); }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  // à la fin, on reste devant Asgard : la porte s'ouvre dans la lumière
+  if (P.fin > 0) {
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; const gp = ctx.createRadialGradient(120, yb - 8 * s, 2, 120, yb - 8 * s, 90 * P.fin); gp.addColorStop(0, `rgba(255,236,180,${.45 * P.fin})`); gp.addColorStop(1, "rgba(255,236,180,0)"); ctx.fillStyle = gp; ctx.fillRect(0, 0, L, H); ctx.restore();
+    // Heimdall attend devant la porte
+    ctx.save(); ctx.globalAlpha = P.fin; crapaudNordique(120, yb + 1 * s, .55 * s / .26 * .3, t, { dieu: "heimdall" }); ctx.restore();
+  }
 }
 
 // ============================================================
 //  L'ACCUEIL : un drakkar sur le fjord, sous l'aurore boréale
 // ============================================================
 const IMG_EMBLEME = new Image(); IMG_EMBLEME.src = "img/embleme.png";
-function vignetteAccueil(t) {
+// l'emblème passé à l'or (pour la toute fin du voyage) : on le teinte une fois pour toutes, dans un canevas à part
+let EMBLEME_OR = null;
+function embleme(or) {
+  if (!or) return IMG_EMBLEME;
+  if (!EMBLEME_OR && IMG_EMBLEME.naturalWidth) {
+    const c = document.createElement("canvas"), w = c.width = IMG_EMBLEME.naturalWidth, h = c.height = IMG_EMBLEME.naturalHeight, g = c.getContext("2d");
+    g.drawImage(IMG_EMBLEME, 0, 0);
+    g.globalCompositeOperation = "multiply"; const d = g.createLinearGradient(0, 0, w, h); d.addColorStop(0, "#ffe9a8"); d.addColorStop(.45, "#f2c25a"); d.addColorStop(.7, "#c8902e"); d.addColorStop(1, "#ffdc85"); g.fillStyle = d; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "screen"; g.fillStyle = "rgba(120,70,0,.25)"; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = "destination-in"; g.drawImage(IMG_EMBLEME, 0, 0);
+    EMBLEME_OR = c;
+  }
+  return EMBLEME_OR || IMG_EMBLEME;
+}
+function vignetteAccueil(t, o = {}) {
   fjord("accueil", { moment: "nuit", horizon: 118, neige: .8, foret: true, cascades: [71, 76], graine: 7 }, t, () => aurore(t, 4, 56, 1.6));
   eauVivante(118, 180, t, "nuit"); brumeVivante(118, t, "nuit", .2);
   // l'emblème : le corbeau d'Odin et Jörmungandr, le serpent du monde, enlacés en forme d'infini, qui luit sous les aurores
   if (IMG_EMBLEME.naturalWidth) {
     const w = 178, h = w * IMG_EMBLEME.naturalHeight / IMG_EMBLEME.naturalWidth, x = (L - w) / 2, y = 6 + Math.sin(t / 40) * 1.2;
     ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(L / 2, y + h / 2, 10, L / 2, y + h / 2, 120); g.addColorStop(0, "rgba(140,255,215,.12)"); g.addColorStop(1, "rgba(140,255,215,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H); ctx.restore();
-    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 6 * echelle; ctx.globalAlpha = .95; ctx.drawImage(IMG_EMBLEME, x, y, w, h); ctx.restore();
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 6 * echelle; ctx.globalAlpha = .95; ctx.drawImage(embleme(o.or), x, y, w, h); ctx.restore();
+    if (o.or) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const go = ctx.createRadialGradient(L / 2, y + h / 2, 10, L / 2, y + h / 2, 110); go.addColorStop(0, `rgba(255,210,120,${.18 + .06 * Math.sin(t / 20)})`); go.addColorStop(1, "rgba(255,210,120,0)"); ctx.fillStyle = go; ctx.fillRect(0, 0, L, H); ctx.restore(); }
   }
   drakkar(118, 158, 1.3, t, { rames: 8, gonfle: .9 });
   dessinerCrapaud({ x: 110, y: 147.5 - HH, auSol: true, dir: 1, vx: 0, vy: 0 }, t);
   texte("ᚴᚱᛅᛒᛅᚢᚦ", L / 2, 175, { taille: 9, couleur: OR_C, police: "'Noto Sans Runic', 'Segoe UI Historic', 'Apple Symbols', serif", contour: NOIR });
-}
-
-// ============================================================
-//  LA DESCENTE EN LUGE (les angles du triangle) — la luge file, s'arrête à chaque porte de drapeaux
-// ============================================================
-const PENTE = .32, M_LUGE = 1.4, DEBUT_LUGE = 40, ACCEL_LUGE = 3;     // ACCEL : une seconde de la descente dure 1/3 de seconde à l'écran
-const SORTES_LUGE = ["vitesse", "distance", "temps", "kmh"];
-function descenteLuge(sorte) {
-  const vs = sorte === "kmh" ? [5, 10, 15, 20, 25] : [6, 8, 10, 12, 15, 16, 20];
-  for (;;) { const v = choisir(vs), T = entier(4, 12), D = v * T; if (D >= 60 && D <= 180) return { sorte, v, T, D }; }
-}
-const debutDescente = (P, k) => k ? P.portes[k - 1] : 0;
-const porteLuge = k => (P.portes || [])[k] ?? 9999;
-const FIN_LUGE_DE = P => P.portes[3] + 200;
-const penteY = w => w * PENTE;
-// une bannière triangulaire tendue entre deux poteaux, au-dessus de la piste (le triangle de la question)
-function banniereTriangle(xg, yg, xd, yd, haut, tri, t, eclat) {
-  // les poteaux et la traverse
-  trait([[xg, yg], [xg, haut]], "#3a2616", 1.4); trait([[xd, yd], [xd, haut]], "#3a2616", 1.4); trait([[xg - 3, haut + 2], [xd + 3, haut + 2]], "#4a2e17", 1.6);
-  for (const x of [xg, xd]) { ctx.fillStyle = "#f4f8fb"; ovale(x, x === xg ? yg : yd, 4, 1.4); }
-  const T = tri || { A: 60, B: 60, C: 60 };
-  // les sommets : A et B à la base, C en haut ; AB = 1, puis mise à l'échelle dans la bannière
-  const ra = T.A * Math.PI / 180, rb = T.B * Math.PI / 180, rc = T.C * Math.PI / 180, ac = Math.sin(rb) / Math.sin(rc);
-  const Cx = Math.cos(ra) * ac, Cy = Math.sin(ra) * ac, minX = Math.min(0, Cx), maxX = Math.max(1, Cx);
-  const larg = xd - xg - 22, hautMax = Math.min(yg, yd) - haut - 26, s = Math.min(larg / (maxX - minX), hautMax / Cy);
-  const ox = (xg + xd) / 2 - (minX + maxX) / 2 * s, oy = haut + 14 + Cy * s;
-  const P2 = (x, y) => [ox + x * s, oy - y * s], A = P2(0, 0), B = P2(1, 0), C = P2(Cx, Cy);
-  // les cordes qui la tiennent, l'étoffe, la bordure
-  for (const p of [A, B, C]) trait([[p[0], p[1]], [p[0] < (xg + xd) / 2 ? xg + 2 : xd - 2, haut + 2]], "rgba(60,40,20,.55)", .35);
-  ctx.save(); ctx.translate(Math.sin(t / 30) * .4, 0);
-  poly([A, B, C], "#efe2c2"); ctx.strokeStyle = eclat ? `rgba(255,${200 + 55 * eclat},90,1)` : "#9a2a1a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.lineTo(...C); ctx.closePath(); ctx.stroke();
-  if (!tri) { corbeau((A[0] + B[0] + C[0]) / 3 + 2, (A[1] + B[1] + C[1]) / 3 + 4, .9, t, 0, 1); ctx.restore(); return; }
-  // les marques : côtés égaux, angle droit
-  if (T.iso) for (const [p, q] of [[A, C], [B, C]]) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy), nx = -dy / l * 2.2, ny = dx / l * 2.2; trait([[mx - nx, my - ny], [mx + nx, my + ny]], "#1b130e", .7); }
-  // les angles : un arc, et la mesure (ou « ? » en rouge)
-  const coins = { A: [A, B, C], B: [B, C, A], C: [C, A, B] };
-  for (const nom of ["A", "B", "C"]) {
-    const [p, q1, q2] = coins[nom], a1 = Math.atan2(q1[1] - p[1], q1[0] - p[0]), a2 = Math.atan2(q2[1] - p[1], q2[0] - p[0]);
-    let d = a2 - a1; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-    const rA = 6.5, bis = a1 + d / 2, inconnu = T.inconnu === nom;
-    if (T.droit === nom) { const u1 = [Math.cos(a1) * 4, Math.sin(a1) * 4], u2 = [Math.cos(a2) * 4, Math.sin(a2) * 4]; trait([[p[0] + u1[0], p[1] + u1[1]], [p[0] + u1[0] + u2[0], p[1] + u1[1] + u2[1]], [p[0] + u2[0], p[1] + u2[1]]], "#1b130e", .6); }
-    else { ctx.strokeStyle = inconnu ? "#c8281e" : "#1b130e"; ctx.lineWidth = .7; ctx.beginPath(); ctx.arc(p[0], p[1], rA, a1, a1 + d, d < 0); ctx.stroke(); }
-    const lx = p[0] + Math.cos(bis) * (rA + 6.5), ly = p[1] + Math.sin(bis) * (rA + 6.5);
-    if (T.droit !== nom || inconnu) texte(inconnu ? "?" : `${T[nom]}°`, lx, ly, { taille: inconnu ? 7 : 5.4, couleur: inconnu ? "#c8281e" : "#1b130e" });
-  }
-  ctx.restore();
-}
-function decorLuge(P, t) {
-  fjord("luge", { moment: "aube", horizon: 96, neige: .95, foret: true, graine: 8, parois: 2 }, t);
-  eauVivante(96, 180, t, "aube"); rayons(t, "aube", .04);
-  // la caméra suit la luge : la luge reste à (70, 112)
-  const X = w => w - P.x + 70, Y = w => penteY(w) - penteY(P.x) + 112;
-  ctx.fillStyle = "#f4f8fb"; ctx.beginPath(); ctx.moveTo(X(P.x - 120), H);
-  for (let w = P.x - 120; w <= P.x + 220; w += 4) ctx.lineTo(X(w), Y(w) + Math.sin(w / 13) * .8);
-  ctx.lineTo(X(P.x + 220), H); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "rgba(150,180,210,.6)"; ctx.lineWidth = .5; ctx.beginPath(); for (let w = P.x - 120; w <= P.x + 220; w += 4) ctx.lineTo(X(w), Y(w) + 2.4); ctx.stroke();
-  // les sapins le long de la piste
-  for (let w = Math.floor((P.x - 120) / 37) * 37; w < P.x + 220; w += 37) if (bruit(w) > .3) sapin(X(w) + bruit(w + 1) * 10, Y(w) + 6 + bruit(w + 2) * 14, 14 + bruit(w + 3) * 10, "#1f3a2c", .8);
-  // les bornes tous les 20 m, et le panneau de distance de chaque porte (sous la neige quand la distance est à trouver)
-  for (let k = 0; k < 4; k++) {
-    const s = P.segs[k], w0 = debutDescente(P, k), w1 = P.portes[k], cachee = s.sorte === "distance";
-    if (X(w1) < -40 || X(w0) > 280) continue;
-    for (let m = 20; m < s.D; m += 20) { const w = w0 + DEBUT_LUGE + m * M_LUGE; if (X(w) < -10 || X(w) > 250) continue; const x = X(w), y = Y(w) + 5; ctx.fillStyle = "#5a3a1e"; ctx.fillRect(x - .9, y - 9, 1.8, 9); ctx.fillStyle = "#f4f8fb"; ovale(x, y - 9, 1.6, .7); if (!cachee) texte(`${m} m`, x, y - 12.5, { taille: 4, couleur: "#3a2616", contour: "rgba(255,255,255,.85)" }); }
-    // la porte : un drapeau rouge, un drapeau bleu, et son panneau
-    const passee = k < P.porte;
-    for (const [dx, c] of [[-10, ROUGE], [10, BLEU]]) { const x = X(w1 + dx), y = Y(w1 + dx); trait([[x, y], [x, y - 22]], "#3a2616", .8); poly([[x, y - 22], [x + 8, y - 19], [x, y - 16]], passee ? "#8aa07a" : c); }
-    ctx.fillStyle = BOIS; ctx.fillRect(X(w1) - 11, Y(w1) - 33, 22, 10); ctx.strokeStyle = "#3a2616"; ctx.lineWidth = .4; ctx.strokeRect(X(w1) - 11, Y(w1) - 33, 22, 10);
-    texte(cachee ? "❄ ❄ ❄" : `${s.D} m`, X(w1), Y(w1) - 28, { taille: 5.2, couleur: cachee ? "#e8f0f6" : OR_C });
-  }
-  // le village, en bas de la pente
-  { const w = FIN_LUGE_DE(P) + 30; if (X(w) < 300) { maisonLongue(X(w), Y(w) + 2, 30, 22, { neige: true, t }); maisonLongue(X(w) + 36, Y(w) + 14, 26, 20, { neige: true, t }); } }
-  // la luge et le crapaud, penchés comme la pente
-  ctx.save(); ctx.translate(70, 112); ctx.rotate(Math.atan(PENTE) + (P.chute > 0 ? (1 - P.chute / 50) * Math.PI * 2 : 0));
-  luge(0, 0, 1.1); dessinerCrapaud({ x: -HW / 2, y: -3.6 - HH, auSol: true, dir: 1, vx: P.v, vy: 0 }, t);
-  ctx.restore();
-  if (P.v > 1) for (let k = 0; k < 8; k++) { const u = ((t * 1.3 + k * 7) % 20) / 20; ctx.fillStyle = `rgba(255,255,255,${.8 * (1 - u)})`; rond(60 - u * 16 + bruit(k) * 4, 113 - u * 6 - bruit(k + 1) * 4, .8 + u); }
-  if (P.chute > 0) { ctx.fillStyle = `rgba(255,255,255,${P.chute / 50})`; for (let k = 0; k < 10; k++) rond(70 + Math.cos(k) * (50 - P.chute) * .4, 108 + Math.sin(k * 1.7) * (50 - P.chute) * .3, 2.4); }
-  // le sablier et le chrono de la descente en cours (masqué quand c'est le temps qu'on cherche)
-  if (P.porte < 4 && gardien.etat !== "fini") {
-    const s = P.segs[P.porte], cache = s.sorte === "temps";
-    ctx.fillStyle = "rgba(40,26,14,.82)"; ctx.fillRect(4, 4, 46, 18); ctx.strokeStyle = OR; ctx.lineWidth = .5; ctx.strokeRect(4, 4, 46, 18);
-    const u = Math.min(1, P.chrono / s.T); poly([[9, 7], [17, 7], [13, 13]], "rgba(240,220,160,.3)"); poly([[9, 19], [17, 19], [13, 13]], "rgba(240,220,160,.3)");
-    poly([[9 + 4 * u, 7 + 6 * u], [17 - 4 * u, 7 + 6 * u], [13, 13]], "#e8c878"); poly([[13 - 4 * u, 19], [13 + 4 * u, 19], [13, 19 - 6 * u]], "#e8c878"); trait([[9, 7], [17, 7]], OR, .6); trait([[9, 19], [17, 19]], OR, .6);
-    texte(cache ? "? s" : `${Math.floor(P.chrono + 1e-6)} s`, 34, 13.5, { taille: 8, couleur: OR_C });
-  }
-  flocons(t, 25, .6);
 }
 
 // ============================================================
@@ -829,7 +624,6 @@ function vueBoules(P) {   // la fenêtre affichée (interpolée pendant que l'an
   const a = de.a + (f.a - de.a) * u, b = de.a + de.W + (f.a + f.W - de.a - de.W) * u;
   return { a, W: b - a };
 }
-function fenetreDe(r) { return r % 10 === 0 ? { a: Math.min(200, Math.floor(r / 100) * 100), W: 100 } : { a: Math.floor(r / 10) * 10, W: 10 }; }
 function decorBoules(P, t) {
   // le paysage grossit avec la longue-vue : on zoome vers le morceau de droite regardé (ancré sur l'horizon)
   const V = vueBoules(P), z = Math.pow(300 / V.W, .25), cx0 = X0_B + (V.a + V.W / 2) * L_B / 300;
@@ -983,94 +777,9 @@ function decorIgloo(P, t) {
   if (P.eclat > 0) eclats(cx, 130, t, 12, 14);
   // Skadi et sa scie à neige
   halo(166, 140, 16, t, enAttente());
-  idoleBois(166, 151, 1.4, t, { dieu: "skadi", neige: true, parle: question || suiteEnAttente ? 1 : enAttente() ? .5 : 0 });
+  placerDieu(figSkadi, { rocher: false, loup: false }, ...SKADI_APPUI, 168, 151, .6, t);      // Skadi, d'après le visuel
 }
 function devantIgloo(P, t) { flocons(t, Math.round(90 * (1 - P.calme)) + 10, 3 * (1 - P.calme) + .2); if (P.calme < 1) { ctx.fillStyle = `rgba(230,240,250,${.18 * (1 - P.calme)})`; ctx.fillRect(0, 0, L, H); } }
-
-// ============================================================
-//  LE GÉANT DU GIVRE (tir à la corde : multiples et diviseurs) — vue de côté, scène fixe
-// ============================================================
-function decorGeant(P, t) {
-  fjord("geant", { moment: "hiver", horizon: 130, neige: 1, foret: true, gele: true, graine: 12, cascades: [121] }, t);
-  ctx.fillStyle = degrade(138, 180, "#f4f8fb", "#d0deea"); ctx.fillRect(0, 138, 240, 42);
-  // la ligne au milieu : une crevasse dans la glace
-  ctx.fillStyle = "#4a7aa8"; ctx.beginPath(); ctx.moveTo(116, 180); for (let y = 180; y > 140; y -= 5) ctx.lineTo(120 + (y % 10 ? 3 : -3), y); ctx.lineTo(124, 140); for (let y = 140; y < 180; y += 5) ctx.lineTo(124 + (y % 10 ? 3 : -2) + 3, y); ctx.closePath(); ctx.fill();
-  const d = P.pos * 10 + Math.sin(t / 3) * (P.effort ? .8 : .2);      // de combien la corde a glissé vers le crapaud (à gauche)
-  // le géant
-  const gx = 212 - d + P.assis * 6;
-  geantGivre(gx, 142, .82, t, { recul: P.effort > 0 ? -.3 : .15 * (1 - P.pos / 4), assis: P.assis, rire: P.assis ? 1 + Math.sin(t / 3) : 0 });
-  // la corde, du crapaud à la main du géant
-  const main = [gx - 31 * .82, 142 - 44 * .82 + P.assis * 8], pied = [98 - d, 136];
-  trait([[90 - d, 137], pied, main], "#a8814a", 1.4); trait([[90 - d, 137], pied, main], "rgba(255,240,200,.4)", .4);
-  const u = (120 - d - pied[0]) / (main[0] - pied[0]), rx = pied[0] + (main[0] - pied[0]) * u, ry = pied[1] + (main[1] - pied[1]) * u;
-  poly([[rx - 1.4, ry], [rx + 1.4, ry], [rx + 2, ry + 7], [rx - 2, ry + 7]], ROUGE);
-  // l'équipe du crapaud : Njörd, Skadi, le crapaud d'or, penchés en arrière
-  idoleBois(14, 151, 1.25, t, { dieu: "njord", neige: true, parle: P.eclat > 0 ? 1 : .3 });
-  idoleBois(34, 151, 1.1, t, { dieu: "skadi", neige: true, parle: P.eclat > 0 ? 1 : .3 });
-  ctx.save(); ctx.translate(96 - d, 147); ctx.rotate(-.18); dessinerCrapaud({ x: -HW / 2, y: -HH, auSol: true, dir: 1, vx: 0, vy: 0 }, t); ctx.restore();
-  if (P.eclat > 0) eclats(rx, ry, t, 10, 9);
-  if (P.assis > .5) { ctx.fillStyle = "rgba(255,255,255,.7)"; for (let k = 0; k < 8; k++) rond(gx + Math.cos(k) * 18, 142 - Math.abs(Math.sin(k * 1.7)) * 8, 3); }
-}
-
-// ============================================================
-//  LE CHANT DU SCALDE (les suites et les motifs) — dans le hall de Tyr, pendant le festin
-// ============================================================
-function fondHall(t) {
-  ctx.fillStyle = degrade(0, H, "#3a2414", "#1a0f08"); ctx.fillRect(0, 0, L, H);
-  ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = .5; for (let x = 0; x < L; x += 7) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  const f = .5 + .15 * Math.sin(t / 5) + .1 * Math.sin(t / 2.3), g = ctx.createRadialGradient(120, 178, 5, 120, 178, 140); g.addColorStop(0, `rgba(255,150,60,${f})`); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H);
-  for (const x of [12, 228]) { ctx.fillStyle = "#4a2e17"; ctx.fillRect(x - 5, 0, 10, H); for (let y = 10; y < H; y += 24) bouclierRond(x, y, 4.4, [ROUGE, BLEU, OR][(y / 24 | 0) % 3], "#f0e2c0"); }
-}
-function decorScalde(P, t) {
-  fondHall(t);
-  // la tapisserie : le motif du chant
-  ctx.fillStyle = "#7a2018"; ctx.fillRect(30, 10, 180, 44); ctx.strokeStyle = OR; ctx.lineWidth = 1; ctx.strokeRect(32, 12, 176, 40);
-  for (let x = 34; x < 206; x += 6) { ctx.fillStyle = OR; rond(x, 14.5, .7); rond(x, 49.5, .7); }
-  const q = question || (suiteEnAttente && questionCorrigee);
-  if (q && q.motif) { const n = q.motif.length, pas = Math.min(26, 168 / n); q.motif.forEach((m, k) => texte(m, 120 + (k - (n - 1) / 2) * pas, 32, { taille: q.runes ? 9 : (String(m).length > 3 ? 7 : 9), couleur: m === "?" ? "#ffe680" : CREME, police: q.runes ? "'Noto Sans Runic', 'Segoe UI Historic', 'Apple Symbols', serif" : "Georgia, serif" })); }
-  else texte("ᛋᚴᛅᛚᛏ", 120, 32, { taille: 10, couleur: CREME, police: "'Noto Sans Runic', 'Segoe UI Historic', 'Apple Symbols', serif" });
-  // la grande table du festin, ses bougies (une par chant réussi) et les convives
-  for (let k = 0; k < 4; k++) crapaudNordique(120 + k * 26, 140, 1.05, t, { dieu: ["njord", "freyja", "tyr", "skadi"][k] });
-  ctx.fillStyle = "#5a3a1e"; ctx.fillRect(96, 140, 120, 8); ctx.fillStyle = "#3f2713"; ctx.fillRect(100, 148, 4, 32); ctx.fillRect(206, 148, 4, 32);
-  for (let k = 0; k < 4; k++) bougie(112 + k * 28, 140, 6, k < gardien.justes, t);
-  ctx.fillStyle = "#b07040"; ovale(150, 138.6, 8, 2); ctx.fillStyle = "#d8b060"; ovale(178, 138.6, 5, 1.6);
-  // Bragi, le scalde, et sa harpe
-  crapaudNordique(50, 150, 1.5, t, { dieu: "bragi" });
-  for (let k = 0; k < 3; k++) { const u = ((t * .6 + k * 20) % 60) / 60; ctx.globalAlpha = 1 - u; texte(["♪", "♫", "♪"][k], 72 + k * 6 + Math.sin(t / 10 + k) * 3, 110 - u * 30, { taille: 7, couleur: OR_C }); } ctx.globalAlpha = 1;
-  if (P.eclat > 0) eclats(160, 120, t, 14, 22);
-}
-
-// ============================================================
-//  JÓL À ASGARD (les durées) — la fête du milieu de l'hiver : on décore le grand sapin jusqu'à l'étoile
-// ============================================================
-const BRANCHES = [[92, 136, 22], [124, 122, 22], [96, 108, 22], [126, 94, 22], [104, 80, 24]].map(([x, y, w]) => ({ x, y, w, h: 4 }));
-const COMPAGNONS = [
-  { x: 54, o: { dieu: "njord" }, nom: "Njörd" },
-  { x: 158, o: { dieu: "urd" }, nom: "Urd" },
-  { x: 175, o: { dieu: "freyja" }, nom: "Freyja" },
-  { x: 193, o: { dieu: "tyr" }, nom: "Tyr" },
-  { x: 211, o: { dieu: "heimdall" }, nom: "Heimdall" }
-];
-function decorJol(P, t) {
-  fjord("jol", { moment: "nuit", horizon: 116, neige: 1, foret: true, gele: true, graine: 13 }, t, () => aurore(t, 4, 60, 1.2 + P.etoile));
-  // le fjord gelé, au fond, où Jörmungandr pointe le bout du nez… avec un bonnet de Noël
-  anneauxSerpent(150, 200, 124, t, .5); teteSerpent(222, 126, .55, t, { bonnet: true, ouvert: P.etoile > 0 ? 1.5 + Math.sin(t / 6) : 0 });
-  // les halls d'Asgard sous la neige
-  halleRoyale(44, 128, 80, 44, t, { nuit: true, or: true, banniere: false });
-  ctx.fillStyle = degrade(126, 180, "#eef4f8", "#c4d4e2"); ctx.fillRect(0, 126, 240, 54);
-  // le grand sapin de Jól
-  sapinJol(116, 150, 100, t, gardien.justes, P.etoile);
-  // les branches décorées (une par bonne réponse) : on y grimpe
-  BRANCHES.forEach((b, k) => { const a = P.branches[k]; if (a <= 0) return; ctx.globalAlpha = a; ctx.fillStyle = "#5a3a1e"; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "#f4f8fb"; ctx.fillRect(b.x, b.y - .8, b.w, 1.4); bougie(b.x + 3, b.y, 3, true, t); bougie(b.x + b.w - 3, b.y, 3, true, t); ctx.globalAlpha = 1; });
-  // Odin, son chapeau, son cache-œil… et Huginn sur l'épaule
-  halo(30, 138, 18, t, enAttente());
-  crapaudNordique(30, 150, 1.5, t, { dieu: "odin" });
-  corbeau(24, 130, .9, t, 0, 1);
-  // les compagnons du voyage arrivent, un par bonne réponse
-  COMPAGNONS.forEach((c, k) => { const a = P.arrivees[k]; if (a <= 0) return; crapaudNordique(c.x, 150 - (1 - a) * 30, 1.2, t, c.o); });
-  if (P.etoile > 0) corbeau(96, 62, .9, t, 0, 1);
-}
-function devantJol(P, t) { flocons(t, 35, .3); }
 
 // ============================================================
 //  LES ESCALES
@@ -1081,17 +790,17 @@ const NIVEAUX = [
     depart: [4, 140], blocs: [[0, 150, 240, 30]],
     zone: { x: 22, y: 134, w: 20, h: 16 },
     sortie: { cx: 232, sol: 150, r: 7 },
-    bonnes: 4, compteur: "Boucliers posés :", muninn: null,
+    bonnes: 6, compteur: "Boucliers posés :", muninn: null,
     init: () => ({ rack: { n: 24, cols: 8, couleurs: Array(24).fill(null), peindre: false }, boucliersPoses: 0, eclat: 0, depart: 0 }),
-    question: (k, P) => [() => qBoucliersPeindre(P, true), () => qBoucliersLire(P), () => qBoucliersPeindre(P, false), () => qBoucliersSomme(P)][k](),
+    question: (k, P) => [() => qBoucliersPeindre(P, true), () => qBoucliersLire(P), () => qBoucliersPeindre(P, false), () => qBoucliersSomme(P), () => qBoucliersPeindrePct(P), () => qBoucliersLirePct(P)][k](),
     clic: clicChantier,
     bouton: P => question && question.peindre ? { texte: `✔ J'ai peint ${P.rack.couleurs.filter(Boolean).length} boucliers : je valide (Entrée)`, fn: () => traiterReponse(P.rack.couleurs.filter(Boolean).length === question.cible, question) } : null,
-    maj: P => { if (P.eclat > 0) P.eclat--; P.boucliersPoses = anime(P.boucliersPoses, 3 * gardien.justes, .08); },
+    maj: P => { if (P.eclat > 0) P.eclat--; P.boucliersPoses = anime(P.boucliersPoses, 2 * gardien.justes, .08); },
     effetBon: (P, k) => { P.eclat = 30; son("bois"); },
     effetFaux: (P, q) => { if (q.peindre) { const pos = P.rack.couleurs; pos.fill(null); for (let i = 0; i < q.cible; i++) pos[i] = "rouge"; } },
     passer: P => { P.boucliersPoses = 12; },
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? "Tous les boucliers sont peints et posés sur le Grand Serpent ! Va au bout du ponton, dans la lumière : on va remplir les cales." : gardien.etat === "questions" ? "Les boucliers peints rejoignent le bord du drakkar…" : "Bienvenue à Birka, petit crapaud d'or ! Le drakkar « Grand Serpent » doit partir avant l'hiver, mais ses boucliers ne sont pas peints. Va voir l'idole de Njörd, le dieu des navires, à gauche.",
-    aide: "← → pour marcher, espace ou ↑ pour sauter. Va toucher l'idole de Njörd, à gauche. Les fractions se voient sur le râtelier de boucliers. Quand il faut peindre, clique sur les boucliers (clique encore pour effacer) puis valide : par exemple, 3/8 de 24 boucliers, c'est 24 : 8 × 3 = 9 boucliers. Quand des boucliers sont déjà peints, compte-les et écris la fraction simplifiée (3/4 et non 18/24).",
+    attente: P => gardien.etat === "fini" ? "Tous les boucliers sont peints et posés sur le Grand Serpent ! Va au bout du ponton, dans la lumière : on va remplir les cales." : gardien.etat === "questions" ? "Les boucliers peints rejoignent le bord du drakkar…" : "Bienvenue à Birka, petit crapaud d'or ! Le drakkar « Grand Serpent » doit partir avant l'hiver, mais ses boucliers ne sont pas peints. Va voir l'idole de Njörd, le dieu des navires, à gauche.",
+    aide: "← → pour marcher, espace ou ↑ pour sauter. Va toucher l'idole de Njörd, à gauche. Les fractions se voient sur le râtelier de boucliers. Quand il faut peindre, clique sur les boucliers (clique encore pour effacer) puis valide : par exemple, 3/8 de 24 boucliers, c'est 24 : 8 × 3 = 9 boucliers. Quand des boucliers sont déjà peints, compte-les et écris la fraction simplifiée (3/4 et non 18/24). Pour finir, les pourcentages : 25 %, c'est 25 sur 100, donc 1/4 ; et 5 boucliers rouges sur 20, c'est 25 sur 100 (× 5), donc 25 %.",
     transition: "Les boucliers brillent sur le Grand Serpent ! Mais avant de partir, il faut remplir les cales : Leif t'envoie à l'embarcadère, chez le marchand. « Et méfie-toi : il ne vend qu'au poids de l'argent ! »"
   },
   {
@@ -1108,7 +817,7 @@ const NIVEAUX = [
     effetBon: (P, k, q) => { P.eclat = 30; son("argent"); P.charges.push(q.achat || "eau"); P.bourse = []; },
     effetFaux: P => { son("bois"); },
     passer: P => { P.charges = ["eau", "orge", "poisson", "biere"]; P.bourse = []; },
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? "Les cales sont pleines et la bourse est légère ! Monte à bord par la passerelle, au bout du quai." : gardien.etat === "questions" ? "Le nain range ton argent et charge les provisions sur le quai…" : "Au bout de l'embarcadère, un nain marchand tient son étal. Ici, l'argent se coupe et se pèse : va le voir.",
+    attente: P => gardien.etat === "fini" ? "Les cales sont pleines et la bourse est légère ! Monte à bord par la passerelle, au bout du quai." : gardien.etat === "questions" ? "Le nain range ton argent et charge les provisions sur le quai…" : "Au bout de l'embarcadère, un nain marchand tient son étal. Ici, l'argent se coupe et se pèse : va le voir.",
     aide: "← → pour marcher. Va voir le nain marchand. Une pièce se coupe au burin en 2 ou en 3 (1\u00a0=\u00a02/2\u00a0=\u00a03/3), et un morceau se recoupe. Sors des pièces de ta bourse, coupe-les, choisis les parts qui font le prix, puis paie. Les prix s'écrivent en nombres mixtes : 2\u00a0+\u00a01/3 pièce.",
     transition: "Le Grand Serpent glisse dans l'eau, ses boucliers peints le long du bord ! Leif le navigateur prend la barre : cap vers le large, sur la mer du Nord… On raconte qu'un serpent géant dort sous ces eaux."
   },
@@ -1134,7 +843,7 @@ const NIVEAUX = [
     },
     effetBon: (P, k) => { P.eclat = 30; son("magie"); if (k < 4) { P.avance = AVANCE; son("vent"); } },
     effetFaux: (P, q) => { P.montre = true; P.vague = 40; son("vague"); },
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? (P.fin > FIN_MER.cote ? "Le Grand Serpent file sur la mer du Nord. Le soir tombe, les aurores s'allument… et au fond d'un fjord, une pierre gravée luit sur la rive." : "Les manœuvres sont parfaites ! Le Grand Serpent file vers la côte des fjords…") : "Le drakkar vogue sur la mer du Nord. Pour prendre le vent et avancer, il faut tourner la proue exactement comme on te le demande.",
+    attente: P => gardien.etat === "fini" ? (P.fin > FIN_MER.cote ? "Le Grand Serpent file sur la mer du Nord. Le soir tombe, les aurores s'allument… et au fond d'un fjord, une pierre gravée luit sur la rive." : "Les manœuvres sont parfaites ! Le Grand Serpent file vers la côte des fjords…") : "Le drakkar vogue sur la mer du Nord. Pour prendre le vent et avancer, il faut tourner la proue exactement comme on te le demande.",
     aide: "Tu vois la mer d'en haut, le drakkar au centre de la rose des vents. On te demande de le faire tourner d'une fraction de tour : ← → le font tourner, vers la gauche ou vers la droite, par pas de 15°. Calcule d'abord l'angle : un tour, c'est 360°, donc 1/8 de tour = 360° : 8 = 45° et 3/8 de tour = 3 × 45° = 135°. Le trait doré marque le cap de départ (0°) ; l'éventail doré montre ce que tu as déjà tourné, et l'angle atteint s'affiche au bout. Une manœuvre juste : le vent se lève, la voile se gonfle et le drakkar avance jusqu'à un autre point de la mer. Une erreur : une vague déferle sur la proue, et la bonne manœuvre est montrée.",
     transition: "Le drakkar entre dans un fjord. Sur la rive, une grande pierre gravée garde l'entrée d'une caverne…"
   },
@@ -1152,12 +861,63 @@ const NIVEAUX = [
     finir: P => { P.porte = 1; son("rocher"); },
     passer: P => { P.gravees = 4; P.trouvees = [0, 1, 2, 3]; },
     sortieOuverte: P => P.porteAff >= 1,
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? "Les runes brillent, la porte de pierre s'effondre : entre dans la caverne, dans la lumière." : gardien.etat === "questions" ? "Urd grave une nouvelle ligne de runes…" : "Une porte de pierre ferme la caverne. Urd, la Norne qui grave les runes, peut l'ouvrir… si tu l'aides à déchiffrer la pierre. Va devant la pierre runique.",
+    attente: P => gardien.etat === "fini" ? "Les runes brillent, la porte de pierre s'effondre : entre dans la caverne, dans la lumière." : gardien.etat === "questions" ? "Urd grave une nouvelle ligne de runes…" : "Une porte de pierre ferme la caverne. Urd, la Norne qui grave les runes, peut l'ouvrir… si tu l'aides à déchiffrer la pierre. Va devant la pierre runique.",
     aide: "← → pour marcher, espace ou ↑ pour sauter. Va devant la pierre runique. Chaque ligne de runes cache une équation : trouve le nombre caché par la rune. Écris seulement le nombre. Avec les quatre lignes, la porte de la caverne s'ouvre.",
-    transition: "La caverne traverse la montagne et débouche sur une lande, sous les aurores. Une grande pierre à images s'y dresse : ses gravures sont presque effacées… mais une petite limace lumineuse rampe déjà sur la pierre."
+    transition: "La porte s'effondre. La caverne s'enfonce sous la montagne… et s'arrête au bord d'un lac noir et immobile. De l'autre côté, un tunnel continue. Dans l'eau, une longue forme ondule… des anneaux verts sortent de l'eau, puis replongent."
   },
   {
-    titre: "Escale 5", nom: "La pierre des aurores", court: "Limace", sorte: "gravure",
+    titre: "Escale 5", nom: "Le lac souterrain", court: "Lac", sorte: "lac", sansVol: true,
+    depart: [6, 70], blocs: [[0, 82, 64, 98], [184, 82, 56, 98]],
+    eau: { x0: 64, x1: 184, y: 126 },
+    zone: { x: 46, y: 66, w: 18, h: 16 }, qui: () => "Le lindorm, le serpent du lac",
+    sortie: { cx: 222, sol: 82, r: 7 },
+    bonnes: 5, compteur: "Piliers du gué :", muninn: null,
+    init: () => ({ piliers: 0, pil: [0, 0, 0, 0, 0], eclat: 0, aff: .55, cible: .55, grad: 1 }),
+    question: k => mLac(k),
+    maj: P => {
+      if (P.eclat > 0) P.eclat--;
+      // l'échelle : le niveau de la question ; après la réponse, le résultat, gradué au dénominateur commun
+      const q = question || questionCorrigee;
+      if (q && q.jauge) { P.grad = q.jauge.m; P.grad0 = q.jauge.g0; P.depart = q.jauge.avant; P.cible = question ? q.jauge.avant : q.a / q.b; }      // l'échelle est graduée au dénominateur commun
+      if (question) P.aff = anime(P.aff, P.cible, .02); else P.aff = anime(P.aff, P.cible, .004);      // après la réponse, l'eau monte ou baisse doucement
+      niv.eau.y = yEau(P.aff);
+      P.pil = P.pil.map((u, k) => anime(u, k < P.piliers ? 1 : 0, .012));
+    },
+    obstacles: (P, o) => LAC.piliers.forEach((x, k) => { if (P.pil[k] >= .98) o.push(BLOC_PILIER(x)); }),
+    effetBon: (P, k) => { P.piliers = k; P.eclat = 60; son("rocher"); },
+    passer: P => { P.piliers = 5; P.pil = [1, 1, 1, 1, 1]; },
+    sortieOuverte: P => P.pil[4] >= 1,
+    attente: P => gardien.etat === "fini" ? "Les cinq piliers du gué sont sortis de l'eau ! Le serpent replonge en sifflant : « Passe, petit crapaud… et ne glisse pas ! » Saute de pilier en pilier jusqu'au tunnel." : gardien.etat === "questions" ? "Le serpent siffle, et l'eau du lac lui obéit…" : "Un lac noir barre la caverne : pas moyen de passer ! Une échelle est gravée dans la pierre, au bord de l'eau. Avance au bord de la corniche : un long serpent nage dans l'eau : c'est le lindorm, le serpent du lac. Il viendra te parler.",
+    aide: "← → pour marcher, espace ou ↑ pour sauter. Va au bord de la corniche. L'échelle gravée dans la pierre, au bord de l'eau, va de 0 à 1 : on lit le niveau de l'eau en fraction de l'échelle. Pour ajouter ou soustraire deux fractions, il faut le même dénominateur : on ajoute (ou on soustrait) les numérateurs et on garde le dénominateur. Si les dénominateurs sont différents, on écrit d'abord les deux fractions avec un dénominateur commun, un nombre qui est dans les deux tables (pour 1/3 + 1/4 : 12, donc 4/12 + 3/12). L'échelle est graduée avec ce dénominateur commun. On n'ajoute jamais les dénominateurs ! Écris ta réponse comme une fraction, par exemple 5/8. Chaque bonne réponse fait sortir un pilier du gué. Si tu tombes à l'eau, tu reviens au bord.",
+    transition: "Le tunnel s'enfonce encore sous la montagne… et débouche dans une salle immense, où entre un bras de mer. Au milieu, un grand disque de pierre gravé de runes. Autour de lui s'enroule un serpent gigantesque, couvert d'écailles : Jörmungandr, le serpent de mer qui a attaqué ton drakkar !"
+  },
+  {
+    titre: "Escale 6", nom: "La salle du serpent", court: "Serpent", sorte: "disque", sansVol: true,
+    fixe: true, bonnes: 4, compteur: "Runes du disque :", muninn: null,
+    touches: "Lis le disque, puis écris ta réponse (une fraction irréductible) et valide avec Entrée.",
+    qui: () => "Jörmungandr, le serpent de mer",
+    init: () => ({ t: 0, runes: 0, eclat: 0, fin: 0, pose: false, rot: 0, rotCible: 0, saut: 0 }),
+    question: k => mDisque(k),
+    maj: P => {
+      P.t++; if (P.eclat > 0) P.eclat--;
+      if (P.t === 60 && !P.pose) { P.pose = true; poserQuestion(); }
+      // le disque tourne : un cran (1/8 de tour) par bonne réponse, puis un tour entier à la fin
+      const ecart = P.rotCible - P.rot; P.rot += Math.sign(ecart) * Math.min(Math.abs(ecart), Math.max(.004, Math.abs(ecart) * .035));
+      if (gardien.etat === "fini" && Math.abs(P.rotCible - P.rot) < .02) { if (P.fin === 0) son("vague"); P.fin = anime(P.fin, 1, .012); }
+      // le saut du crapaud dans le monde ouvert par le disque
+      if (P.saut > 0) { P.saut++; if (P.saut === 60) son("magie"); if (P.saut === 100) plateauFranchi(); }
+    },
+    effetBon: (P, k) => { P.runes = k; P.eclat = 40; P.rotCible += Math.PI / 4; son("rune"); },
+    finir: P => { son("magie"); P.rotCible += 2 * Math.PI; afficherQuestion(); },
+    bouton: P => gardien.etat === "fini" && P.fin >= 1 && !P.saut ? { texte: "Sauter dans le disque (Entrée)", fn: () => { P.saut = 1; son("saut"); } } : null,
+    passer: P => { P.runes = 4; P.fin = 1; P.rot = P.rotCible; },
+    testAvancer: P => { if (P.t < 60) { P.t = 59; return true; } return false; },
+    attente: P => gardien.etat === "fini" ? (P.fin < 1 ? "Les quatre runes brillent ! Le disque tourne, tourne… et s'ouvre : au milieu, un tourbillon de mer, qui aspire tout vers son centre noir !" : "Jörmungandr ricane : « Passe, petit crapaud… nous nous reverrons. » Le tourbillon t'attend : saute dedans !") : P.t < 60 ? "Tu entres dans la salle… Jörmungandr, enroulé autour d'un grand disque de pierre, te fixe de son œil jaune." : "Jörmungandr souffle sur le disque : des secteurs s'allument…",
+    aide: "Le disque est partagé en parts égales : compte les parts bleues et les parts vertes. Pour ajouter deux fractions, on les écrit avec le même dénominateur, puis on ajoute les numérateurs. Ensuite, on simplifie : on divise le numérateur et le dénominateur par un même nombre, jusqu'à ce qu'on ne puisse plus (par exemple 6/8 = 3/4). Écris la fraction irréductible. Chaque bonne réponse allume une rune de la bordure ; avec les quatre, Jörmungandr te laisse passer.",
+    transition: ""      // remplacé par le texte d'arrivée du chemin de la lande
+  },
+  {
+    titre: "Escale 7", nom: "La pierre des aurores", court: "Limace", sorte: "gravure", volVersChemin: true,
     fixe: true, bonnes: 3, compteur: "Gravures :", muninn: null,
     touches: "Compose le programme de la limace dans la fenêtre « Programme » : glisse les blocs, change les nombres, puis lance.",
     init: initGravure, maj: majGravure,
@@ -1167,37 +927,52 @@ const NIVEAUX = [
     transition: "Au matin, Huginn, le corbeau d'Odin, t'emporte dans les airs et te dépose dans un pré où fument des sources chaudes. La neige y a fondu… et la terre bouge."
   },
   {
-    titre: "Escale 6", nom: "La galerie de la taupe", court: "Taupe", sorte: "detour",
-    get fixe() { return !!P && P.vue !== "face"; },
-    depart: [4, 140], blocs: [[0, 150, 240, 30]],
-    obstacles: (P, o) => { if (P.vue === "face") o.push({ x: TAUPE_X - 50, y: 100, w: 70, h: 50 }); },
-    apresMouvement: P => { if (P.vue === "face" && !P.rencontre && heros.x + HW >= TAUPE_X - 54) { P.rencontre = 1; son("creuse"); afficherQuestion(); } },
-    bouton: P => P.vue === "face" && P.rencontre > 24 && !P.bascule && gardien.etat !== "fini" ? { texte: "⬇ Aider la taupe : voir le pré d'en haut (Entrée)", fn: () => { P.bascule = 1; son("allume"); afficherQuestion(); } } : null,
-    bonnes: 3, compteur: "Détours :", muninn: null,
-    touches: "← → pour marcher jusqu'à la taupe ; ensuite, compose son programme dans la fenêtre « Programme » : glisse les blocs, choisis les points, puis lance.",
-    init: initDetour, maj: majDetour, attente: panneauDetour, garderTexte: true,
-    passer: P => { P.manche = 2; P.exec = null; P.vue = "dessus"; P.sortie = 1; },
-    aide: "Va d'abord à la rencontre de la taupe, à droite. Ensuite, vue de dessus, dans le pré tiède des sources chaudes : la taupe part de A, tournée vers le haut, et veut rejoindre son garde-manger en B en creusant sa galerie. Elle ne peut pas creuser à travers les fondations de pierre (maison longue, rocher enfoui, grande halle). « s'orienter vers le point … » la fait tourner vers ce point ; « avancer jusqu'en … » la fait creuser tout droit, dans sa direction, de la distance qui la sépare de ce point : il faut donc s'orienter avant d'avancer. Le plus court chemin est fait de segments tendus d'un coin à l'autre, comme une corde tendue autour de l'obstacle : il passe par-dessus les creux, du bon côté.",
-    transition: "Huginn t'emporte et te dépose au pied de la montagne. Il faut monter, et plus on monte, plus il fait froid…"
+    titre: "Escale 8", nom: "La passerelle de glace", court: "Passerelle", sorte: "passerelle", sansVol: true,
+    get fixe() { return !!P && P.vue !== "dehors"; },
+    depart: [94, 140], blocs: BLOCS_GROTTE,
+    obstacles: (P, o) => { const [x, y, w, h] = PONT_GROTTE[0]; o.push({ x, y, w, h, traversable: true }); },
+    bonnes: 1, muninn: null,
+    touches: "← → pour marcher, espace ou ↑ pour sauter : trouve le passage. Sur la passerelle (vue de dessus) : ← → font pivoter le crapaud, espace le fait sauter (ou clique une dalle voisine).",
+    init: () => ({ vue: "dehors", entree: 0, bute: 0, pont: null, passee: false }),
+    touche: (e, P) => P.vue === "pont" && touchePont(e, P),
+    clic: (x, y, P, glisse) => { if (!glisse && P.vue === "pont") clicPont(x, y, P); },
+    apresMouvement: P => {
+      if (P.vue !== "dehors" || !heros.auSol) return;
+      // au bout du surplomb, la passerelle : on passe en vue de dessus, dalle par dalle
+      if (Math.abs(heros.y + HH - PONT_GROTTE[0][1]) < 1 && heros.x + HW / 2 > 58 && !P.passee) { P.vue = "pont"; P.pont = nouveauPont(0); heros.vx = 0; son("glace"); afficherQuestion(); return; }
+      if (Math.abs(heros.y + HH - 70) < 1 && heros.x + HW / 2 > 214) { P.vue = "entree"; P.entree = 0; heros.vx = 0; son("glace"); afficherQuestion(); }
+      else if (P.bute < 2 && heros.y + HH > 100 && heros.x + HW >= 175) { P.bute = 2; son("glace"); afficherQuestion(); }
+    },
+    passer: P => { P.vue = "entree"; P.entree = 0; },
+    testAvancer: P => { P.vue = "entree"; P.entree = 0; return true; },
+    maj: P => { if (P.vue === "pont") majPont(P); if (P.vue === "entree" && ++P.entree === 34) plateauFranchi(); },
+    attente: P => P.vue === "pont" ? `La passerelle de neige gelée est faite de dalles de glace. Ne saute que sur les dalles <b>égales à</b><div class="gros">${ecrireC(P.pont.n)}</div>quelle que soit leur écriture : les autres se brisent ! Pivote avec ← → et saute avec espace ; tu peux d'abord longer le bord pour choisir ta première dalle.` : P.vue === "entree" ? "Un passage, derrière les glaçons ! Tu te glisses dans la grotte…" : P.passee ? "Te voilà en haut de la cascade gelée ! Le passage est tout au bout, derrière les glaçons." : P.bute ? "La lueur est là, derrière la cascade… mais ici, la glace est bien trop épaisse ! Il doit y avoir un autre passage, plus haut. Et pour monter… regarde vers la gauche." : "En haut du torrent, le soir tombe. Derrière la cascade gelée brille une lueur bleue… Trouve le passage vers la grotte !",
+    aide: "Grimpe par l'éperon rocheux, à gauche, jusqu'au surplomb (en bas, la glace de la cascade est trop épaisse). La passerelle de neige gelée se traverse en vue de dessus : chaque dalle porte une écriture d'un nombre (décimal, fraction, décomposition, dixièmes, centièmes, pourcentage…). Ne saute que sur les dalles égales au nombre annoncé : un seul chemin traverse. Une mauvaise dalle se brise et tu tombes : remonte par l'éperon. Pour comparer, écris tout en décimal : 25/10 = 2,5 ; 2 + 5/100 = 2,05 ; 250 centièmes = 2,5 ; 250 % = 250/100 = 2,5 (100 %, c'est 1).",
+    transition: "Derrière les glaçons, le passage s'enfonce dans une grotte de glace. Ses stalactites portent d'étranges nombres gravés…"
   },
   {
-    titre: "Escale 7", nom: "La grotte de glace", court: "Grotte de glace", sorte: "grotte", sansVol: true,
-    get fixe() { return !!P && (P.vue === "entree" || P.vue === "ecrase" || P.vue === "passage"); },
+    titre: "Escale 9", nom: "La grotte de glace", court: "Grotte de glace", sorte: "grotte", sansVol: true,
+    get fixe() { return !!P && P.vue !== "dehors" && P.vue !== "dedans"; },
     depart: [94, 140],
     get blocs() { return P && P.vue === "dehors" ? BLOCS_GROTTE : [[0, 150, 240, 30], [226, 100, 14, 50]]; },
     get sortie() { return P && P.vue === "dedans" && gardien.etat === "fini" ? { cx: 234, sol: 100, r: 6 } : null; },
-    obstacles: (P, o) => { if (P.vue === "dehors") { for (const [x, y, w, h] of PONT_GROTTE) o.push({ x, y, w, h, traversable: true }); } else if (P.chute && P.G) o.push(...piliersGrotte(P.G, P.chute)); },
+    obstacles: (P, o) => { if (P.vue === "dehors") { const [x, y, w, h] = PONT_GROTTE[0]; o.push({ x, y, w, h, traversable: true }); } else if (P.chute && P.G) o.push(...piliersGrotte(P.G, P.chute)); },
     bonnes: 4, compteur: "Intruses trouvées :", sansEnchainer: true, muninn: null,
-    touches: "← → pour marcher, espace ou ↑ pour sauter. Dehors : trouve le passage. Dans la grotte : va sous l'intruse et appuie sur Entrée ; puis sors de là en sautant sur les stalactites tombées.",
-    init: () => ({ G: null, montre: null, eclat: 0, chute: null, porte: false, vue: "dehors", entree: 0, dedans: 0, passage: 0, bute: 0 }),
+    touches: "← → pour marcher, espace ou ↑ pour sauter. Va sous l'intruse et appuie sur Entrée ; puis sors de là en sautant sur les stalactites tombées.",
+    init: () => ({ G: null, montre: null, eclat: 0, chute: null, porte: false, vue: "dedans", entree: 0, dedans: 0, passage: 0, bute: 0, pont: null }),
+    demarrer: P => { salleGrotte(P); apres(30, poserQuestion); },
+    touche: (e, P) => P.vue === "pont" && touchePont(e, P),
+    clic: (x, y, P, glisse) => { if (!glisse && P.vue === "pont") clicPont(x, y, P); },
     apresMouvement: P => {
       if (P.vue === "dedans") { if (P.porte && gardien.etat !== "fini" && heros.auSol && Math.abs(heros.y + HH - 100) < 1 && heros.x + HW / 2 > 229) { P.vue = "passage"; P.passage = 0; heros.vx = 0; son("glace"); } return; }
       if (P.vue !== "dehors" || !heros.auSol) return;
+      // au bout du surplomb, la passerelle : on passe en vue de dessus, dalle par dalle
+      if (Math.abs(heros.y + HH - PONT_GROTTE[0][1]) < 1 && heros.x + HW / 2 > 58 && !P.passee) { P.vue = "pont"; P.pont = nouveauPont(0); heros.vx = 0; son("glace"); afficherQuestion(); return; }
       if (Math.abs(heros.y + HH - 70) < 1 && heros.x + HW / 2 > 214) { P.vue = "entree"; P.entree = 0; heros.vx = 0; son("glace"); afficherQuestion(); }
       else if (P.bute < 2 && heros.y + HH > 100 && heros.x + HW >= 175) { P.bute = 2; son("glace"); afficherQuestion(); }
     },
     passer: P => { P.vue = "dedans"; P.dedans = 30; salleGrotte(P); },
-    testAvancer: P => { if (P.vue === "dehors" || P.vue === "entree") { P.vue = "dedans"; P.dedans = 30; salleGrotte(P); poserQuestion(); return true; } if (P.porte && gardien.etat !== "fini") { P.vue = "passage"; P.passage = 0; return true; } return false; },
+    testAvancer: P => { if (P.vue === "dehors" || P.vue === "pont" || P.vue === "entree") { P.vue = "dedans"; P.dedans = 30; salleGrotte(P); poserQuestion(); return true; } if (P.porte && gardien.etat !== "fini") { P.vue = "passage"; P.passage = 0; return true; } return false; },
     question: (k, P) => {
       const G = intrusGrotte(k); P.G = G; P.montre = null; P.chute = null; P.porte = false;
       const n = ecrireM(G.x);
@@ -1207,6 +982,7 @@ const NIVEAUX = [
     },
     bouton: P => grottePrete(P) ? (sousStalactite() >= 0 ? { texte: "❄ Je me place ici (Entrée)", fn: () => verifierGrotte(P) } : { texte: "❄ Va sous une stalactite", fn: () => verifierGrotte(P) }) : null,
     maj: P => {
+      if (P.vue === "pont") majPont(P);
       if (P.vue === "entree" && ++P.entree === 34) { P.vue = "dedans"; P.dedans = 0; salleGrotte(P); afficherQuestion(); apres(30, poserQuestion); }
       if (P.vue === "dedans" && P.dedans < 30) P.dedans++;
       if (P.vue === "passage") { if (++P.passage === 20) { salleGrotte(P); poserQuestion(); } if (P.passage >= 40) { P.vue = "dedans"; afficherQuestion(); } }
@@ -1220,12 +996,12 @@ const NIVEAUX = [
     effetFaux: P => { P.montre = [P.G.p]; son("faux"); },
     // il se sort du pétrin : il remonte sur la stalactite qui l'a aplati, puis doit sauter jusqu'au passage
     apresFaux: P => { const C = P.chute, h = (BOUTS[C.g] - 12) * .45; P.vue = "dedans"; P.porte = true; Object.assign(heros, { x: xRange(C.g) - HW / 2, y: 151 - h - HH, vx: 0, vy: -4, auSol: false, etat: "libre" }); son("saut"); },
-    attente: P => P.vue === "dehors" ? (P.bute ? "La lueur est là, derrière la cascade… mais ici, la glace est bien trop épaisse ! Il doit y avoir un autre passage, plus haut. Et pour monter… regarde vers la gauche." : "En haut du torrent, le soir tombe. Derrière la cascade gelée brille une lueur bleue… Trouve le passage vers la grotte !") : P.vue === "entree" ? "Un passage, derrière les glaçons ! Tu te glisses dans la grotte…" : gardien.etat === "fini" ? "La grotte s'ouvre sur l'autre rive ! Saute de stalactite en stalactite jusqu'à la lumière." : P.vue === "ecrase" ? "Aïe ! La stalactite t'est tombée dessus…" : P.porte ? "Sors de là : le passage est en haut, à droite. Monte sur les stalactites tombées pour l'atteindre !" : "Dans la grotte de glace, des nombres sont gravés sur les stalactites… Skadi t'attend au fond.",
+    attente: P => P.vue === "pont" ? `La passerelle de neige gelée est faite de dalles de glace. Ne saute que sur les dalles <b>égales à</b><div class="gros">${ecrireC(P.pont.n)}</div>quelle que soit leur écriture : les autres se brisent ! Pivote avec ← → et saute avec espace ; tu peux d'abord longer le bord pour choisir ta première dalle.` : P.vue === "dehors" ? (P.passee ? "Te voilà en haut de la cascade gelée ! Le passage est tout au bout, derrière les glaçons." : P.bute ? "La lueur est là, derrière la cascade… mais ici, la glace est bien trop épaisse ! Il doit y avoir un autre passage, plus haut. Et pour monter… regarde vers la gauche." : "En haut du torrent, le soir tombe. Derrière la cascade gelée brille une lueur bleue… Trouve le passage vers la grotte !"): P.vue === "entree" ? "Un passage, derrière les glaçons ! Tu te glisses dans la grotte…" : gardien.etat === "fini" ? "La grotte s'ouvre sur l'autre rive ! Saute de stalactite en stalactite jusqu'à la lumière." : P.vue === "ecrase" ? "Aïe ! La stalactite t'est tombée dessus…" : P.porte ? "Sors de là : le passage est en haut, à droite. Monte sur les stalactites tombées pour l'atteindre !" : "Dans la grotte de glace, des nombres sont gravés sur les stalactites… Skadi t'attend au fond.",
     aide: "Les stalactites sont rangées du plus petit au plus grand nombre, de gauche à droite… sauf une. Lis-les dans l'ordre : l'intruse est celle qui casse l'ordre croissant (plus grande que sa voisine de droite, ou plus petite que sa voisine de gauche). Pour comparer deux nombres décimaux : d'abord la partie entière, puis les dixièmes, puis les centièmes… Attention : 3,5 est plus grand que 3,465 (5 dixièmes contre 4), même s'il a moins de chiffres. Place-toi sous l'intruse : toutes les autres tombent, elle seule tient.",
     transition: "Tu traverses toute la grotte et ressors de l'autre côté, au matin, sur un plateau enneigé presque au sommet. La voix de Skadi résonne sur le plateau : « J'ai changé quatre corbeaux d'Odin en lièvres des neiges, et ils se cachent sous la neige. Prends mon arc magique, petit crapaud : chasse-les ! Chaque flèche qui touche rend son corbeau à Odin. »"
   },
   {
-    titre: "Escale 8", nom: "La chasse magique de Skadi", court: "Chasse", sorte: "boules", sansVol: true,
+    titre: "Escale 10", nom: "La chasse magique de Skadi", court: "Chasse", sorte: "boules", sansVol: true,
     fixe: true, bonnes: 4, compteur: "Corbeaux libérés :", delai: 95, muninn: null,
     touches: "Le viseur suit la souris : clique pour viser, puis « Viser » pour agrandir ; « Tirer » quand tu y es. « ↩ Dézoomer » en haut à gauche. Clavier : ← → déplacer le viseur, ↑ viser, ↓ dézoomer, Entrée tirer.",
     init: () => ({ vise: null, fen: { a: 0, W: 300 }, ouvre: null, choisie: false, cibles: [], touchees: [], app: 99, boule: null, impact: null, montre: null, splat: 0, fin: 0 }),
@@ -1256,16 +1032,16 @@ const NIVEAUX = [
     },
     effetBon: (P, k, q) => { P.touchees.push(q.r); P.app = 11; son("magie"); },
     effetFaux: (P, q) => { P.rate = P.impact ? P.impact.x : null; son("faux"); },
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? "Les quatre lièvres sont redevenus des corbeaux et s'envolent vers Odin ! La voix de Skadi résonne : « Quelle chasse, petit crapaud ! »" : "Skadi t'a prêté son arc magique. Couché dans la neige, vise bien…",
+    attente: P => gardien.etat === "fini" ? "Les quatre lièvres sont redevenus des corbeaux et s'envolent vers Odin ! La voix de Skadi résonne : « Quelle chasse, petit crapaud ! »" : "Skadi t'a prêté son arc magique. Couché dans la neige, vise bien…",
     aide: "Skadi a changé quatre corbeaux en lièvres, cachés sous la neige : vise le bon point de la rangée de piquets ; touché, le lièvre redevient corbeau. De loin, on ne voit que 0, 1, 2, 3. Le viseur suit ta souris : clique pour viser une zone, puis « Viser » : l'intervalle où se trouve ton viseur s'agrandit et se partage en 10. Quand on voit assez finement pour atteindre le nombre, le viseur se colle aux piquets. Entre 1 et 2, on voit les dixièmes (1,1 ; 1,2…) ; entre 1,3 et 1,4, les centièmes (1,31 ; 1,32…). Seuls les deux bouts sont écrits : compte les piquets. Attention : 1,07 n'est pas 1,7 ! « ↩ Dézoomer », en haut à gauche, pour revoir de plus loin. Quand ton viseur est au bon endroit : « Tirer » !",
-    transition: "Le ciel s'assombrit, le vent se lève : une tempête de neige arrive ! L'idole de Skadi s'éveille : « Vite, un igloo ! »"
+    transition: "Le ciel s'assombrit, le vent se lève : une tempête de neige arrive ! Skadi surgit dans la tourmente : « Vite, un igloo ! »"
   },
   {
-    titre: "Escale 9", nom: "L'igloo dans la tempête", court: "Igloo", sorte: "igloo", sansVol: true,
+    titre: "Escale 11", nom: "L'igloo dans la tempête", court: "Igloo", sorte: "igloo", sansVol: true,
     depart: [4, 140], blocs: [[0, 150, 240, 30], [70, 142, 24, 8], [112, 136, 18, 14]],
     zone: { x: 150, y: 134, w: 22, h: 16 }, qui: () => "Skadi, la déesse de l'hiver",
     sortie: { cx: 208, sol: 150, r: 6 },
-    bonnes: 4, compteur: "Rangées de blocs :", muninn: 1,
+    bonnes: 4, compteur: "Rangées de blocs :", muninn: null,
     init: () => ({ couches: 0, aff: 0, eclat: 0, calme: 0 }),
     question: k => choisir(k < 2 ? [mVolumeBloc, mCubes] : [mLitres, mNombreBlocs, mHauteurPave])(),
     maj: P => { if (P.eclat > 0) P.eclat--; P.aff = anime(P.aff, P.couches, .04); if (gardien.etat === "fini") P.calme = anime(P.calme, 1, .01); },
@@ -1277,81 +1053,200 @@ const NIVEAUX = [
     effetBon: (P, k) => { P.couches = k; P.eclat = 30; son("bois"); },
     passer: P => { P.couches = 4; },
     dessinerDevant: devantIgloo,
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? "L'igloo est fini, la tempête se calme… Entre te mettre au chaud, dans la lumière !" : gardien.etat === "questions" ? "Une rangée de blocs de neige se taille et se pose toute seule…" : "La tempête te repousse en arrière ! Avance jusqu'à Skadi, près de l'igloo, en sautant par-dessus les congères.",
+    attente: P => gardien.etat === "fini" ? "L'igloo est fini, la tempête se calme… Entre te mettre au chaud, dans la lumière !" : gardien.etat === "questions" ? "Une rangée de blocs de neige se taille et se pose toute seule…" : "La tempête te repousse en arrière ! Avance jusqu'à Skadi, près de l'igloo, en sautant par-dessus les congères.",
     aide: "← → pour marcher, espace ou ↑ pour sauter. Le vent te pousse vers la gauche : avance quand même jusqu'à Skadi. Ses questions portent sur les volumes : volume d'un pavé = longueur × largeur × hauteur ; un cube de 1 dm de côté a un volume de 1 dm³, c'est-à-dire 1 litre. Chaque bonne réponse ajoute une rangée de blocs à l'igloo.",
-    transition: "À l'aube, la tempête est passée. Du sommet, tu vois tout en bas le fjord qui brille : il est temps de redescendre."
+    transition: "La tempête hurle toujours dehors. Bien au chaud dans l'igloo, tu fermes les yeux…"
   },
   {
-    titre: "Escale 10", nom: "Le raid du crapaud", court: "Raid", sorte: "raid", sansVol: true,
-    fixe: true, sansEnchainer: true, bonnes: 4, compteur: "Raids gagnés :", muninn: 3,
-    touches: "Clique sur l'étape suivante (elle brille) : ton drakkar y vogue et la longueur du trajet s'écrit. Reviens au point vert, puis réponds à droite.",
-    init: () => ({ R: null, nav: null, butin: 0, fin: 0, intro: 0, carte: false }),
-    bouton: P => P.intro === 124 && !P.pret ? { texte: "🗺 Voir la dalle de Tyr (Entrée)", fn: () => { P.pret = true; afficherQuestion(); } } : null,
-    demarrer: () => chargerGeoGebra(() => {}),
-    // la question ne vient qu'une fois le tour fait ; le raid, lui, est tiré avant (nouveauRaid)
-    question: (k, P) => ({ ...qRaid(P.R), bulle: ["Bienvenue à ma table de guerre, petit crapaud ! Ton drakkar a fait le tour du raid : combien de kilomètres a-t-il parcourus ?", "Un raid en triangle aux trois côtés égaux : combien de kilomètres en tout ?", "Un raid en L, tout en angles droits : combien de kilomètres en tout ?", "Dernier raid : une croix ! Combien de kilomètres en tout ?"][Math.min(k, 3)] }),
+    titre: "Un rêve", nom: "Le rêve de la caverne", court: "Rêve", sorte: "reve", chemin: true, sansVol: true,
+    fixe: true, bonnes: 5, pointFaux: 3, compteur: "Ruses de Loki déjouées :", muninn: null,
+    touches: "Loki affirme des choses : réponds Vrai ou Faux (touches 1 et 2). Puis clique sur « Se réveiller ».",
+    qui: () => "Loki, le dieu malin",
+    init: () => ({ t: 0, pose: false, pret: false, plonge: false }),
+    question: () => qMuninn(),
     maj: P => {
-      if (P.intro < INTRO_PORT) { if (P.intro === 124 && !P.pret) { if (!P.attendu) { P.attendu = true; afficherQuestion(); } return; }      // une pause : on lit, puis on clique pour voir la table
-        if (++P.intro === 6) son("cor"); if ([12, 37, 62, 87].includes(P.intro)) son("saut"); if (P.intro === 130) { son("magie"); afficherQuestion(); } }
-      else if (!P.carte && gardien.etat === "questions" && !question && (ggbRaid || ggbEchec)) { P.carte = true; montrerCarteRaid(true); nouveauRaid(P, 0); }
-      if (P.carte) majPion(P);
-      if (P.nav && P.nav.fait >= P.R.pts.length && !P.nav.pose && !question && !suiteEnAttente && gardien.etat === "questions") { P.nav.pose = true; poserQuestion(); }
-      if (gardien.etat === "fini") { if (++P.fin === 20) son("bravo"); if (P.fin === 90) { P.carte = false; montrerCarteRaid(false); plateauFranchi(); } }
+      if (!P.plonge) return;      // on attend que l'élève choisisse de plonger dans le rêve
+      if (P.t < REVE.arrivee || P.pret) P.t++;
+      if (P.t === REVE.sommeil + 40) son("magie");
+      if (P.t === REVE.sommeil || P.t === REVE.net) afficherQuestion();   // le texte suit le rêve
+      if (P.t >= REVE.arrivee && !P.pose) { P.pose = true; poserQuestion(); }
+      if (P.t >= REVE.fin) plateauFranchi();
     },
-    effetBon: (P, k, q) => { if (q.raid) { P.butin++; son("argent"); } apres(50, () => { if (gardien.etat === "questions") nouveauRaid(P, gardien.justes); }); },
-    apresFaux: P => nouveauRaid(P, gardien.justes),
-    testAvancer: P => { if (P.intro < INTRO_PORT) { P.intro = INTRO_PORT; return true; } if (!P.nav) return true; if (P.nav.fait < P.R.pts.length) { P.nav.en = false; P.nav.fait = P.R.pts.length; mesuresCle = ""; return true; } return false; },
-    passer: P => { P.butin = 3; },
-    attente: P => P.intro < 130 ? "La nuit est tombée sur le fjord. Sous les aurores, à la lueur des torches, on prépare un voyage : tonneaux, coffres, boucliers… Au fond, le drakkar attend à quai ; sur la grève, la grande dalle de pierre de Tyr." : P.intro < INTRO_PORT ? "Sur sa dalle de pierre, Tyr, le dieu de la guerre, trace la route du drakkar…" : gardien.etat === "fini" ? "Partie gagnée ! Tyr frappe la table de pierre de sa main gauche : « Quel chef de raid ! »" : !P.R ? "Tyr pose sa carte sur la table de pierre…" : P.nav && P.nav.en ? "Ton drakkar vogue vers l'étape suivante…" : P.nav && P.nav.fait === 0 ? "Voici ton drakkar, sur le point vert. Clique sur l'étape qui brille : il y voguera, et la longueur du trajet s'écrira." : "Clique sur l'étape qui brille pour continuer le raid, jusqu'au retour au point vert.",
-    aide: "Le raid se joue sur la carte de Tyr, en kilomètres. Mène ton drakkar d'étape en étape en cliquant sur l'étape qui brille : à chaque arrivée, la longueur du trajet s'écrit. Quand il est revenu au point vert, la distance parcourue, c'est la somme de tous les trajets (le périmètre du parcours). Additionne les nombres décimaux en alignant les virgules.",
-    transition: "Partie gagnée ! Tyr te salue de sa main gauche : « Tu es digne d'Asgard, petit crapaud. Va : la route des dieux t'attend. »"
+    bouton: P => !P.plonge ? { texte: "🌙 Plonge-toi dans ce rêve (Entrée)", fn: () => { P.plonge = true; afficherQuestion(); } } : gardien.etat === "fini" && !P.pret ? { texte: "☀ Se réveiller (Entrée)", fn: () => { P.pret = true; P.t = REVE.pause; son("allume"); afficherQuestion(); } } : null,
+    testAvancer: P => { if (P.t < REVE.arrivee) { P.plonge = true; P.t = REVE.arrivee; return true; } return false; },
+    passer: P => { P.pret = true; P.t = REVE.pause; },
+    attente: P => !P.plonge ? "La tempête hurle autour de l'igloo. Bien au chaud, tu fermes les yeux… et tu t'endors. Ce qui va suivre n'est qu'un rêve… et pourtant, les points gagnés ou perdus, eux, seront bien réels !" : gardien.etat === "fini" ? "Loki éclate de rire : « Pas mal, petit crapaud… Tu ne te laisses pas berner ! » Sa voix s'éloigne, le rêve se brouille…" : P.t < REVE.sommeil ? "Tes paupières sont lourdes… tu sombres doucement dans le sommeil…" : P.t < REVE.net ? "Peu à peu, des images flottent dans le noir… tu fais un rêve étrange." : "Dans ton rêve, tu entres dans une caverne pleine de runes vertes. Loki t'attend, un sourire en coin : « Je vais te dire des choses vraies… ou pas. À toi de trouver ! Si tu as raison, +1 point… mais si je t'ai eu, −3 ! »",
+    aide: "Loki affirme une règle ou un résultat : parfois c'est vrai, parfois c'est une erreur que l'on fait souvent. Réfléchis bien (et vérifie sur un exemple) avant de répondre Vrai ou Faux.",
+    transition: "Tu te réveilles : ce n'était qu'un rêve… La tempête est passée. Tu redescends de la montagne toute la journée, et la nuit tombe vite, en hiver. Au bord du fjord, on prépare un voyage : sur sa grande dalle de pierre, Tyr cherche un chef de raid pour mener son drakkar…"
   },
   {
-    titre: "Escale 11", nom: "Le Bifröst", court: "Bifröst", sorte: "bifrost", sansVol: true,
-    depart: [4, 140], blocs: [[0, 150, 240, 30], [192, 72, 48, 108]],
-    zone: { x: 20, y: 134, w: 20, h: 16 }, qui: () => "Heimdall, le gardien du pont",
-    sortie: { cx: 220, sol: 72, r: 7 },
-    bonnes: 6, compteur: "Marches de l'arc-en-ciel :", muninn: 3,
-    init: () => ({ marches: [0, 0, 0, 0, 0, 0], fin: 0 }),
-    question: k => choisir(k < 2 ? [mPriorites] : k < 4 ? [mAstucieux, mPriorites] : [mCarre, mAstucieux])(),
-    maj: P => { P.marches = P.marches.map((v, k) => k < gardien.justes ? anime(v, 1, .06) : v); if (gardien.etat === "fini") P.fin++; },
-    obstacles: (P, o) => { for (let k = 0; k < gardien.justes; k++) o.push(marcheArc(k)); },
-    effetBon: (P, k) => { degager(marcheArc(k - 1)); son("magie"); },
-    finir: () => son("cor"),
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? "Le pont arc-en-ciel est complet ! Monte jusqu'à Asgard et entre dans la lumière." : gardien.etat === "questions" ? "Une nouvelle couleur s'allume…" : "Voici le Bifröst, le pont arc-en-ciel qui mène à Asgard, le monde des dieux. Odin t'attend ! Mais Heimdall, le gardien, ne laisse passer que ceux qui calculent bien.",
-    aide: "← → pour marcher, espace ou ↑ pour sauter. Va toucher Heimdall. Six calculs : chaque bonne réponse allume une marche de l'arc-en-ciel. Attention aux priorités : on calcule d'abord ce qui est entre parenthèses, puis les multiplications, puis les additions et les soustractions. Avec les six marches, monte jusqu'à Asgard.",
-    transition: "Le Bifröst te mène jusqu'à Asgard, couverte de neige : c'est Jól, la grande fête du milieu de l'hiver ! Odin t'accueille près d'un immense sapin…"
-  },
-  {
-    titre: "Escale 12", nom: "Jól à Asgard", court: "Jól", sorte: "jol", final: true,
-    depart: [4, 140], blocs: [[0, 150, 240, 30]],
-    zone: { x: 20, y: 134, w: 22, h: 16 }, qui: () => "Odin, le père de tous",
-    sortie: { cx: 116, sol: 80, r: 7 },
-    bonnes: 5, compteur: "Branches décorées :", muninn: 2,
-    init: () => ({ branches: [0, 0, 0, 0, 0], arrivees: [0, 0, 0, 0, 0], etoile: 0 }),
-    question: k => choisir([[mMinutesFestin, mBuche], [mDureeJour, mDouzeNuits], [mDouzeNuits, mMinutesFestin], [mDifferenceSolstice, mDureeJour], [mDureeJour, mDifferenceSolstice, mBuche]][k])(),
+    titre: "Escale", nom: "Le Bifröst", court: "Bifröst", sorte: "bifrost", sansVol: true, final: true,
+    fixe: true, bonnes: 7, compteur: "Bonds sur l'arc-en-ciel :", muninn: null,
+    touches: "Résous les énigmes de Heimdall (écris un nombre, puis Entrée) : chaque bonne réponse te fait avancer sur l'arc-en-ciel, vers Asgard.",
+    qui: () => "Heimdall, le gardien du pont",
+    init: () => ({ t: 0, av: 0, cible: 0, defile: 0, bond: 0, appel: 0, pose: false, fin: 0, porte: 0 }),
+    question: k => enigmeHeimdall(k),
     maj: P => {
-      P.branches = P.branches.map((v, k) => k < gardien.justes ? anime(v, 1, .06) : v);
-      P.arrivees = P.arrivees.map((v, k) => k < gardien.justes ? anime(v, 1, .015) : v);
-      if (gardien.etat === "fini") P.etoile = anime(P.etoile, 1, .02);
+      P.t++; if (P.appel > 0) P.appel--;
+      if (P.t === 70 && !P.pose) { P.pose = true; P.appel = 60; son("cor"); poserQuestion(); }
+      // on avance sur l'arc-en-ciel : doucement, par bonds
+      const ecart = P.cible - P.av, v = Math.min(Math.abs(ecart), .0035 + Math.abs(ecart) * .02);
+      if (ecart > .0005) { P.av += v; P.defile += v * 9; P.bond += .22; } else P.bond = 0;
+      // au bout du pont, on reste devant Asgard : la grande porte s'ouvre, Huginn sort… et le voyage s'achève
+      if (gardien.etat === "fini" && P.av > .995) { P.fin = anime(P.fin, 1, .012); if (P.fin >= 1 && ++P.porte === FIN_BIFROST.fin) plateauFranchi(); }
     },
-    obstacles: (P, o) => { for (let k = 0; k < gardien.justes; k++) o.push(BRANCHES[k]); },
-    effetBon: (P, k) => { degager(BRANCHES[k - 1]); son("magie"); },
-    finir: () => { son("cor"); lancerMusiqueFinale(); },
-    dessinerDevant: devantJol,
-    attente: P => P.intro < INTRO_HALL ? "Devant la grande halle de Tyr, sous les aurores, se dresse une table de pierre magique…" : P.intro < INTRO_HALL + INTRO_TABLE ? "Tyr, grande silhouette de lumière, t'attend derrière sa table de pierre : « Préparons ton raid sur les libellules, petit crapaud ! »" : gardien.etat === "fini" ? "Tous les dieux sont là, l'étoile du sapin s'allume ! Grimpe de branche en branche jusqu'à l'étoile." : gardien.etat === "questions" ? "Une branche s'illumine… et un dieu apparaît pour la fête !" : "Joyeux Jól, petit crapaud ! Odin t'attend près du grand sapin. Va le voir : il a préparé les dernières énigmes de ta saga.",
-    aide: "← → pour marcher, espace ou ↑ pour sauter. Va toucher Odin. Cinq questions sur les durées : une heure fait 60 minutes ; pour calculer une durée, compte jusqu'à l'heure ronde, puis le reste. Une durée s'écrit avec h et min (5 h 20 min). Chaque bonne réponse décore une branche du sapin et fait apparaître un dieu. Grimpe ensuite de branche en branche jusqu'à l'étoile.",
+    effetBon: (P, k) => { P.cible = k / 8; P.appel = 40; son("magie"); },
+    finir: P => { P.cible = 1; son("cor"); lancerMusiqueFinale(); afficherQuestion(); },
+    passer: P => { P.cible = P.av = 1; P.fin = 1; },
+    testAvancer: P => { if (P.t < 70) { P.t = 69; return true; } return false; },
+    attente: P => gardien.etat === "fini" ? (P.fin < 1 ? "Le dernier bond ! Te voilà au pied d'Asgard, devant la grande halle d'or d'Odin…" : "La grande porte s'ouvre dans un flot de lumière. Heimdall s'incline : « Bienvenue à Asgard, petit crapaud d'or. Tu es arrivé à temps pour Jól ! » Puis tout s'éloigne… et le serpent du monde et Huginn, tout en or, viennent veiller sur Asgard.") : P.t < 70 ? "Tu poses une patte sur l'arc-en-ciel : il tient ! Il monte, monte… jusqu'à une halle d'or qui flotte devant le grand frêne Yggdrasil : Asgard." : gardien.justes === 0 ? "Au loin, le cor de Heimdall résonne. Le gardien du pont ne laisse passer que les esprits malins : ses énigmes sont les plus difficiles du voyage." : "Un bond de plus sur l'arc-en-ciel : la halle d'or se rapproche…",
+    aide: "Les énigmes de Heimdall sont des petits problèmes : lis bien, fais un schéma ou essaie avec un exemple, et vérifie ta réponse avant de l'écrire. Astuces : on peut « remonter » un calcul à l'envers ; on peut compter des parts égales ; on peut comparer deux situations pour voir ce qui change.",
   }
 ];
-function afficherBoutonTafl(P) { const b = $("btnAction"); if (!b.hidden) b.textContent = `♟ Je pose mon roi en (${P.px} ; ${P.py}) (Entrée)`; }
-
 // ---------- Loki, le dieu malin, revient à chaque escale : une question sur la liste, il affirme un résultat faux ----------
 let muninnAff = 0;
 function dessinerMuninnScene(t) {
   const q = question || (suiteEnAttente && questionCorrigee);
-  muninnAff = anime(muninnAff, q && q.muninn ? 1 : 0, .04);
+  muninnAff = anime(muninnAff, q && q.muninn && niv.sorte !== "reve" ? 1 : 0, .04);
   if (muninnAff <= 0) return;
-  ctx.save(); ctx.globalAlpha = muninnAff; crapaudNordique(L - 22, 64 + (1 - muninnAff) * 10, .95, t, { dieu: "loki" }); ctx.restore();
+  ctx.save(); ctx.globalAlpha = muninnAff; repaireLoki(t); ctx.restore();
+}
+// ---------- LE RÊVE : endormi dans l'igloo, le crapaud rêve qu'il entre dans la caverne de Loki ----------
+// le rêve se déroule lentement : l'endormissement (0 → 90), l'image qui émerge du flou (90 → 300), Loki qui parle (330)
+const REVE = { sommeil: 90, net: 300, arrivee: 330, pause: 400, fin: 470 };
+// l'image du rêve (le visuel de la caverne de Loki)
+const IMG_REVE = new Image(); IMG_REVE.src = "img/reve-loki-doux.jpg?v=1";
+function decorReve(P, t) {
+  const k = P.plonge ? P.t : 0, img = IMG_REVE.complete && IMG_REVE.naturalWidth ? IMG_REVE : null;
+  const lisse = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  // a : l'apparition du rêve, de 0 (noir du sommeil) à 1 (l'image nette)
+  const a = lisse((k - REVE.sommeil) / (REVE.net - REVE.sommeil));
+  ctx.fillStyle = "#0c0a16"; ctx.fillRect(0, 0, L, H);
+  if (img && a > 0) {
+    // l'image sort du flou et s'approche doucement, comme si l'on glissait dans le rêve ; puis elle respire
+    // l'image remplit tout l'écran (calée sur la hauteur, elle déborde sur les côtés) et glisse lentement de gauche à droite
+    const z = 1.04 + .14 * (1 - a) + .02 * a * Math.sin(t / 90), dy = Math.sin(t / 55) * 1.2 * a;
+    const w = H * img.naturalWidth / img.naturalHeight, deborde = Math.max(0, w - L), pan = deborde / 2 * Math.sin(t / 420);
+    ctx.save(); ctx.globalAlpha = a; if (a < 1) ctx.filter = `blur(${((1 - a) * 10 * echelle).toFixed(1)}px)`;
+    ctx.translate(L / 2, H / 2 + dy); ctx.scale(z, z); ctx.drawImage(img, -w / 2 + pan, -H / 2, w, H); ctx.restore();
+    // le voile du rêve : des bords sombres et violets, des étincelles qui flottent
+    const g = ctx.createRadialGradient(L / 2, H / 2, 60, L / 2, H / 2, 150); g.addColorStop(0, "rgba(60,40,90,0)"); g.addColorStop(1, `rgba(30,20,60,${.55 + .08 * Math.sin(t / 30)})`); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H);
+    // le noir s'ouvre d'abord au centre, puis gagne les bords
+    if (a < 1) { const v = ctx.createRadialGradient(L / 2, H / 2, 0, L / 2, H / 2, 150); v.addColorStop(0, `rgba(12,10,22,${Math.max(0, 1 - 1.6 * a)})`); v.addColorStop(1, `rgba(12,10,22,${Math.min(1, 1.6 - 1.6 * a)})`); ctx.fillStyle = v; ctx.fillRect(0, 0, L, H); }
+  }
+  // des étincelles : quelques-unes dans le noir, puis toutes
+  const n = Math.round(6 + 18 * a);
+  for (let j = 0; j < n; j++) { const y = (bruit(j + 500) * H - t * .25 * (.5 + bruit(j))) % H, yy = y < 0 ? y + H : y; ctx.fillStyle = `rgba(210,190,255,${(.3 + .3 * Math.sin(t / 10 + j)) * (P.plonge ? .4 + .6 * lisse(k / REVE.sommeil) : .25)})`; rond(bruit(j + 520) * L + Math.sin(t / 30 + j) * 4, yy, .5 + bruit(j) * .5); }
+  // le sommeil : des « z » qui montent, puis s'effacent et ralentissent quand on plonge
+  const zz = P.plonge ? 1 - lisse(k / (REVE.sommeil + 40)) : 1;
+  if (zz > 0) for (let j = 0; j < 3; j++) { const u = ((t / 80 + j / 3) % 1); texte("z", 112 + j * 8 + Math.sin(t / 20 + j) * 3, 120 - u * 60, { taille: 8 + j * 3, couleur: `rgba(210,190,255,${.8 * (1 - u) * zz})` }); }
+  // le réveil : un fondu au noir
+  if (k > REVE.pause) { ctx.fillStyle = `rgba(14,10,30,${Math.min(1, (k - REVE.pause) / (REVE.fin - REVE.pause))})`; ctx.fillRect(0, 0, L, H); }
+}
+// le repaire de Loki (d'après le visuel fourni) : une caverne profonde, des piliers taillés couverts de runes vertes, un trône
+// de pierre moussu, des torches dans leurs supports de fer, une fumée verte ; Loki, le crapaud-dieu malin : couronne cornue,
+// cape de fourrure et de racines, un œil vert qui luit et un œil d'ambre, une flamme verte dans la griffe, un bâton au cristal
+const RUNES_LOKI = "ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ";
+function runeVerte(ch, x, y, taille, t, k) {
+  ctx.save(); ctx.shadowColor = "rgba(80,255,150,.95)"; ctx.shadowBlur = 4 * echelle;
+  texte(ch, x, y, { taille, couleur: `rgba(120,255,170,${.55 + .4 * Math.sin(t / 18 + k)})`, police: "'Noto Sans Runic', 'Segoe UI Historic', 'Apple Symbols', serif" }); ctx.restore();
+}
+function pilierRunique(x, bas, w, h, t, k0) {
+  // un pilier taillé : des blocs empilés, des arêtes, un cadre gravé, des runes en colonne
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(x - w / 2 + 2, bas - h + 2, w, h);
+  ctx.fillStyle = degrade(bas - h, bas, "#3a403a", "#262b27", "#1a1e1b"); ctx.fillRect(x - w / 2, bas - h, w, h);
+  ctx.fillStyle = "rgba(255,255,255,.06)"; ctx.fillRect(x - w / 2, bas - h, 2, h);
+  ctx.fillStyle = "rgba(0,0,0,.3)"; ctx.fillRect(x + w / 2 - 2, bas - h, 2, h);
+  for (let y = bas - h + 22; y < bas - 4; y += 22) { ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(x - w / 2, y, w, .8); }
+  ctx.strokeStyle = "rgba(10,12,10,.6)"; ctx.lineWidth = .6; ctx.strokeRect(x - w / 2 + 3, bas - h + 4, w - 6, h - 8);
+  trait([[x - w / 2 + 4, bas - h * .6], [x - w / 2 + 7, bas - h * .55], [x - w / 2 + 5, bas - h * .48]], "rgba(0,0,0,.5)", .4);
+  for (let j = 0; j < Math.floor((h - 10) / 12); j++) runeVerte(RUNES_LOKI[(k0 + j * 3) % RUNES_LOKI.length], x, bas - h + 12 + j * 12, w * .5, t, j + k0);
+  ctx.fillStyle = "rgba(70,110,55,.55)"; for (let k = 0; k < 5; k++) ovale(x - w / 2 + bruit(k + k0) * w, bas - 3 - bruit(k + 9 + k0) * 10, 2.5, 1);
+}
+function torcheFer(x, y, t) {
+  trait([[x, y + 10], [x, y], [x + 4, y - 3]], "#3a3a3e", 1.1); ctx.fillStyle = "#2a2a2e"; ctx.fillRect(x - 2, y - 2, 4, 3);
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(x, y - 6, 1, x, y - 6, 26); g.addColorStop(0, `rgba(255,150,50,${.55 + .12 * Math.sin(t / 3 + x)})`); g.addColorStop(1, "rgba(255,150,50,0)"); ctx.fillStyle = g; rond(x, y - 6, 26); ctx.restore();
+  const f = Math.sin(t / 2.3 + x) * .6; ctx.fillStyle = "#ff8a2a"; ctx.beginPath(); ctx.moveTo(x - 2.4, y - 2); ctx.quadraticCurveTo(x - 2.6 + f, y - 8, x + f, y - 12); ctx.quadraticCurveTo(x + 2.6 + f, y - 7, x + 2.4, y - 2); ctx.fill();
+  ctx.fillStyle = "#ffe08a"; ovale(x + f * .5, y - 5, 1.1, 2.4);
+  ctx.fillStyle = "rgba(60,60,60,.18)"; for (let k = 0; k < 3; k++) ovale(x + Math.sin(t / 20 + k) * 2, y - 16 - ((t / 2 + k * 8) % 24), 2 + k, 1.5 + k * .5);
+}
+function lokiCrapaud(x, bas, t) {
+  const resp = Math.sin(t / 30) * .6;
+  // la cape de fourrure, hérissée de racines et de branches
+  ctx.fillStyle = degrade(bas - 62, bas, "#3a3326", "#2a2419", "#1c1811"); ctx.beginPath(); ctx.moveTo(x - 22, bas - 58 + resp); ctx.quadraticCurveTo(x - 34, bas - 30, x - 40, bas); ctx.lineTo(x + 40, bas); ctx.quadraticCurveTo(x + 34, bas - 30, x + 22, bas - 58 + resp); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(90,75,50,.8)"; ctx.lineWidth = .5; for (let k = 0; k < 26; k++) { const u = bruit(k + 300), v = bruit(k + 330), px = x - 34 + u * 68, py = bas - 54 + v * 52; ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + (u - .5) * 3, py + 3 + v * 2); ctx.stroke(); }
+  for (const [sx, sy, dx, dy] of [[-20, -58, -16, -12], [-14, -60, -8, -18], [18, -58, 16, -14], [12, -60, 6, -19], [-24, -50, -14, -4], [24, -50, 14, -6]]) { trait([[x + sx, bas + sy], [x + sx + dx * .5, bas + sy + dy * .6], [x + sx + dx, bas + sy + dy]], "#4a3a26", 1); trait([[x + sx + dx * .5, bas + sy + dy * .6], [x + sx + dx * .7 + 3, bas + sy + dy * .4]], "#4a3a26", .6); }
+  // les épaulières de fer gravées
+  for (const sg of [-1, 1]) { ctx.fillStyle = degrade(bas - 62, bas - 50, "#6a6a70", "#3a3a40"); ctx.beginPath(); ctx.ellipse(x + sg * 16, bas - 56, 9, 5, sg * .3, 0, 7); ctx.fill(); runeVerte(sg < 0 ? "ᚱ" : "ᛚ", x + sg * 16, bas - 56, 4, t, sg + 3); }
+  // le corps sous la cape : une tunique sombre, une ceinture à rune
+  ctx.fillStyle = "#24211a"; ctx.fillRect(x - 10, bas - 50, 20, 44); ctx.fillStyle = "#4a4a50"; ctx.fillRect(x - 10, bas - 24, 20, 3); runeVerte("ᛟ", x, bas - 22.5, 3.4, t, 7);
+  // la tête de crapaud : large, la peau gris-vert, des runes vertes sur la joue
+  const hy = bas - 70 + resp;
+  ctx.fillStyle = "#56624f"; ctx.beginPath(); ctx.ellipse(x, hy, 17, 12, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(30,40,28,.45)"; for (const [dx, dy, r] of [[-9, 4, 1.6], [8, 5, 1.3], [-2, 7, 1], [11, -2, 1], [-12, -3, .9]]) rond(x + dx, hy + dy, r);
+  ctx.fillStyle = "rgba(255,255,255,.08)"; ovale(x - 4, hy - 6, 8, 3);
+  for (let k = 0; k < 3; k++) runeVerte(RUNES_LOKI[k * 5], x - 11 + k * 2.6, hy + 3 + k * 1.5, 2.6, t, k + 11);
+  // le sourire en coin, malin
+  ctx.strokeStyle = "#1a1f17"; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(x - 10, hy + 4); ctx.quadraticCurveTo(x - 1, hy + 9, x + 11, hy + 2); ctx.stroke();
+  ctx.fillStyle = "#d8d4c0"; for (let k = 0; k < 6; k++) { const px = x - 7 + k * 3; poly([[px, hy + 5.6 + k * .1], [px + 1.6, hy + 5.6 + k * .1], [px + .8, hy + 7.2]], "#d8d4c0"); }
+  // les yeux : l'un luit en vert, l'autre est d'ambre
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const ge = ctx.createRadialGradient(x - 7, hy - 3, .5, x - 7, hy - 3, 9); ge.addColorStop(0, `rgba(120,255,160,${.8 + .2 * Math.sin(t / 7)})`); ge.addColorStop(1, "rgba(120,255,160,0)"); ctx.fillStyle = ge; rond(x - 7, hy - 3, 9); ctx.restore();
+  ctx.fillStyle = "#b8ffd0"; ovale(x - 7, hy - 3, 2.4, 1.8); ctx.fillStyle = "#e8a030"; ovale(x + 7, hy - 3, 2.4, 1.8); ctx.fillStyle = "#1a1208"; ovale(x + 7, hy - 3, .5, 1.5);
+  ctx.strokeStyle = "#1a1f17"; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(x - 11, hy - 6.5); ctx.lineTo(x - 3, hy - 5); ctx.moveTo(x + 3, hy - 5); ctx.lineTo(x + 11, hy - 7); ctx.stroke();      // les sourcils froncés
+  // la couronne de métal, sa gemme noire, et les cornes recourbées
+  ctx.fillStyle = degrade(hy - 14, hy - 8, "#7a7a80", "#3e3e44"); ctx.fillRect(x - 14, hy - 13, 28, 5);
+  for (const dx of [-9, 9]) { ctx.fillStyle = "#2c2c32"; rond(x + dx, hy - 10.5, 1.3); }
+  poly([[x, hy - 17], [x + 3.4, hy - 11], [x, hy - 7.5], [x - 3.4, hy - 11]], "#0f1416"); ctx.fillStyle = "rgba(120,255,170,.6)"; rond(x - .8, hy - 12.5, .6);
+  const corne = (x0, y0, x1, y1, x2, y2, ep) => { ctx.fillStyle = degrade(y2, y0, "#8a8478", "#4a4540", "#2a2828"); ctx.beginPath(); ctx.moveTo(x0 - ep, y0); ctx.quadraticCurveTo(x1, y1, x2, y2); ctx.quadraticCurveTo(x1 + ep * .6, y1 + ep, x0 + ep, y0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "rgba(255,170,90,.35)"; ctx.lineWidth = .4; ctx.stroke(); };
+  for (const sg of [-1, 1]) { corne(x + sg * 11, hy - 13, x + sg * 26, hy - 18, x + sg * 22, hy - 36, 2.4); corne(x + sg * 5, hy - 14, x + sg * 9, hy - 24, x + sg * 4, hy - 30, 1.4); }
+  // la main levée, griffue, où brûle une flamme verte ; la fumée verte qui s'en échappe
+  const mx = x - 32, my = bas - 52;
+  trait([[x - 20, bas - 44], [x - 28, bas - 48], [mx, my]], "#3a3326", 3.4);
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; const gm = ctx.createRadialGradient(mx, my - 4, 1, mx, my - 4, 22); gm.addColorStop(0, `rgba(110,255,150,${.75 + .2 * Math.sin(t / 5)})`); gm.addColorStop(1, "rgba(110,255,150,0)"); ctx.fillStyle = gm; rond(mx, my - 4, 22); ctx.restore();
+  ctx.fillStyle = "#56624f"; ovale(mx, my, 3.6, 3); for (let k = 0; k < 4; k++) trait([[mx - 2.4 + k * 1.6, my - 1.5], [mx - 3 + k * 2.2, my - 6.5]], "#b8ffd0", .7);
+  for (let k = 0; k < 4; k++) { ctx.fillStyle = `rgba(150,255,180,${.55 - k * .11})`; ovale(mx + Math.sin(t / 4 + k) * 1.6, my - 7 - k * 4, 2.8 - k * .5, 4.6 - k * .8); }
+  ctx.strokeStyle = "rgba(130,230,170,.35)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let y = my - 10; y > my - 60; y -= 4) { const xx = mx - 6 + Math.sin(y / 9 + t / 20) * 6 - (my - y) * .15; y === my - 10 ? ctx.moveTo(xx, y) : ctx.lineTo(xx, y); } ctx.stroke();
+  // le bâton de bois tordu, cerclé de fer, couronné d'un cristal vert
+  const bx = x + 30;
+  ctx.strokeStyle = "#4a3520"; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(bx + 2, bas); ctx.quadraticCurveTo(bx - 2, bas - 50, bx + 1, bas - 96); ctx.stroke();
+  ctx.strokeStyle = "#6a4c2c"; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(bx + 1, bas); ctx.quadraticCurveTo(bx - 3, bas - 50, bx, bas - 96); ctx.stroke();
+  for (const y of [bas - 40, bas - 44]) { ctx.fillStyle = "#5a5a60"; ctx.fillRect(bx - 2.4, y, 5, 1.6); }
+  ctx.fillStyle = "#56624f"; ovale(bx - 1, bas - 42, 3.4, 4);
+  ctx.save(); ctx.shadowColor = "rgba(90,255,150,1)"; ctx.shadowBlur = 9 * echelle; poly([[bx + 1, bas - 112], [bx + 6, bas - 102], [bx + 1, bas - 92], [bx - 4, bas - 102]], `rgba(140,255,180,${.85 + .15 * Math.sin(t / 9)})`); ctx.restore();
+  poly([[bx + 1, bas - 112], [bx + 3, bas - 102], [bx + 1, bas - 92]], "rgba(230,255,240,.6)");
+}
+function repaireLoki(t, o = {}) {
+  // le fond : une caverne qui s'enfonce, une galerie lointaine dans la brume
+  ctx.fillStyle = degrade(0, H, "#121915", "#1a231e", "#0c110e"); ctx.fillRect(0, 0, L, H);
+  const gf = ctx.createRadialGradient(124, 96, 4, 124, 96, 70); gf.addColorStop(0, "rgba(110,140,125,.35)"); gf.addColorStop(1, "rgba(110,140,125,0)"); ctx.fillStyle = gf; ctx.fillRect(0, 0, L, H);
+  ctx.fillStyle = "#1d2622"; ctx.beginPath(); ctx.moveTo(96, 150); ctx.lineTo(98, 90); ctx.quadraticCurveTo(124, 54, 150, 88); ctx.lineTo(152, 150); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(150,180,165,.12)"; ctx.beginPath(); ctx.moveTo(104, 150); ctx.lineTo(106, 96); ctx.quadraticCurveTo(124, 70, 142, 94); ctx.lineTo(144, 150); ctx.closePath(); ctx.fill();
+  // les parois : des pans de roche en couches, avec leurs fissures
+  for (const [x0, sens, c] of [[0, 1, "#141b17"], [L, -1, "#141b17"]]) {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x0, 0); for (let y = 0; y <= H; y += 8) ctx.lineTo(x0 + sens * (70 + Math.sin(y / 27) * 14 + bruit(y + x0) * 10), y); ctx.lineTo(x0, H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#0e1411"; ctx.beginPath(); ctx.moveTo(x0, 0); for (let y = 0; y <= H; y += 8) ctx.lineTo(x0 + sens * (34 + Math.sin(y / 19) * 10 + bruit(y + x0 + 5) * 8), y); ctx.lineTo(x0, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = .5; for (let k = 0; k < 7; k++) { const y = 20 + k * 20; ctx.beginPath(); ctx.moveTo(x0 + sens * 10, y); ctx.lineTo(x0 + sens * (24 + bruit(k + x0) * 30), y + 6); ctx.lineTo(x0 + sens * (40 + bruit(k + 3) * 20), y + 3); ctx.stroke(); }
+  }
+  // la voûte : des stalactites de tailles variées, une goutte qui tombe
+  ctx.fillStyle = "#0a0f0c"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); for (let x = L; x >= 0; x -= 10) ctx.lineTo(x, 16 + Math.sin(x * .07) * 6 + bruit(x) * 8); ctx.closePath(); ctx.fill();
+  for (let k = 0; k < 16; k++) { const x = 6 + k * 15 + bruit(k + 40) * 8, h = 6 + bruit(k + 41) * 20; poly([[x - 2.6, 18], [x + 2.6, 18], [x, 18 + h]], "#0d1310"); }
+  { const u = (t % 90) / 90; ctx.fillStyle = `rgba(170,220,200,${.6 * (1 - u)})`; ovale(171, 34 + u * 110, .7, 1.4); }
+  // le sol de pierre, des dalles, une brume verte au ras du sol
+  ctx.fillStyle = degrade(138, 180, "#1e2622", "#0c100e"); ctx.beginPath(); ctx.moveTo(0, 146); ctx.quadraticCurveTo(120, 138, 240, 146); ctx.lineTo(240, 180); ctx.lineTo(0, 180); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.4)"; ctx.lineWidth = .5; for (let k = 0; k < 9; k++) { ctx.beginPath(); ctx.moveTo(k * 30, 150); ctx.lineTo(k * 30 - 10 + bruit(k) * 20, 180); ctx.stroke(); }
+  // les torches dans leurs supports de fer
+  torcheFer(92, 68, t); torcheFer(206, 74, t);
+  // les piliers runiques et le trône moussu, à gauche ; un pilier à droite
+  pilierRunique(22, 150, 18, 104, t, 0); pilierRunique(222, 150, 16, 88, t, 7);
+  ctx.fillStyle = degrade(100, 150, "#323a33", "#1c221d"); ctx.fillRect(48, 104, 30, 46); ctx.fillRect(44, 128, 38, 22); ctx.fillRect(40, 142, 46, 8);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(48, 104, 30, 2); ctx.fillRect(44, 128, 38, 1.5); ctx.fillRect(40, 142, 46, 1.5);
+  for (let j = 0; j < 3; j++) runeVerte(RUNES_LOKI[(j * 4 + 2) % RUNES_LOKI.length], 63, 112 + j * 9, 6, t, j + 20);
+  for (const [x, y] of [[44, 134], [82, 136]]) runeVerte("ᛉ", x + 3, y, 5, t, x);
+  ctx.fillStyle = "rgba(80,125,55,.75)"; for (let k = 0; k < 14; k++) ovale(42 + bruit(k + 60) * 42, 104 + bruit(k + 61) * 44, 2 + bruit(k) * 2.4, 1 + bruit(k + 2));
+  // Loki, devant la galerie
+  if (o.loki !== false) lokiCrapaud(150, 150, t);
+  // la brume verte, au sol, qui dérive
+  for (let k = 0; k < 6; k++) { const x = (bruit(k + 70) * (L + 80) + t * .3) % (L + 80) - 40; const g = ctx.createRadialGradient(x, 150, 2, x, 150, 40); g.addColorStop(0, "rgba(90,200,140,.16)"); g.addColorStop(1, "rgba(90,200,140,0)"); ctx.fillStyle = g; ovale(x, 150, 46, 8); }
 }
 // un clic sur la scène, pour les escales qui en ont besoin (peindre les boucliers)
 let clicAppuye = false;
@@ -1367,11 +1262,12 @@ for (const { avant, c, suite } of CHEMINS) {
   c.transition = suite || prec.transition; prec.transition = c.arrivee;
   NIVEAUX.splice(i, 0, c);
 }
+// la numérotation des escales (les chemins et le rêve comptent comme des escales ; un niveau marqué horsCompte, non)
+{ let num = 0; NIVEAUX.forEach(n => { if (!n.horsCompte) n.titre = `Escale ${++num}`; }); }
 // les décors, rangés par sorte
-const DECORS = { embarcadere: decorEmbarcadere, detour: decorDetour, chemin: decorChemin, gravure: decorGravure, grotte: decorGrotte, raid: decorRaid, chantier: decorChantier, mer: decorMer, runes: decorRunes, luge: decorLuge, glace: decorGlace, boules: decorBoules, igloo: decorIgloo, geant: decorGeant, marche: decorMarche, tafl: decorTafl, scalde: decorScalde, bifrost: decorBifrost, jol: decorJol };
+const DECORS = { embarcadere: decorEmbarcadere, chemin: decorChemin, gravure: decorGravure, grotte: decorGrotte, passerelle: decorPasserelle, reve: decorReve, chantier: decorChantier, mer: decorMer, runes: decorRunes, lac: decorLac, disque: decorDisque, boules: decorBoules, igloo: decorIgloo, bifrost: decorBifrost };
 NIVEAUX.forEach(n => {
   n.dessiner = (P, t) => DECORS[n.sorte](P, t);
-  const i0 = n.init; n.init = () => { montrerCarteRaid(false); return i0 ? i0() : {}; };
   const q0 = n.question, d0 = n.dessinerDevant, qui0 = n.qui;
   if (n.muninn != null) n.question = (k, P) => { if (k === n.muninn && !P.muninnFait) { P.muninnFait = true; return qMuninn(); } return q0(k, P); };
   n.dessinerDevant = (P, t) => { if (d0) d0(P, t); dessinerMuninnScene(t); };

@@ -86,7 +86,7 @@ function blocGr(I, k, actif) {
   return `<div class="be-bloc be-${I.t}${actif ? " actif" : ""}" data-be-bloc="${k}" data-t="${I.t}">${texte}</div>`;
 }
 const cheminActifGr = P => P.exec && P.exec.plat[P.exec.i - 1] ? P.exec.plat[P.exec.i - 1].chemin : null;
-const editeurActif = () => editeurGravure() || (typeof editeurDetour === "function" ? editeurDetour() : null);
+const editeurActif = () => editeurGravure();
 function editeurGravure() {
   if (!niv || niv.sorte !== "gravure" || !P || !P.pierres || gardien.etat === "fini" || partie.fin) return null;
   const borne = (v, a, b, def) => { const x = Math.round(parseFloat(String(v).replace(",", "."))); return isNaN(x) ? def : Math.max(a, Math.min(b, x)); };

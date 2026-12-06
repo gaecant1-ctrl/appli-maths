@@ -3,10 +3,10 @@
 //  Tout est synthétisé par le navigateur (Web Audio), sans fichier :
 //  le cor de guerre (le Gjallarhorn), les tambours, la vielle à archet (la tagelharpa), le bourdon grave,
 //  le chœur d'hommes et la lyre viking pincée. Gamme : ré dorien (ré mi fa sol la si do), plus sombre que la lyre grecque.
-//  Le bouton son a trois positions : 🔊 musique et sons, 🔉 sons seulement, 🔇 silence.
+//  Le bouton son a deux positions : 🔊 les sons, 🔇 silence. Pas de musique d'ambiance en continu ; seul l'air de Jól, à la fin, joue une fois.
 // ============================================================
-let modeSon = "tout";
-try { const m = localStorage.getItem("crapaudViking.son"); if (["tout", "sons", "rien"].includes(m)) modeSon = m; } catch (e) {}
+let modeSon = "sons";      // deux positions : 🔊 les sons, 🔇 silence (plus de musique d'ambiance en continu)
+try { const m = localStorage.getItem("crapaudViking.son"); if (m === "rien") modeSon = "rien"; } catch (e) {}
 let sonActif = modeSon !== "rien", audio = null, maitre = null, bruitBlanc = null;
 
 function contexteAudio() {
@@ -112,6 +112,7 @@ const GAMME = [N.D3, N.E3, N.F3, N.G3, N.A3, N.B3, N.C4, N.D4, N.E4, N.F4, N.G4,
 const MOTIFS = [[4, 3, 2, 0], [0, 2, 3, 4, 3], [7, 4, 6, 3], [2, 3, 4, 7, 4], [4, 7, 8, 7, 4], [3, 2, 0, 1, 0], [7, 6, 4, 3, 4]];
 let ambiance = null;
 function lancerAmbiance() {
+  return;      // pas de musique en continu pendant les escales (seulement les sons, et l'air de la fête à Jól)
   if (ambiance || musiqueFinale || modeSon !== "tout" || !contexteAudio()) return;
   const g = audio.createGain(); g.gain.value = .6; g.connect(maitre);
   const temps = .85, M = 4 * temps; let mesure = 0;
@@ -193,11 +194,11 @@ function son(s) {
 // ---------- Le bouton : 🔊 musique et sons → 🔉 sons seulement → 🔇 silence ----------
 function majBoutonSon() {
   const b = $("btnSon"); if (!b) return;
-  b.textContent = { tout: "🔊", sons: "🔉", rien: "🔇" }[modeSon];
-  b.title = { tout: "Musique et sons (cliquer : sons seulement)", sons: "Sons seulement (cliquer : silence)", rien: "Silence (cliquer : musique et sons)" }[modeSon];
+  b.textContent = modeSon === "rien" ? "🔇" : "🔊";
+  b.title = modeSon === "rien" ? "Silence (cliquer : remettre les sons)" : "Sons (cliquer : silence)";
 }
 $("btnSon").onclick = () => {
-  modeSon = { tout: "sons", sons: "rien", rien: "tout" }[modeSon];
+  modeSon = modeSon === "rien" ? "sons" : "rien";
   sonActif = modeSon !== "rien";
   try { localStorage.setItem("crapaudViking.son", modeSon); } catch (e) {}
   if (modeSon !== "tout") arreterAmbiance(); else if (!document.body.classList.contains("sans-nom")) lancerAmbiance();

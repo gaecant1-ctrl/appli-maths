@@ -55,10 +55,6 @@ function mer(y, t, { x0 = 0, x1 = L, couleur = "#24506e", fonce = "#0f2638", vag
   }
   ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.fillRect(x0, y, x1 - x0, .6);
 }
-function nuage(x, y, w, couleur = "rgba(240,246,252,.85)") {
-  ctx.fillStyle = couleur;
-  ovale(x, y, w * .5, w * .16); ovale(x - w * .18, y - w * .1, w * .2, w * .16); ovale(x + w * .12, y - w * .14, w * .24, w * .2);
-}
 // une montagne, avec ou sans neige au sommet
 function montagne(x, y, w, h, couleur, neige = true) {
   ctx.fillStyle = couleur; ctx.beginPath(); ctx.moveTo(x - w / 2, y); ctx.lineTo(x - w * .12, y - h * .85); ctx.lineTo(x, y - h); ctx.lineTo(x + w * .15, y - h * .8); ctx.lineTo(x + w / 2, y); ctx.closePath(); ctx.fill();
@@ -116,23 +112,6 @@ const TRAITS_RUNES = [
   [[[0, 0], [0, 1]], [[-.4, .65], [0, 1], [.4, .65]]]                                  // ᛦ yr
 ];
 function rune(k, x, y, h, couleur = NOIR, ep = .6) { for (const tr of TRAITS_RUNES[k % 16]) trait(tr.map(([u, v]) => [x + u * h, y + v * h]), couleur, ep); }
-// une pierre runique dressée, avec le grand serpent gravé en bandeau ; n runes allumées (sur 4 lignes)
-function pierreRunique(x, base, s, t, allumees = 0, eclat = 0) {
-  ctx.save(); ctx.translate(x, base); ctx.scale(s, s);
-  const g = ctx.createLinearGradient(-10, 0, 10, 0); g.addColorStop(0, "#8d8f8a"); g.addColorStop(.6, "#6f736e"); g.addColorStop(1, "#4d514d");
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.bezierCurveTo(-11, -14, -9, -30, -2, -34); ctx.bezierCurveTo(5, -35, 10, -28, 9.5, -16); ctx.lineTo(9, 0); ctx.closePath(); ctx.fill();
-  // le serpent : un bandeau qui fait le tour de la pierre
-  ctx.strokeStyle = eclat ? `rgba(255,${200 + 40 * eclat},120,.95)` : "#a8402e"; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(-7, -2); ctx.bezierCurveTo(-9, -14, -8, -27, -2, -30); ctx.bezierCurveTo(4, -31, 8, -25, 7.5, -16); ctx.lineTo(7, -2); ctx.stroke();
-  ctx.fillStyle = "#a8402e"; ovale(7.2, -1.6, 1.8, 1.2);
-  // les runes, sur quatre lignes : celles qui sont allumées brillent
-  for (let l = 0; l < 4; l++) for (let k = 0; k < 3; k++) {
-    const i = l * 3 + k, on = l < allumees;
-    rune(i * 5 + 3, -4 + k * 3.6, -25 + l * 5.6, 3.6, on ? `rgba(255,220,120,${.8 + .2 * Math.sin(t / 6 + i)})` : "rgba(30,30,30,.55)", .45);
-  }
-  if (allumees) { const gg = ctx.createRadialGradient(0, -16, 2, 0, -16, 22); gg.addColorStop(0, `rgba(255,210,120,${.12 * allumees})`); gg.addColorStop(1, "rgba(255,210,120,0)"); ctx.fillStyle = gg; rond(0, -16, 22); }
-  ctx.restore();
-}
 // le drakkar vu de côté : coque à clins, tête de dragon à la proue, boucliers, voile rayée (y = ligne de flottaison)
 function drakkar(x, y, s, t, o = {}) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s * (o.dir || 1), s);
@@ -353,6 +332,7 @@ function corbeau(x, y, s, t, ailes = 0, dir = 1) {
 function dessinerSortie(t) {
   const S = niv.sortie; if (!S) return;
   const ouvert = sortieOuverte(), a = ouvert ? .75 + .25 * Math.sin(t / 10) : .22;
+  if (niv.sortieDiscrete && !ouvert) return;                     // la porte du décor suffit à montrer où aller
   const g = ctx.createLinearGradient(0, S.sol - 46, 0, S.sol);
   g.addColorStop(0, "rgba(255,236,170,0)"); g.addColorStop(1, `rgba(255,226,140,${.55 * a})`);
   ctx.fillStyle = g; ctx.fillRect(S.cx - S.r, S.sol - 46, 2 * S.r, 46);
@@ -380,92 +360,6 @@ function muninn(x, y, s, t, ailes = 0, dir = -1) {
   for (let k = 0; k < 2; k++) { const u = ((t * .7 + k * 30) % 60) / 60; ctx.globalAlpha = 1 - u; texte("?", x + (k ? 3 : -2) * s, y - 10 * s - u * 8, { taille: 3.4 * s, couleur: "#fff4c0", contour: "#3a3d48" }); }
   ctx.globalAlpha = 1;
 }
-// Jörmungandr, le serpent du monde, vu de côté : sa tête qui sort de l'eau (ou de la neige) ; bonnet : un bonnet de Noël
-function teteSerpent(x, y, s, t, { bonnet = false, ouvert = 0 } = {}) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  const o = Math.sin(t / 30) * 1.2, g = ctx.createLinearGradient(-6, -26, 6, 0); g.addColorStop(0, "#5fae6a"); g.addColorStop(1, "#1f5a3a");
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-8 + o, -14, -2 + o, -22); ctx.lineTo(5 + o, -22); ctx.quadraticCurveTo(3 + o, -12, 6, 0); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "#c8d880"; for (let k = 0; k < 5; k++) ovale(2.4 + o * (k / 5), -3 - k * 3.6, 1.6, .8);
-  ctx.fillStyle = "#2f7a48"; ctx.beginPath(); ctx.ellipse(o + 2, -25, 8, 5, -.15, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#3f9a5a"; ctx.beginPath(); ctx.moveTo(o + 6, -27); ctx.lineTo(o + 15, -25 - ouvert); ctx.lineTo(o + 15, -22 + ouvert); ctx.lineTo(o + 6, -21); ctx.closePath(); ctx.fill();
-  if (ouvert > 0) { ctx.fillStyle = "#7a1a2a"; poly([[o + 7, -24], [o + 15, -25 + ouvert * .4], [o + 15, -22.6 - ouvert * .4]], "#7a1a2a"); }
-  ctx.fillStyle = "#ffe066"; ovale(o + 4, -27.4, 2, 1.6); ctx.fillStyle = NOIR; ovale(o + 4.4, -27.4, .45, 1.3);
-  trait([[o + 14, -23.6], [o + 16.6, -23.8], [o + 17.6, -22.6]], "#c0303a", .4);
-  for (const dx of [-4, -1, 2]) poly([[o + dx, -29], [o + dx + 1.4, -33], [o + dx + 2.4, -28.6]], "#1f5a3a");
-  if (bonnet) { poly([[o - 4, -29.4], [o + 6, -30.6], [o - 6, -40]], "#c8302e"); ctx.fillStyle = "#fff"; ctx.fillRect(o - 5, -30.8, 12, 2); rond(o - 6.4, -40.4, 1.6); }
-  ctx.restore();
-}
-// des anneaux du serpent qui ondulent à la surface (x0..x1, au niveau y)
-function anneauxSerpent(x0, x1, y, t, s = 1) {
-  for (let x = x0; x < x1; x += 22 * s) {
-    const h = (6 + 2 * Math.sin(t / 20 + x)) * s;
-    ctx.fillStyle = "#2f7a48"; ctx.beginPath(); ctx.ellipse(x, y, 7 * s, h, 0, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = "#5fae6a"; ctx.beginPath(); ctx.ellipse(x, y - h + 1.2 * s, 3 * s, 1 * s, 0, 0, Math.PI * 2); ctx.fill();
-  }
-}
-// un bonhomme de neige (tombe : 0 debout, 1 écroulé)
-function bonhommeNeige(x, base, s, t, tombe = 0, { bonnet = "#2f5d86" } = {}) {
-  ctx.save(); ctx.translate(x, base); ctx.scale(s, s);
-  if (tombe > 0) { ctx.fillStyle = "rgba(255,255,255,.95)"; ovale(0, -1.5, 6 + tombe * 2, 2.6); ctx.fillStyle = "#f4f8fb"; rond(-3 + tombe * 6, -2.4, 2.2); ctx.fillStyle = "#e88a2a"; poly([[-3 + tombe * 6, -3], [-1 + tombe * 6, -2.4], [-3 + tombe * 6, -1.8]], "#e88a2a"); ctx.globalAlpha = 1 - tombe; }
-  ctx.fillStyle = "#f4f8fb"; rond(0, -4, 4.4); rond(0, -10.4, 3.2); rond(0, -15, 2.4);
-  ctx.fillStyle = "rgba(150,180,210,.35)"; ovale(1.6, -3, 2.4, 3); ovale(1.2, -9.8, 1.6, 2.2);
-  ctx.fillStyle = NOIR; rond(-.8, -15.4, .35); rond(.8, -15.4, .35); rond(0, -10.8, .35); rond(0, -9.4, .35);
-  poly([[0, -14.8], [3, -14.3], [0, -13.9]], "#e88a2a");
-  trait([[-3, -10.6], [-6, -12.6]], BOIS_F, .5); trait([[3, -10.6], [6, -12.2]], BOIS_F, .5);
-  poly([[-2.4, -16.4], [2.4, -16.4], [.6, -20.4]], bonnet); ctx.fillStyle = "#fff"; rond(.8, -20.6, .7);
-  ctx.globalAlpha = 1; ctx.restore();
-}
-// une luge de bois (x = milieu, bas = le dessous des patins)
-function luge(x, bas, s) {
-  ctx.save(); ctx.translate(x, bas); ctx.scale(s, s);
-  trait([[-8, 0], [6, 0], [8.4, -1.4], [8.6, -3.4]], "#8a5a2a", .8);
-  ctx.fillStyle = BOIS_C; ctx.fillRect(-7.6, -3.2, 14, 1.6); ctx.fillStyle = ROUGE; ctx.fillRect(-7.6, -1.9, 14, .5);
-  for (const dx of [-5, 3]) trait([[dx, -1.6], [dx, 0]], "#6a4526", .6);
-  ctx.restore();
-}
-// Hrímþurs, le géant du givre : peau bleue, barbe de glaçons, fourrure (x = milieu, bas = le sol ; recul : penché en arrière)
-function geantGivre(x, bas, s, t, { recul = 0, assis = 0, rire = 0 } = {}) {
-  ctx.save(); ctx.translate(x, bas); ctx.scale(s, s); ctx.rotate(recul * .25 + assis * .4);
-  ctx.translate(0, assis * 10);
-  const peau = "#8fb8d8", sombre = "#5a86aa";
-  // les jambes et la fourrure
-  ctx.fillStyle = sombre; ctx.fillRect(-9, -22, 7, 22 - assis * 8); ctx.fillRect(2, -22, 7, 22 - assis * 8);
-  ctx.fillStyle = "#e8e4d8"; ctx.fillRect(-11, -4 + assis * -8, 9, 4); ctx.fillRect(1, -4 + assis * -8, 9, 4);
-  ctx.fillStyle = "#7a5a3a"; poly([[-12, -32], [12, -32], [13, -18], [6, -20], [0, -16], [-6, -20], [-13, -18]], "#7a5a3a");
-  // le torse
-  const g = ctx.createLinearGradient(-14, -70, 14, -30); g.addColorStop(0, "#b8d8f0"); g.addColorStop(1, sombre);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-14, -32); ctx.quadraticCurveTo(-18, -60, -8, -68); ctx.lineTo(8, -68); ctx.quadraticCurveTo(18, -60, 14, -32); ctx.closePath(); ctx.fill();
-  // les bras (vers la corde, à gauche)
-  trait([[-10, -58], [-22, -48], [-30, -44]], peau, 5); ctx.fillStyle = peau; rond(-31, -44, 3.2);
-  // la tête
-  ctx.fillStyle = peau; ovale(0, -76, 9, 10);
-  ctx.fillStyle = "#e8f6ff"; for (let k = -6; k <= 6; k += 2) poly([[k - 1.2, -72], [k + 1.2, -72], [k, -58 - Math.abs(k) * .6 + Math.sin(t / 15 + k) * .4]], "#e8f6ff");
-  ctx.fillStyle = "#e8f6ff"; ovale(-3.4, -79, 2.6, 1); ovale(3.4, -79, 2.6, 1);
-  ctx.fillStyle = "#1a3a5a"; rond(-3.4, -77.4, 1.1); rond(3.4, -77.4, 1.1);
-  if (rire) { ctx.fillStyle = "#2a1a2a"; ovale(0, -72.4, 3.6, 1.6 + rire); }
-  else trait([[-3, -72.4], [3, -72.8]], "#1a3a5a", .8);
-  for (let k = 0; k < 7; k++) poly([[-8 + k * 2.6, -84], [-6.6 + k * 2.6, -92 - (k % 2) * 3], [-5.4 + k * 2.6, -84]], "#d8eefc");
-  ctx.restore();
-}
-// le sapin de Jól : décoré d'une boule ou d'une bougie par bonne réponse (n), l'étoile au sommet
-function sapinJol(x, base, h, t, n = 0, etoile = 0) {
-  ctx.fillStyle = "#4a2e17"; ctx.fillRect(x - 3, base - 10, 6, 10);
-  for (let k = 0; k < 5; k++) { const y = base - 8 - k * h * .18, w = h * (.48 - k * .085); poly([[x - w, y], [x, y - h * .3], [x + w, y]], k % 2 ? "#1f5a3a" : "#24683f"); poly([[x - w * .7, y - h * .1], [x, y - h * .3], [x + w * .5, y - h * .12]], "rgba(240,246,250,.75)"); }
-  const BOULES = [[-14, 20, ROUGE], [12, 26, OR], [-6, 40, BLEU], [10, 48, ROUGE], [-10, 60, OR], [4, 70, BLEU], [-2, 32, OR], [14, 62, ROUGE]];
-  BOULES.slice(0, n * 2).forEach(([dx, dy, c], k) => { ctx.fillStyle = c; rond(x + dx * h / 90, base - dy * h / 90, 2.2); ctx.fillStyle = `rgba(255,250,220,${.5 + .4 * Math.sin(t / 6 + k)})`; rond(x + dx * h / 90 - .6, base - dy * h / 90 - .6, .7); });
-  if (n) { ctx.strokeStyle = `rgba(255,220,120,${.5 + .2 * Math.sin(t / 8)})`; ctx.lineWidth = .6; ctx.setLineDash([1, 2]); for (let k = 0; k < Math.min(4, n); k++) { const y = base - 20 - k * h * .17; ctx.beginPath(); ctx.moveTo(x - h * (.36 - k * .07), y); ctx.quadraticCurveTo(x, y + 4, x + h * (.36 - k * .07), y - 5); ctx.stroke(); } ctx.setLineDash([]); }
-  // l'étoile
-  const ey = base - 8 - h * .9 - 2, r = 4 + etoile * 1.5;
-  if (etoile) { const g = ctx.createRadialGradient(x, ey, 1, x, ey, 20 * etoile + 4); g.addColorStop(0, `rgba(255,230,140,${.7 * etoile})`); g.addColorStop(1, "rgba(255,230,140,0)"); ctx.fillStyle = g; rond(x, ey, 20 * etoile + 4); }
-  ctx.fillStyle = etoile ? "#ffe680" : "#9a8a5a"; ctx.beginPath();
-  for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, ey + Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
-}
-// une bougie (allumée ou non)
-function bougie(x, base, h, allumee, t) {
-  ctx.fillStyle = "#efe2c0"; ctx.fillRect(x - 1.2, base - h, 2.4, h);
-  if (allumee) { const g = ctx.createRadialGradient(x, base - h - 2, .5, x, base - h - 2, 8); g.addColorStop(0, "rgba(255,200,100,.6)"); g.addColorStop(1, "rgba(255,200,100,0)"); ctx.fillStyle = g; rond(x, base - h - 2, 8); ctx.fillStyle = "#ffcc55"; ovale(x, base - h - 1.6 + Math.sin(t / 3) * .2, .9, 1.8); }
-}
-
 // ============================================================
 //  LES IDOLES DE BOIS SCULPTÉ : le jour, les dieux parlent à travers elles (leurs yeux s'allument)
 //  o : { dieu (njord, skadi, freyja, tyr), parle (0 à 1), neige (givre sur la tête) }

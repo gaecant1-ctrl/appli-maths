@@ -19,7 +19,7 @@ const runeHtml = k => `<span class="rune">${RUNES[k % 16]}</span>`;
 
 // ---------- Lire les réponses écrites ----------
 function lireNombre(t, q) {
-  const s = t.replace(/\s/g, "").replace(/−/g, "-").replace(/(lieues?|°C|°|degrés?|dm³|dm3|m³|m3|cm³|cm3|m|cm|km|kg|g|l|litres?|jours?|deniers?|pièces?|rameurs?|boucliers?|lingots?|peaux|tonneaux|h|min)$/i, "").replace(",", ".");
+  const s = t.replace(/\s/g, "").replace(/−/g, "-").replace(/(lieues?|°C|°|degrés?|dm³|dm3|m³|m3|cm³|cm3|m|cm|km|kg|g|l|litres?|jours?|deniers?|pièces?|rameurs?|boucliers?|lingots?|peaux|tonneaux|h|min|€|euros?|%)$/i, "").replace(",", ".");
   if (!/^-?\d+(\.\d+)?$/.test(s)) return { aide: "Écris un nombre, par exemple 48 ou 7,5." };
   return { ok: Math.abs(parseFloat(s) - q.r) < 1e-9 };
 }
@@ -31,7 +31,8 @@ function lireFraction(t, q) {
   const a = +m[1], b = +m[2];
   if (!b) return { aide: "Le dénominateur ne peut pas être 0." };
   const egal = a * q.b === b * q.a;
-  if (egal && q.irreductible && pgcd(a, b) !== 1) return { ok: false, presque: `${a}/${b} est bien égale à la bonne réponse, mais elle n'est pas simplifiée.` };
+  // juste mais pas simplifiée : ce n'est pas une erreur, on demande de simplifier (la question reste posée)
+  if (egal && q.irreductible && pgcd(a, b) !== 1) return { penalite: 1, aide: `${a}/${b} est égale à la bonne réponse… mais elle n'est pas simplifiée : −1 point ! Simplifie-la : divise le numérateur et le dénominateur par un même nombre (par ${[2, 3, 5, 7, 11, 13].find(p => a % p === 0 && b % p === 0) || pgcd(a, b)}, par exemple).` };
   return { ok: egal };
 }
 // des coordonnées : « (2 ; -3) », « 2;-3 », « (2, -3) »…
@@ -346,6 +347,82 @@ const ENIGMES_HUGINN = [
       correction: `${p} % de ${prix}, c'est ${prix} × ${p} : 100 = ${prix * p / 100} pièces de réduction. Je paie ${prix} − ${prix * p / 100} = ${prix * (100 - p) / 100} pièces.` }; },
 ];
 const dernieresEnigmes = [];
+
+// ============================================================
+//  LES ÉNIGMES DE HEIMDALL, au pied d'Asgard (la dernière escale) : des problèmes à raisonner, comme ceux de Huginn,
+//  de plus en plus difficiles ; jamais deux fois la même sorte dans une partie
+// ============================================================
+const r3h = v => Math.round(v * 1000) / 1000;
+const ENIGMES_HEIMDALL = {
+  // un pourcentage de réduction simple : 10 % (diviser par 10), 20 % (diviser par 5), 25 % (diviser par 4)
+  remise: () => { const p = choisir([10, 20, 25]), prix = choisir({ 10: [30, 50, 70, 80, 120, 150], 20: [20, 40, 50, 60, 80, 100], 25: [20, 40, 60, 80, 100, 120] }[p]), [div, mot] = { 10: [10, "1/10, donc on divise par 10"], 20: [5, "1/5, donc on divise par 5"], 25: [4, "1/4, donc on divise par 4 (la moitié de la moitié)"] }[p], red = prix / div;
+    return qMaths(`« Au pied du pont, le marchand d'Asgard vend une corne à boire <b>${prix} deniers</b>. Pour Jól, il fait une réduction de <b>${p} %</b>. Combien la paieras-tu ? »`, prix - red,
+      `${p} % = ${p}/100 = ${mot} : ${prix} : ${div} = ${red} deniers de réduction. On paie ${prix} − ${red} = ${prix - red} deniers.`, { placeholder: "le prix en deniers" }); },
+  // les décimaux : des heures décimales en heures et minutes
+  dureeDec: () => { const h = choisir([1.2, 1.4, 1.6, 1.8, 2.3, 2.4, 2.7, 3.1, 0.9, 1.25, 2.75, 0.45]), m = Math.round(h * 60), e = Math.floor(h), dm = Math.round((h - e) * 60);
+    return qMaths(`« Je monte la garde au bout du pont pendant <b>${nb(h)} h</b> sans cligner des yeux. Combien de temps est-ce, en heures et minutes ? »`, m,
+      `Attention : une heure fait 60 minutes, pas 100 ! ` + (e ? `${nb(h)} h = ${e} h + ${nb(r3h(h - e))} h, et ${nb(r3h(h - e))} h = ${nb(r3h(h - e))} × 60 min = ${dm} min. Donc ${nb(h)} h = ${duree(m)} (et non ${e} h ${String(nb(h)).split(",")[1]} min !).` : `${nb(h)} h = ${nb(h)} × 60 min = ${dm} min.`), { lire: lireDuree, placeholder: "… h … min" }); },
+  // et l'inverse : des heures et minutes en heures décimales
+  dureeHeures: () => { const [e, mi] = choisir([[2, 15], [1, 30], [3, 45], [1, 6], [2, 12], [1, 24], [4, 30], [2, 48], [1, 36]]), r = r3h(e + mi / 60);
+    return qMaths(`« J'ai dormi <b>${e} h ${mi} min</b> en tout cette année. Écris cette durée en heures, avec une virgule. »`, r,
+      `${mi} min, c'est ${mi}/60 d'heure : ${mi} : 60 = ${nb(r3h(mi / 60))}. Donc ${e} h ${mi} min = ${nb(r)} h (et non ${e},${mi} h !).`, { placeholder: "en heures" }); },
+  // les marches du pont
+  marches: () => { const hm = choisir([0.15, 0.25, 0.35, 0.45, 0.4, 0.6, 0.75]), n = choisir([10, 20, 30, 12, 8]), r = r3h(hm * n);
+    return qMaths(`« Chaque marche de l'arc-en-ciel mesure <b>${nb(hm)} m</b> de haut. De combien de mètres monte-t-on en gravissant ${n} marches ? »`, r,
+      `${n} × ${nb(hm)} = ${nb(r)} : on monte de ${nb(r)} m.`, { placeholder: "en mètres" }); },
+  // l'hydromel des dieux
+  hydromel: () => { const [c, n] = choisir([[0.25, 18], [0.25, 14], [0.5, 9], [0.2, 15], [0.75, 8], [0.4, 12], [0.3, 10]]), V = r3h(c * n);
+    return qMaths(`« Dans mon tonneau, il reste <b>${nb(V)} L</b> d'hydromel. Combien de cornes de <b>${nb(c)} L</b> puis-je remplir ? »`, n,
+      `On cherche combien de fois ${nb(c)} L dans ${nb(V)} L : ${nb(V)} : ${nb(c)} = ${n}. Vérification : ${n} × ${nb(c)} = ${nb(V)}.`, { placeholder: "nombre de cornes" }); },
+  // mon armure
+  armure: () => { const a = r3h(entier(105, 395) / 100), d = r3h(entier(5, 25) / 10), e = r3h(a + d), t = r3h(a + e);
+    return qMaths(`« Mon cor Gjallarhorn pèse <b>${nb(a)} kg</b>. Mon épée pèse <b>${nb(d)} kg</b> de plus que lui. Combien pèsent mon cor et mon épée ensemble ? »`, t,
+      `L'épée pèse ${nb(a)} + ${nb(d)} = ${nb(e)} kg. Ensemble : ${nb(a)} + ${nb(e)} = ${nb(t)} kg. (On aligne bien les virgules !)`, { placeholder: "en kg" }); },
+  // les intervalles : couper une poutre
+  hache: () => { const e = choisir([2, 3, 4, 5]), n = entier(5, 12), L = e * n;
+    return qMaths(`« Pour réparer ma tour, je coupe une poutre de ${L} m en morceaux de ${e} m. Combien de coups de hache dois-je donner ? »`, n - 1,
+      `${L} : ${e} = ${n} morceaux. Mais le dernier morceau ne se coupe pas : il faut un coup de moins que de morceaux, ${n} − 1 = ${n - 1} coups.`); },
+  // le sommeil de Heimdall
+  sommeil: () => { const h = choisir([2, 3, 4, 6]), m = entier(3, 9);
+    return qMaths(`« Je dors moins qu'un oiseau : ${m} minutes toutes les ${h} heures, pas plus. Combien de minutes est-ce que je dors en un jour entier ? »`, 24 / h * m,
+      `Un jour, c'est 24 heures : 24 : ${h} = ${24 / h} sommes de ${m} minutes, soit ${24 / h} × ${m} = ${24 / h * m} minutes.`); },
+  // à rebours
+  rebours: () => { const x = entier(6, 25), a = choisir([2, 3, 4]), b = entier(3, 15), y = a * x - b;
+    return qMaths(`« J'ai compté les marches de l'arc-en-ciel. J'ai multiplié leur nombre par ${a}, puis j'ai enlevé ${b} : j'ai trouvé ${y}. Combien y a-t-il de marches ? »`, x,
+      `On remonte le calcul à l'envers : ${y} + ${b} = ${y + b}, puis ${y + b} : ${a} = ${x}. (Vérification : ${a} × ${x} − ${b} = ${y}.)`); },
+  // les parenthèses qui rapportent le plus
+  parentheses: () => { const a = entier(3, 9), b = entier(3, 9), c = entier(4, 12);
+    return qMaths(`« Sur ma porte sont gravés deux calculs : <b>(${a} × ${b}) + ${c}</b> et <b>${a} × (${b} + ${c})</b>. Lequel donne le plus grand résultat ? Donne ce résultat. »`, a * (b + c),
+      `On calcule d'abord ce qui est entre parenthèses. (${a} × ${b}) + ${c} = ${a * b} + ${c} = ${a * b + c}. ${a} × (${b} + ${c}) = ${a} × ${b + c} = ${a * (b + c)}. Le plus grand, c'est ${a * (b + c)}.`); },
+  // les marches d'étoiles : 1, 3, 5, 7…
+  impairs: () => { const n = entier(5, 12);
+    return qMaths(`« Sur la 1re marche de l'arc-en-ciel brille 1 étoile, sur la 2e 3 étoiles, sur la 3e 5 étoiles, et ainsi de suite (2 de plus à chaque marche). Combien d'étoiles en tout sur les ${n} premières marches ? »`, n * n,
+      `On additionne 1 + 3 + 5 + … jusqu'à la ${n}e marche (qui porte ${2 * n - 1} étoiles). Astuce : 1 = 1², 1 + 3 = 4 = 2², 1 + 3 + 5 = 9 = 3²… La somme des ${n} premiers nombres impairs, c'est ${n}² = ${n} × ${n} = ${n * n}.`); },
+  // la balance : boucliers et casques
+  balance: () => { const bo = entier(4, 9), ca = entier(2, 6), X = 3 * bo + 2 * ca, Y = bo + 2 * ca;
+    return qMaths(`« Dans ma réserve, 3 boucliers et 2 casques pèsent ${X} kg. 1 bouclier et 2 casques pèsent ${Y} kg. Combien pèse un bouclier ? »`, bo,
+      `On compare les deux pesées : la première a 2 boucliers de plus que la seconde, et ${X} − ${Y} = ${X - Y} kg de plus. Donc 2 boucliers pèsent ${X - Y} kg, et un bouclier ${X - Y} : 2 = ${bo} kg.`); },
+  // le partage à trois
+  partage: () => { const x = entier(5, 20), d = entier(2, 8), S = 3 * x + 3 * d;
+    return qMaths(`« Thor, Freyja et moi nous partageons ${S} pommes d'or. Thor en a ${d} de plus que moi, et Freyja ${d} de plus que Thor. Combien en ai-je ? »`, x,
+      `Thor a ${d} de plus que moi, Freyja ${2 * d} de plus que moi : en tout ${d} + ${2 * d} = ${3 * d} pommes « en trop ». Il reste ${S} − ${3 * d} = ${S - 3 * d}, à partager en 3 parts égales : ${S - 3 * d} : 3 = ${x}.`); },
+  // la longueur du pont
+  pont: () => { const [f1, f2, reste, nom] = choisir([[3, 2, 1 / 3, "le tiers"], [4, 3, 1 / 2, "le quart"], [2, 2, 1 / 4, "la moitié"]]), R = entier(4, 15), L = R / reste;
+    const ab = { 2: "la moitié", 3: "le tiers" }[f2];
+    return qMaths(`« Un voyageur a parcouru ${nom} de mon pont, puis ${ab} de ce qui lui restait. Il lui reste encore ${R} lieues. Combien de lieues mesure le Bifröst ? »`, L,
+      `Après ${nom}, il reste ${f1 - 1}/${f1} du pont. Il en parcourt ${ab} : il reste ${f2 - 1}/${f2} de ${f1 - 1}/${f1}, soit ${reste === 1 / 2 ? "1/2" : reste === 1 / 3 ? "1/3" : "1/4"} du pont. Cette part fait ${R} lieues, donc le pont en fait ${R} × ${1 / reste} = ${L}.`); }
+};
+// la k-ième énigme (k = nombre de bonnes réponses déjà données) : on monte en difficulté, sans redite
+const ORDRE_HEIMDALL = [["marches", "hache", "sommeil"], ["dureeDec", "hydromel", "rebours"], ["armure", "dureeHeures", "parentheses"], ["dureeDec", "hydromel", "balance"], ["remise"], ["armure", "partage", "impairs"], ["dureeHeures", "pont", "dureeDec"]];
+let heimdallVues = [];
+function enigmeHeimdall(k) {
+  if (k === 0) heimdallVues = [];
+  const libres = ORDRE_HEIMDALL[Math.min(k, ORDRE_HEIMDALL.length - 1)].filter(n => !heimdallVues.includes(n)), pool = libres.length ? libres : Object.keys(ENIGMES_HEIMDALL).filter(n => !heimdallVues.includes(n));
+  const nom = choisir(pool.length ? pool : Object.keys(ENIGMES_HEIMDALL)); heimdallVues.push(nom);
+  const q = ENIGMES_HEIMDALL[nom]();
+  q.html = `<div class="muninn-dit">Heimdall, le gardien du pont, pose son énigme :</div>${q.html}`;
+  return q;
+}
 function nouvelleEnigme() {
   let k; do k = hasard(ENIGMES_HUGINN.length); while (dernieresEnigmes.includes(k));
   dernieresEnigmes.push(k); if (dernieresEnigmes.length > 4) dernieresEnigmes.shift();
@@ -357,34 +434,61 @@ function nouvelleEnigme() {
 //  (une question par escale ; choix = true : trois réponses à choisir, pour le lac gelé)
 // ============================================================
 let muninnVu = false, dernierMuninn = -1;
-// Loki, le dieu menteur, affirme un résultat : tantôt vrai, tantôt faux. À l'élève de dire « Vrai » ou « Faux ».
+// Loki, le dieu menteur, affirme une règle ou un résultat : tantôt vrai, tantôt une erreur courante. À l'élève de dire « Vrai » ou « Faux ».
 // (les noms internes qMuninn / q.muninn sont gardés : c'est le même rendez-vous, une fois par escale)
 let dernierVraiLoki = [];
+// Loki affirme une règle ou un résultat : tantôt c'est vrai, tantôt c'est une ERREUR COURANTE (celle que font souvent les élèves).
+// Chaque ruse : [la version vraie, l'erreur courante, l'explication]
+const RUSES_LOKI = [
+  () => { const e = entier(2, 8), a = entier(1, 8), b = (() => { let v; do v = entier(11, a > 1 ? a * 10 - 1 : 19); while (v % 10 === 0); return v; })(); const x = `${e},${a}`, y = `${e},${b}`, xg = a * 10 > b;
+    return xg ? [`${x} est plus grand que ${y}`, `${y} est plus grand que ${x}, car ${b} est plus grand que ${a}`, `On compare chiffre par chiffre : ${x} = ${e},${a}0 ; aux dixièmes, ${a} > ${Math.floor(b / 10)}, donc ${x} > ${y}. La longueur du nombre ne compte pas !`]
+      : [`${y} est plus grand que ${x}`, `${x} est plus grand que ${y}`, `${x} = ${e},${a}0 : on compare ${a}0 centièmes et ${b} centièmes.`]; },
+  () => ["Multiplier un nombre par 0,5, c'est en prendre la moitié", "Quand on multiplie un nombre, le résultat est toujours plus grand", "Multiplier par un nombre plus petit que 1 rend plus petit : 8 × 0,5 = 4."],
+  () => { const a = entier(2, 9), b = entier(1, 9); return [`${a},${b} × 10 = ${a}${b}`, `${a},${b} × 10 = ${a},${b}0 : on ajoute un zéro`, `Multiplier par 10, c'est décaler les chiffres d'un rang (la virgule « avance ») : ${a},${b} × 10 = ${a}${b}. Et ${a},${b}0 = ${a},${b}, ça ne change rien !`]; },
+  () => ["1/3 + 1/3 = 2/3", "1/3 + 1/4 = 2/7", "On n'ajoute pas les dénominateurs ! 1/3 + 1/3 = 2/3 (deux tiers). Pour 1/3 + 1/4, il faut d'abord le même dénominateur : 4/12 + 3/12 = 7/12."],
+  () => ["1/4 est plus grand que 1/5", "1/5 est plus grand que 1/4, car 5 est plus grand que 4", "Partager en 5, ça fait des parts plus petites que partager en 4 : 1/4 > 1/5."],
+  () => { const a = entier(2, 9), b = entier(2, 6), c = entier(2, 6); return [`(${a} + ${b}) × ${c} = ${(a + b) * c}`, `(${a} + ${b}) × ${c} = ${a + b * c}`, `On calcule d'abord ce qui est entre parenthèses : ${a} + ${b} = ${a + b}, puis ${a + b} × ${c} = ${(a + b) * c}. (${a + b * c}, c'est ${a} + (${b} × ${c}) : un autre calcul !)`]; },
+  () => { const a = entier(3, 9); return [`Le carré de ${a}, c'est ${a * a}`, `Le carré de ${a}, c'est ${2 * a}`, `Le carré de ${a}, c'est ${a} × ${a} = ${a * a}, pas ${a} × 2.`]; },
+  () => ["Diviser par 0,5, c'est multiplier par 2", "Une division donne toujours un résultat plus petit", "Dans 6, combien de fois 0,5 ? 12 fois : 6 : 0,5 = 12. Diviser par un nombre plus petit que 1 rend plus grand."],
+  () => { const e = entier(1, 9), d = entier(1, 9); return [`${e},${d} et ${e},${d}0 sont égaux`, `${e},${d}0 est plus grand que ${e},${d}`, `${d} dixièmes = ${d}0 centièmes : ${e},${d} = ${e},${d}0. Un zéro à la fin de la partie décimale ne change rien.`]; },
+  () => { const n = choisir([40, 60, 80, 120, 150]); return [`10 % de ${n}, c'est ${n / 10}`, `10 % de ${n}, c'est ${n - 10}`, `10 %, c'est 10 sur 100, donc un dixième : ${n} : 10 = ${n / 10}. Ce n'est pas « enlever 10 ».`]; },
+  () => { const n = choisir([13, 23, 43, 53, 73, 83]); return [`Un nombre est divisible par 3 quand la somme de ses chiffres est divisible par 3`, `${n} est divisible par 3, puisqu'il se termine par 3`, `Ce n'est pas le dernier chiffre qui compte : on additionne les chiffres. ${String(n)[0]} + 3 = ${+String(n)[0] + 3}, pas divisible par 3, donc ${n} non plus.`]; },
+  () => { const n = choisir([20, 40, 80, 100]); return [`Les 3/4 de ${n}, c'est ${n / 4 * 3}`, `Les 3/4 de ${n}, c'est ${n / 4}`, `On partage ${n} en 4 : ${n / 4} ; puis on prend 3 parts : 3 × ${n / 4} = ${n / 4 * 3}.`]; },
+  () => ["1,5 h, c'est 1 h 30 min", "1,5 h, c'est 1 h 50 min", "Une heure a 60 minutes, pas 100 : 0,5 h, c'est la moitié d'une heure, 30 min."],
+  () => ["2/5 = 4/10", "2/5 = 3/6, car on a ajouté 1 en haut et 1 en bas", "Pour une fraction égale, on multiplie (ou divise) le haut et le bas par le même nombre : 2/5 = 4/10 car 2 × 2 = 4 et 5 × 2 = 10. Ajouter ne marche pas : 2/5 = 0,4 mais 3/6 = 0,5."],
+  () => { const b = entier(3, 9), d = (() => { let v; do v = entier(3, 9); while (v === b); return v; })(), a = entier(1, b - 1), c = entier(1, d - 1);
+    return [`${a}/${b} + ${c}/${b} = ${a + c}/${b}`, `${a}/${b} + ${c}/${d} = ${a + c}/${b + d}`, `On n'ajoute jamais les dénominateurs ! Avec le même dénominateur, on ajoute les numérateurs : ${a}/${b} + ${c}/${b} = ${a + c}/${b}. Sinon, il faut d'abord écrire les deux fractions avec le même dénominateur : ${a}/${b} + ${c}/${d} = ${a * d}/${b * d} + ${c * b}/${b * d} = ${a * d + c * b}/${b * d}.`]; },
+  () => { const b = entier(3, 9), a = entier(1, b - 1), n = entier(2, 5);
+    return [`${a}/${b} × ${n} = ${a * n}/${b}`, `${a}/${b} × ${n} = ${a * n}/${b * n}`, `Multiplier une fraction par ${n}, c'est prendre ${n} fois ${a}/${b} : on multiplie le numérateur seulement, ${a * n}/${b}. Et ${a * n}/${b * n} = ${a}/${b} : ça ne change rien !`]; },
+  () => { const b = entier(3, 9), a = entier(1, b - 1), c = entier(1, b - 1);
+    return [`${a}/${b} + ${c}/${b} = ${a + c}/${b}`, `${a}/${b} + ${c}/${b} = ${a + c}/${2 * b}`, `Des parts de ${b} plus des parts de ${b}, ça reste des parts de ${b} : on ajoute les numérateurs et on garde le dénominateur, ${a + c}/${b}.`]; },
+  () => ["1/4 = 0,25", "1/4 = 0,4", "1/4, c'est 1 partagé en 4 : 1 : 4 = 0,25. Ce n'est pas « 0 virgule 4 » !"],
+  () => ["0,5 = 1/2", "0,5 = 1/5", "0,5, c'est 5 dixièmes : 5/10 = 1/2. Et 1/5 = 0,2."],
+  () => ["3/4 = 0,75", "3/4 = 4/3", "3/4 : 3 parts sur 4, c'est moins que 1 (0,75). 4/3, c'est plus que 1 : ce n'est pas la même fraction !"],
+  () => { const a = entier(2, 9), b = entier(2, 9); return [`0,${a} × 0,${b} = ${nb(a * b / 100)}`, `0,${a} × 0,${b} = ${nb(a * b / 10)}`, `${a} × ${b} = ${a * b}, puis la virgule : 1 chiffre après la virgule dans chaque nombre, donc 2 dans le résultat : ${nb(a * b / 100)}.`]; },
+  () => { const e = entier(2, 9), d = entier(1, 9), n = e + entier(1, 5); return [`${n} − ${e},${d} = ${nb(n - e - d / 10)}`, `${n} − ${e},${d} = ${n - e},${d}`, `${n} = ${n},0 : on aligne les virgules, ${n},0 − ${e},${d} = ${nb(n - e - d / 10)}. Vérification : ${nb(n - e - d / 10)} + ${e},${d} = ${n}.`]; },
+  () => { const [a, b] = choisir([[3, 5], [1, 4], [3, 4], [2, 5], [4, 5], [7, 10], [3, 10], [9, 20], [7, 20], [11, 25], [1, 5], [3, 20]]), p = a * 100 / b;
+    return [choisir([`${a}/${b} × 100 = ${p}`, `${a}/${b} × 100 % = ${p} %`]), `${a}/${b} × 100 = ${p} %`, `Attention à l'écriture : ${a}/${b} × 100 = ${p} (un nombre), et ${a}/${b} × 100 % = ${p} %. Mais « ${a}/${b} × 100 = ${p} % » est faux : ${p} % vaut ${p}/100 = ${nb(p / 100)}, pas ${p} ! On peut écrire ${a}/${b} = ${p} %.`]; },
+  // pourcentage ↔ fraction : un pourcentage, c'est une fraction sur 100
+  () => { const [p, a, b, faux, pourquoi] = choisir([
+      [25, 1, 4, "3/10", "3/10 = 30/100 = 30 %, pas 25 %"], [25, 1, 4, "2/5", "on ne coupe pas 25 en « 2 » et « 5 » : 2/5 = 40/100 = 40 %"], [25, 1, 4, "1/25", "1/25 = 4/100 = 4 %"],
+      [75, 3, 4, "7/5", "7/5 = 140/100 = 140 %, c'est plus que le tout"], [75, 3, 4, "7/10", "7/10 = 70/100 = 70 %"],
+      [50, 1, 2, "1/5", "1/5 = 20/100 = 20 %"], [20, 1, 5, "1/20", "1/20 = 5/100 = 5 %"], [20, 1, 5, "1/4", "1/4 = 25/100 = 25 %"],
+      [10, 1, 10, "1/100", "1/100 = 1 %"], [30, 3, 10, "1/3", "1/3, c'est environ 33 % (3 × 33 = 99), pas 30 %"], [40, 2, 5, "1/4", "1/4 = 25/100 = 25 %"]]);
+    return [`${p} % = ${a}/${b}`, `${p} % = ${faux}`, `${p} %, c'est ${p}/100 = ${a}/${b} (on divise en haut et en bas par ${100 / b}). Et ${pourquoi}.`]; },
+  () => { const p = choisir([25, 50, 75, 20, 40, 5]); return [`${p} % = ${nb(p / 100)}`, `${p} % = ${nb(p / 10)}`, `${p} % = ${p}/100 = ${nb(p / 100)} (${p} centièmes). ${nb(p / 10)}, ce serait ${p * 10} % !`]; },
+  () => ["0,1 + 0,2 = 0,3", "0,7 + 0,5 = 0,12", "7 dixièmes + 5 dixièmes = 12 dixièmes = 1,2 (et non 0,12)."]
+];
+let lokiFile = [];
 function qMuninn() {
-  let k; do k = hasard(15); while (k === dernierMuninn); dernierMuninn = k;
-  // pas plus de deux fois de suite la même réponse
+  if (!lokiFile.length) { lokiFile = melanger([...RUSES_LOKI.keys()]); if (lokiFile[0] === dernierMuninn) lokiFile.push(lokiFile.shift()); }
+  const k = lokiFile.shift(); dernierMuninn = k;
   let vrai = Math.random() < .5; if (dernierVraiLoki.length >= 2 && dernierVraiLoki.slice(-2).every(v => v === vrai)) vrai = !vrai; dernierVraiLoki.push(vrai);
-  let juste, faux, expl, piege = "";
-  if (k === 0) { const a = entier(6, 9), b = entier(6, 9), r = a * b; juste = `${a} × ${b} = ${r}`; faux = `${a} × ${b} = ${choisir([r - 2, r + 2, r - a, r + b])}`; expl = `${a} × ${b} = ${r}.`; piege = `Loki a « oublié » sa table de ${a}.`; }
-  if (k === 1) { const a = entier(1, 5), b = entier(1, 4), r = (a + b) / 10; juste = `0,${a} + 0,${b} = ${nb(r)}`; faux = `0,${a} + 0,${b} = 0,0${a + b}`; expl = `${a} dixièmes + ${b} dixièmes = ${a + b} dixièmes = ${nb(r)}.`; piege = "Il a confondu, exprès, dixièmes et centièmes."; }
-  if (k === 2) { const a = entier(2, 9), b = entier(2, 6), c = entier(2, 6), r = a + b * c; juste = `${a} + ${b} × ${c} = ${r}`; faux = `${a} + ${b} × ${c} = ${(a + b) * c}`; expl = `La multiplication passe avant l'addition : ${b} × ${c} = ${b * c}, puis ${a} + ${b * c} = ${r}.`; piege = "Il a calculé dans l'ordre, de gauche à droite."; }
-  if (k === 3) { const u = entier(2, 9), d = entier(1, 9), r = u * 10 + d; juste = `${u},${d} × 10 = ${r}`; faux = `${u},${d} × 10 = ${u},${d}0`; expl = `Multiplier par 10, c'est rendre chaque chiffre 10 fois plus grand : ${u},${d} × 10 = ${r}.`; piege = "Ajouter un zéro derrière la virgule ne change rien."; }
-  if (k === 4) { const n = choisir([40, 60, 80, 120, 150]); juste = `10 % de ${n}, c'est ${n / 10}`; faux = `10 % de ${n}, c'est ${n - 10}`; expl = `10 %, c'est un dixième : ${n} : 10 = ${n / 10}.`; piege = "Il a enlevé 10, au lieu de prendre le dixième."; }
-  if (k === 5) { const dr = Math.random() < .5; juste = dr ? "Un angle droit mesure 90°" : "Un tour complet mesure 360°"; faux = dr ? "Un angle droit mesure 100°" : "Un tour complet mesure 180°"; expl = dr ? "Un angle droit mesure 90° : c'est un quart de tour." : "Un tour complet mesure 360° (180°, c'est un demi-tour)."; }
-  if (k === 6) { const h = entier(1, 3), m = choisir([10, 15, 20, 30, 40, 45]), r = 60 * h + m; juste = `${h} h ${m} min = ${r} min`; faux = `${h} h ${m} min = ${100 * h + m} min`; expl = `Une heure, c'est 60 minutes : ${h} × 60 + ${m} = ${r} min.`; piege = "Une heure ne fait pas 100 minutes !"; }
-  if (k === 7) { const [a, b] = choisir([[2, 4], [3, 6], [2, 6], [4, 8]]), N = b / a + 1, g = pgcd(N, b); juste = `1/${a} + 1/${b} = ${N / g}/${b / g}`; faux = `1/${a} + 1/${b} = 2/${a + b}`; expl = `On met au même dénominateur : 1/${a} = ${b / a}/${b}, donc 1/${a} + 1/${b} = ${N}/${b}${g > 1 ? ` = ${N / g}/${b / g}` : ""}.`; piege = "On n'ajoute jamais les dénominateurs !"; }
-  if (k === 8) { const x = choisir([3.6, 5.4, 7.2, 9.8]), [u, d] = String(x).split("."); juste = `La moitié de ${nb(x)}, c'est ${nb(x / 2)}`; faux = `La moitié de ${nb(x)}, c'est ${Math.floor(u / 2)},${d / 2}`; expl = `${nb(x)} = ${nb(x * 10)} dixièmes ; la moitié : ${nb(x * 5)} dixièmes = ${nb(x / 2)}.`; piege = "On ne coupe pas un nombre en morceaux comme ça."; }
-  // ses ruses : des vérités qui ont l'air fausses… et des erreurs qui ont l'air vraies
-  if (k === 9) { const u = entier(1, 8), d = entier(2, 8), c = entier(Math.max(1, d - 1) * 10 + 1, d * 10 - 1) % 100; juste = `${u},${d} est plus grand que ${u},${c}`; faux = `${u},${c} est plus grand que ${u},${d}`; expl = `On compare les dixièmes : ${u},${d} = ${u},${d}0 et ${d}0 centièmes > ${c} centièmes.`; piege = `${c} a plus de chiffres, mais ce n'est pas ce qui compte.`; }
-  if (k === 10) { const u = entier(1, 9), d = entier(1, 9); juste = `${u},${d}0 et ${u},${d}, c'est le même nombre`; faux = `${u},${d}0 est plus grand que ${u},${d}`; expl = `${d} dixièmes = ${d}0 centièmes : ${u},${d}0 = ${u},${d}.`; piege = "Un zéro à la fin de la partie décimale ne change rien."; }
-  if (k === 11) { const n = choisir([12, 18, 24, 30, 40]); juste = `${n} × 0,5 = ${n / 2}`; faux = `${n} × 0,5 = ${n * 5}`; expl = `Multiplier par 0,5, c'est prendre la moitié : ${n} × 0,5 = ${n / 2}. Multiplier par un nombre plus petit que 1 rend plus petit !`; }
-  if (k === 12) { const [f, p, mauvais] = choisir([["1/2", 50, 20], ["1/4", 25, 40], ["3/4", 75, 34], ["1/5", 20, 50], ["1/10", 10, 1]]); juste = `${f} = ${p} %`; faux = `${f} = ${mauvais} %`; expl = `${f}, c'est ${p} sur 100 : ${f} = ${p} %.`; }
-  if (k === 13) { const v = Math.random() < .5; juste = v ? "Un carré est un rectangle" : "Un carré est un losange"; faux = v ? "Un rectangle est toujours un carré" : "Un losange est toujours un carré"; expl = v ? "Un carré a quatre angles droits : c'est un rectangle (un rectangle particulier, aux côtés égaux). Mais un rectangle n'a pas toujours ses côtés égaux." : "Un carré a quatre côtés égaux : c'est un losange (un losange particulier, aux angles droits). Mais un losange n'a pas toujours d'angles droits."; }
-  if (k === 14) { const n = choisir([6, 8, 10, 12]); juste = `La moitié de 1/${n / 2}, c'est 1/${n}`; faux = `La moitié de 1/${n / 2}, c'est 1/${n / 4 === Math.floor(n / 4) ? n / 4 : n - 1}`; expl = `Partager en ${n / 2}, puis couper chaque part en deux, c'est partager en ${n} : la moitié de 1/${n / 2} = 1/${n}.`; piege = "Prendre la moitié d'une part, ça la rend plus petite : le dénominateur grandit."; }
-  const dit = `${vrai ? juste : faux}. ${choisir(["Fais-moi confiance !", "Croix de bois, croix de fer !", "Je ne mens jamais !", "Facile !", "Parole de dieu !"])}`;
+  const [juste, faux, expl] = RUSES_LOKI[k]();
+  const dit = `${vrai ? juste : faux}. ${choisir(["Fais-moi confiance !", "Croix de bois, croix de fer !", "Je ne mens jamais !", "Tout le monde le sait !", "Parole de dieu !"])}`;
   const intro = muninnVu ? "" : "Je suis Loki… et moi, je ne mens jamais, bien sûr. ";
   muninnVu = true;
-  const correction = vrai ? `Pour une fois, Loki a dit la vérité ! ${expl}` : `Loki a menti : ${expl} ${piege}`;
+  const correction = vrai ? `Pour une fois, Loki a dit la vérité ! ${expl}` : `Loki a menti : c'est une erreur courante ! ${expl}`;
   return { matiere: "maths", html: `<div class="muninn-dit">Loki affirme : « ${dit} »</div>Vrai ou faux ?`, choix: ["Vrai", "Faux"], bonne: vrai ? 0 : 1, correction, court: true, muninn: true, bulle: `${intro}Hé hé… ${dit}` };
 }
 
@@ -621,6 +725,30 @@ function qBoucliersSomme(P) {
   const N = r + bl, g = pgcd(N, n);
   return qMaths(`${frac(a, b)} des boucliers sont rouges, ${frac(c, d)} sont bleus.<div class="gros">Quelle fraction des boucliers est peinte ?</div><div class="petit">Tu peux compter sur le râtelier, ou calculer ${frac(a, b)} + ${frac(c, d)}. Écris-la sous forme irréductible.</div>`, 0,
     `${r} rouges + ${bl} bleus = ${N} boucliers peints sur ${n} : ${N}/${n}${g > 1 ? ` = ${N / g}/${n / g}` : ""}. Par le calcul : ${a}/${b} + ${c}/${d} = ${N / g}/${n / g}.`, { lire: lireFraction, a: N / g, b: n / g, irreductible: true, placeholder: "une fraction" });
+}
+
+// les pourcentages sur le râtelier : un pourcentage, c'est une fraction sur 100
+const PCT_FRACTION = { 10: [1, 10], 20: [1, 5], 25: [1, 4], 30: [3, 10], 40: [2, 5], 50: [1, 2], 60: [3, 5], 70: [7, 10], 75: [3, 4], 80: [4, 5], 90: [9, 10] };
+function tirerPourcentBoucliers() {
+  for (;;) {
+    const n = choisir([10, 20, 40, 50]), pct = +choisir(Object.keys(PCT_FRACTION)), c = n * pct / 100;
+    if (Number.isInteger(c) && c >= 2 && c <= 30) return { n, pct, c, a: PCT_FRACTION[pct][0], b: PCT_FRACTION[pct][1] };
+  }
+}
+function qBoucliersPeindrePct(P) {
+  const { n, pct, c, a, b } = tirerPourcentBoucliers(), { cols } = rangement(n, b);
+  P.rack = { n, cols, couleurs: Array(n).fill(null), peindre: true };
+  return { matiere: "maths", peindre: true, placer: true, cible: c,
+    html: `Le drakkar portera <b>${n} boucliers</b>.<div class="gros">Peins en rouge ${pct} % des boucliers.</div><div class="petit">${pct} %, c'est ${pct} sur 100 : ${frac(pct, 100)}. Clique sur les boucliers pour les peindre, puis valide.</div>`,
+    correction: `${pct} % = ${pct}/100 = ${a}/${b}. Et ${a}/${b} de ${n} : ${n} : ${b} = ${n / b}, puis ${n / b} × ${a} = ${c} boucliers rouges.${100 % n === 0 ? ` (Autre chemin : ${n} boucliers, c'est 100 : ${100 / n} ; ${pct} : ${100 / n} = ${c}.)` : ""}` };
+}
+function qBoucliersLirePct(P) {
+  const { n, pct, c, a, b } = tirerPourcentBoucliers();
+  const couleurs = Array(n).fill(null); melanger([...Array(n).keys()]).slice(0, c).forEach(i => couleurs[i] = "rouge");
+  P.rack = { n, cols: rangement(n, 0).cols, couleurs, peindre: false };
+  const k = 100 / n;
+  return qMaths(`Njörd a déjà peint des boucliers en rouge.<div class="gros">Quel pourcentage des boucliers est rouge ?</div><div class="petit">Compte-les sur le râtelier. Un pourcentage, c'est une fraction sur 100 : écris le nombre de boucliers rouges sur 100.</div>`, pct,
+    `${c} boucliers rouges sur ${n} : ${c}/${n}${Number.isInteger(k) ? ` = ${c * k}/100 (on multiplie en haut et en bas par ${k})` : ` = ${a}/${b} = ${pct}/100`}, donc ${pct} %.`, { placeholder: "un pourcentage (%)" });
 }
 
 // ============================================================

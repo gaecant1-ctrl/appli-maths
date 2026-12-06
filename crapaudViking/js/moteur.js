@@ -13,7 +13,7 @@ let eleve = { nom: "", plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: P
 let enregistre = null;
 function empreinte(e) {
   const m = e.meilleur;
-  const t = "viking✦" + [e.nom, e.plateaux, e.record, e.reponses, e.bonnes, e.points].join("✦") + (m ? "✦" + [m.points, m.reponses, m.bonnes].join("✦") : "");
+  const t = "viking✦" + [e.nom, e.plateaux, e.record, e.reponses, e.bonnes, e.points].join("✦") + (m ? "✦" + [m.points, m.reponses, m.bonnes].join("✦") : "") + (e.etoiles && e.etoiles.length ? "✦★" + e.etoiles.join(",") : "") + (e.aidees && e.aidees.length ? "✦✋" + e.aidees.join(",") : "");
   let h = 2166136261;
   for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
   return h.toString(36);
@@ -21,14 +21,14 @@ function empreinte(e) {
 try {
   const e = JSON.parse(localStorage.getItem(CLE_ELEVE));
   if (e && typeof e.nom === "string" && e.cle === empreinte(e))
-    enregistre = { nom: e.nom, plateaux: e.plateaux | 0, record: e.record | 0, reponses: e.reponses | 0, bonnes: e.bonnes | 0, points: e.points | 0, meilleur: e.meilleur || null };
+    enregistre = { nom: e.nom, plateaux: e.plateaux | 0, record: e.record | 0, reponses: e.reponses | 0, bonnes: e.bonnes | 0, points: e.points | 0, meilleur: e.meilleur || null, etoiles: Array.isArray(e.etoiles) ? e.etoiles.filter(k => Number.isInteger(k)) : [], aidees: Array.isArray(e.aidees) ? e.aidees.filter(k => Number.isInteger(k)) : [] };
 } catch (e) {}
 const sauverEleve = () => { try { localStorage.setItem(CLE_ELEVE, JSON.stringify({ ...eleve, cle: empreinte(eleve) })); } catch (e) {} };
 const prenom = () => eleve.nom.split(" ")[0];
 
 // ---------- État de la partie ----------
 let niv, heros, gardien, P = {}, partie = { image: 0, fin: null, niveau: 0, minuteurs: [] }, question = null, questionCorrigee = null, choixFait = -1;
-let parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART };
+let parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART, fautes: {}, aides: {} };      // fautes : le nombre d'erreurs de ce voyage, escale par escale
 let suiteEnAttente = null;
 // un minuteur, compté en images de jeu (il s'arrête quand le jeu est en pause)
 const apres = (n, fn) => partie.minuteurs.push({ n, fn });
@@ -36,8 +36,9 @@ const apres = (n, fn) => partie.minuteurs.push({ n, fn });
 function compterReponse(ok) {
   eleve.reponses++; parcours.reponses++;
   if (ok) { eleve.bonnes++; parcours.bonnes++; }
+  else { const f = parcours.fautes || (parcours.fautes = {}); f[partie.niveau] = (f[partie.niveau] || 0) + 1; }
   const avant = parcours.points;
-  parcours.points = Math.max(0, parcours.points + (ok ? POINT_BON : -POINT_FAUX));
+  parcours.points = Math.max(0, parcours.points + (ok ? POINT_BON : -((niv && niv.pointFaux) ?? POINT_FAUX)));
   eleve.points = parcours.points;
   sauverEleve();
   majPoints(parcours.points - avant);
@@ -83,14 +84,14 @@ function majPoints(delta) {
 
 // ---------- Le danger : Huginn, le corbeau d'Odin, vient en aide ----------
 // À 1 ou 2 points, un halo rouge entoure le jeu et le bouton « Appeler Huginn » apparaît (une fois par escale).
-// Le corbeau pose une énigme (le jeu est en pause) : juste, +3 points ; faux, −2 points.
+// Le corbeau pose une énigme (le jeu est en pause) : juste, +5 points ; faux, −2 points.
 let enigme = null, questionSauvee = null;
 const enDanger = () => !partie.fin && parcours.points > 0 && parcours.points < 3;
 function majDanger() {
   const d = enDanger();
   $("cadreJeu").classList.toggle("danger", d);
   $("badgePoints").classList.toggle("danger", d);
-  $("btnChouette").hidden = !d || !!partie.chouetteUtilisee || !!partie.chouette || !!suiteEnAttente;
+  $("btnChouette").hidden = !d || !!partie.chouetteUtilisee || !!partie.chouette || !!suiteEnAttente || $("ecranJeu").classList.contains("visible");
 }
 function appelerChouette(test) {
   if (partie.fin || partie.chouette || suiteEnAttente || (!test && (!enDanger() || partie.chouetteUtilisee))) return;
@@ -108,7 +109,7 @@ function panneauChouette(etape) {
   $("retour").className = "vide";
   if (etape === "arrive") { zone.className = "calcul attente chouette"; zone.innerHTML = "Un battement d'ailes noires… Huginn, le corbeau d'Odin, arrive !"; $("formReponse").style.display = "none"; champ.disabled = true; return; }
   zone.className = "calcul chouette";
-  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Croâ ! Petit crapaud d'or, Odin m'envoie. Résous mon énigme : <b>+3 points</b>. Si tu te trompes, tu en perdras 2. »</span></div><div class="enigme">« ${enigme.texte} »</div>`);
+  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Croâ ! Petit crapaud d'or, Odin m'envoie. Résous mon énigme : <b>+5 points</b>. Si tu te trompes, tu en perdras 2. »</span></div><div class="enigme">« ${enigme.texte} »</div>`);
   $("formReponse").style.display = ""; champ.placeholder = "Ta réponse"; champ.disabled = false; $("btnValider").disabled = false; champ.value = ""; champ.focus();
 }
 function repondreChouette() {
@@ -116,11 +117,11 @@ function repondreChouette() {
   if (!/^\d+$/.test(t)) { r.className = "aide"; r.textContent = "Écris un nombre entier."; $("champReponse").focus(); return; }
   const ok = +t === enigme.r;
   compterReponse(ok);
-  if (ok) { parcours.points += 2; eleve.points = parcours.points; sauverEleve(); majPoints(3); son("bravo"); }
+  if (ok) { parcours.points += 4; eleve.points = parcours.points; sauverEleve(); majPoints(5); son("bravo"); }
   else son("faux");
   if (partie.chouette) { partie.chouette.phase = ok ? "benit" : "part"; partie.chouette.tp = 0; }
   r.className = ok ? "ok" : "ko";
-  r.textContent = fr(ok ? "Juste ! Huginn croasse de joie : +3 points." : lignes("❌ " + enigme.correction + " — Huginn s'envole vers Odin : −2 points."));
+  r.textContent = fr(ok ? "Juste ! Huginn croasse de joie : +5 points." : lignes("❌ " + enigme.correction + " — Huginn s'envole vers Odin : −2 points."));
   enigme = null;
   $("formReponse").style.display = "none"; $("champReponse").disabled = true;
   suiteEnAttente = () => { if (partie.chouette) { partie.chouette.phase = "part"; partie.chouette.tp = 0; } question = questionSauvee; questionSauvee = null; majPanneau(); };
@@ -209,8 +210,8 @@ function dessinerChouetteVol(t) {
 function chargerNiveau(n, recommence = false) {
   partie.transport = null;
   partie.niveau = n;
-  if (n === 0 && !recommence) { parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART }; eleve.points = POINTS_DEPART; dejaPosees.clear(); lexiqueVus = new Set(); }
-  partie.fin = null; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.minuteurs = [];
+  if (n === 0 && !recommence) { parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART, fautes: {}, aides: {} }; eleve.points = POINTS_DEPART; dejaPosees.clear(); lexiqueVus = new Set(); }
+  partie.fin = null; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.huginnPropose = false; partie.minuteurs = [];
   enigme = null; questionSauvee = null; question = null; questionCorrigee = null;
   niv = NIVEAUX[n];
   const [x, y] = niv.depart || [0, 0];
@@ -223,6 +224,8 @@ function chargerNiveau(n, recommence = false) {
   if (!document.body.classList.contains("sans-nom")) lancerAmbiance();
   majPoints(0); majPanneau(); afficherQuestion(); majDanger();
   if (niv.demarrer) niv.demarrer(P);
+  // au départ de Birka (nouvelle partie, ou après « Plus de points ! »), la règle des points, à valider avant de jouer
+  if (n === 0 && !recommence && !document.body.classList.contains("sans-nom")) montrerEcran("regle");
 }
 
 // ---------- Contrôles : clavier ----------
@@ -231,6 +234,7 @@ const CLAVIER = { ArrowLeft: "gauche", ArrowRight: "droite", ArrowUp: "saut", " 
 const guideOuvert = () => $("overlayGuide").classList.contains("visible");
 addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
+  if ($("ecranJeu").classList.contains("visible")) return;      // un écran (règle, plus de points) : seul son bouton répond
   if (guideOuvert() || document.body.classList.contains("sans-nom")) return;
   // Entrée : « Continuer » après une correction, ou le bouton d'action de l'escale
   if (e.key === "Enter") {
@@ -346,6 +350,12 @@ function plateauFranchi() {
   if (!m || atteint > eleve.record || (atteint === eleve.record && parcours.points >= m.points))
     eleve.meilleur = { points: parcours.points, reponses: parcours.reponses, bonnes: parcours.bonnes };
   eleve.record = Math.max(eleve.record, atteint);
+  // une étoile d'or : l'escale a été franchie sans aucune erreur (elle reste acquise, même si l'on se trompe en rejouant)
+  // une escale passée par le professeur : marquée ✋ (sans étoile) ; franchie seul plus tard, la marque s'efface
+  const aidee = !!(parcours.aides || {})[partie.niveau], ai = eleve.aidees || (eleve.aidees = []);
+  if (aidee) { if (!ai.includes(partie.niveau) && !(eleve.etoiles || []).includes(partie.niveau)) ai.push(partie.niveau); }
+  else if (ai.includes(partie.niveau)) ai.splice(ai.indexOf(partie.niveau), 1);
+  if (!aidee && !niv.horsCompte && !(parcours.fautes || {})[partie.niveau]) { const e = eleve.etoiles || (eleve.etoiles = []); if (!e.includes(partie.niveau)) e.push(partie.niveau); if (ai.includes(partie.niveau)) ai.splice(ai.indexOf(partie.niveau), 1); }
   sauverEleve(); majEntete();
   const n = partie.niveau;
   setTimeout(() => {
@@ -388,6 +398,7 @@ function majBulle() {
 }
 function afficherQuestion() {
   if (enigme) return;
+  if (partie.fin === "termine") { afficherFin(); return; }
   const zone = $("calcul"), champ = $("champReponse"), choix = $("choix");
   majCompteur(); majBulle();
   // le bouton d'action de l'escale (« Lever l'ancre », « Mon navire est ici »…)
@@ -430,6 +441,7 @@ $("formReponse").addEventListener("submit", ev => {
   const q = question;
   if (!q || partie.fin || !q.lire) return;
   const lu = q.lire($("champReponse").value, q), r = $("retour");
+  if (lu && lu.penalite) { const avant = parcours.points; parcours.points = Math.max(0, parcours.points - lu.penalite); eleve.points = parcours.points; sauverEleve(); majPoints(parcours.points - avant); }
   if (!lu || lu.aide) { r.className = "aide"; r.textContent = fr(lu && lu.aide || "Écris ta réponse."); $("champReponse").focus(); return; }
   traiterReponse(lu.ok, q, lu.presque);
 });
@@ -468,6 +480,8 @@ function lancerSuite() {
   if (parcours.points <= 0) { finDePartie(); return; }
   fn();
   afficherQuestion(); majDanger();
+  // la dernière chance : à l'entrée dans la zone de danger, Huginn vient lui-même proposer son énigme (une fois par escale)
+  if (enDanger() && !partie.chouetteUtilisee && !partie.chouette && !partie.huginnPropose && !enigme) { partie.huginnPropose = true; montrerEcran("huginn"); }
 }
 function finDePartie() { partie.fin = "perdu"; question = null; majDanger(); son("perdu"); afficherQuestion(); montrerEcran("perdu"); }
 $("btnSuiteCorrection").onclick = lancerSuite;
@@ -507,22 +521,23 @@ function majPanneau() {
   $("aideTouches").textContent = niv.touches || "Clavier : ← → pour marcher, espace ou ↑ pour sauter (flèche + espace : saut en avançant).";
   majCompteur();
   let num = 0;      // les escales sont numérotées ; les chemins entre elles sont de petits points
-  $("plateaux").innerHTML = NIVEAUX.map((n, k) => `<span data-k="${k}" class="${n.chemin ? "chemin " : ""}${k < partie.niveau ? "fait" : k === partie.niveau ? "actuel" : ""}" title="${n.titre} : ${n.nom}">${n.chemin ? "·" : ++num}</span>`).join("");
+  $("plateaux").innerHTML = NIVEAUX.map((n, k) => `<span data-k="${k}" class="${n.horsCompte ? "chemin " : ""}${k < partie.niveau ? "fait" : k === partie.niveau ? "actuel" : ""}" title="${n.titre} : ${n.nom}">${n.horsCompte ? "·" : ++num}</span>`).join("");
 }
 // « Le saviez-vous ? » : quand un mot du monde viking apparaît dans le panneau (drakkar, fjord, Jól…), on l'explique, une seule
 // fois dans la partie ; l'encart reste jusqu'au mot suivant, et disparaît en changeant d'escale
 const LEXIQUE_NORD = [
   ["Birka", "une ville marchande viking, sur une île d'un lac de Suède. On y venait de très loin échanger fourrures, ambre et argent.", "birka"],
   ["L'argent coupé", "les Vikings ne comptaient pas les pièces : ils pesaient l'argent. Pièces venues d'Orient, bracelets et lingots étaient coupés en moitiés, en quarts… puis pesés sur une petite balance pliante.", "argent se coupe"],
-  ["Le nain marchand", "dans les mythes vikings, les nains sont des artisans et des marchands très habiles : ce sont eux qui ont forgé le marteau de Thor.", "nain"],
-  ["Le drakkar", "le grand bateau des Vikings, long et fin, à rames et à voile carrée. Eux disaient plutôt « langskip », le long navire ; sa proue portait parfois une tête de dragon.", "drakkar"],
+  ["Le nain marchand", "dans les mythes vikings, les nains sont des artisans et des marchands très habiles : ce sont eux qui ont forgé le marteau de Thor.", "nain marchand"],
+  ["Le drakkar", "le grand bateau des Vikings, long et fin, à rames et à voile carrée. Le mot « drakkar » a été inventé en français bien plus tard : eux disaient « langskip », le long navire. Sa proue portait parfois une tête de dragon.", "drakkar"],
   ["Njörd", "le dieu des vents, de la mer et des marins : on le priait pour une bonne traversée et une bonne pêche.", "njörd"],
   ["La mer du Nord", "les Vikings la traversaient pour commercer ou piller en Angleterre et en Écosse. Sans boussole, ils se repéraient au soleil, aux étoiles, aux oiseaux et même aux baleines.", "mer du nord"],
   ["Le fjord", "une longue vallée creusée par un glacier, puis envahie par la mer, entre de hautes falaises. La Norvège en compte des centaines.", "fjord"],
-  ["Les runes", "l'alphabet des Vikings, le futhark : seize signes faits de traits droits, faciles à graver dans la pierre ou le bois.", "rune"],
+  ["Les runes", "l'alphabet des Vikings, le futhark : seize signes faits de traits droits, faciles à graver dans la pierre ou le bois (l'alphabet plus ancien, d'avant les Vikings, en comptait vingt-quatre).", "rune"],
   ["Urd", "l'une des trois Nornes, qui tissent le destin des hommes au pied du frêne Yggdrasil. Urd, c'est « ce qui a été ».", "urd"],
+  ["Le lindorm", "dans les légendes de Scandinavie, un grand serpent-dragon sans ailes, qui vit au fond des lacs et des forêts. On racontait qu'il grandissait toute sa vie.", "lindorm"],
   ["La pierre à images", "sur l'île de Gotland, les Vikings dressaient de grandes pierres sculptées : bateaux, guerriers, soleils tourbillonnants.", "pierre à images"],
-  ["Les aurores boréales", "des voiles de lumière verte ou rose dans le ciel du Nord. Certains racontaient que c'étaient les reflets des armures des Valkyries.", "aurore"],
+  ["Les aurores boréales", "des voiles de lumière verte ou rose dans le ciel du Nord, allumés par des particules venues du Soleil. Les Vikings n'en ont presque rien écrit : l'idée qu'ils y voyaient le reflet des armures des Valkyries est une légende inventée bien plus tard.", "aurore"],
   ["Mímir", "le gardien du puits de la sagesse. Odin a donné un œil pour boire à son puits ; après la mort de Mímir, il garda sa tête, qui le conseille encore.", "mímir"],
   ["Loki", "le dieu malin des Vikings, capable de changer de forme. Il joue des tours aux autres dieux… et finira par les trahir.", "loki"],
   ["Huginn", "« la Pensée » : l'un des deux corbeaux d'Odin. Chaque jour, ils volent à travers le monde et lui rapportent tout ce qu'ils ont vu.", "huginn"],
@@ -533,13 +548,13 @@ const LEXIQUE_NORD = [
   ["Les géants du givre", "les ennemis des dieux, nés de la glace au tout début du monde, selon les mythes vikings.", "géant"],
   ["Hedeby", "la plus grande ville marchande des Vikings, au sud du Danemark. On y pesait l'argent sur de petites balances pliantes : les pièces se coupaient en morceaux !", "hedeby"],
   ["Tyr", "le dieu de la guerre et de la justice. Il a perdu sa main droite dans la gueule du loup Fenrir, pour que les dieux puissent l'enchaîner.", "tyr"],
-  ["Le hnefatafl", "« la table du roi » : un jeu de plateau viking. Le roi doit s'échapper vers un coin, pendant que les attaquants tentent de l'encercler.", "hnefatafl"],
-  ["Le raid", "au printemps, les Vikings partaient en expédition piller les côtes. Le premier raid célèbre fut celui du monastère de Lindisfarne, en Angleterre, en 793.", "raid"],
   ["Le scalde", "le poète des Vikings : pendant les festins, il chantait les exploits des rois et des héros, en vers très savants.", "scalde"],
   ["Bragi", "le dieu de la poésie ; on disait que des runes étaient gravées sur sa langue.", "bragi"],
   ["Le Bifröst", "le pont arc-en-ciel qui relie le monde des hommes à Asgard, le monde des dieux. Heimdall le garde.", "bifröst"],
-  ["Heimdall", "le gardien du Bifröst : il voit à des centaines de lieues et entend l'herbe pousser. Son cor annoncera la fin du monde.", "heimdall"],
-  ["Asgard", "le monde des dieux, tout en haut de l'arbre Yggdrasil, avec la grande halle d'Odin, le Valhalla.", "asgard"],
+  ["Heimdall", "le gardien du Bifröst : il voit à cent lieues, de jour comme de nuit, et entend l'herbe pousser. Il dort moins qu'un oiseau. Son cor annoncera la fin du monde.", "heimdall"],
+  ["Himinbjörg", "« la montagne du ciel » : la demeure de Heimdall, au bout du Bifröst, là où l'arc-en-ciel touche le monde des dieux.", "himinbjörg"],
+  ["Gjallarhorn", "« le cor qui retentit » : le cor de Heimdall. Quand il sonnera, on l'entendra dans les neuf mondes : ce sera le signal du Ragnarök, la grande bataille de la fin du monde.", "gjallarhorn"],
+  ["Asgard", "le monde des dieux, tout en haut de l'arbre Yggdrasil. On y trouve les halles des dieux, dont le Valhalla, la grande halle d'Odin.", "asgard"],
   ["Jól", "la grande fête du milieu de l'hiver, au solstice, quand les nuits sont les plus longues. En Scandinavie, Noël s'appelle encore « jul ».", "jól"],
   ["Freyja", "la déesse de l'amour et de la beauté ; elle voyage sur un char tiré par deux chats.", "freyja"],
   ["Odin", "le chef des dieux, borgne : il a donné un œil pour la sagesse. Il voyage avec ses corbeaux et ses deux loups.", "odin"],
@@ -568,31 +583,66 @@ $("plateaux").addEventListener("click", e => { const p = e.target.closest("[data
 // ---------- Écrans (par-dessus le jeu) ----------
 function montrerEcran(sorte) {
   const c = $("carteJeu");
-  if (sorte === "perdu") {
+  if (sorte === "regle") {
+    partie.fin = "regle"; c.classList.add("regle");          // le jeu attend : rien ne bouge tant que la règle n'est pas validée
+    c.innerHTML = `<h3 class="titre-grec">La règle des points</h3>
+      <p class="regle-depart">Tu pars avec <b>${POINTS_DEPART} points</b>.</p>
+      <ul class="regle-points">
+        <li><span class="rp-bon">+${POINT_BON}</span> pour une réponse juste</li>
+        <li><span class="rp-faux">−${POINT_FAUX}</span> pour une erreur <small>(−3 chez Loki)</small></li>
+        <li><span class="rp-zero">0</span> point : <b>la saga s'arrête</b>, retour à Birka.</li>
+        <li><span class="rp-danger">1-2</span> points : <b>danger</b>, le jeu devient rouge. Appelle Huginn : son énigme, <b>+5</b> si juste, −2 sinon (une fois par escale).</li>
+      </ul>
+      <p>Une erreur coûte plus qu'une bonne réponse ne rapporte : <b>prends le temps de lire !</b></p>
+      <p><button class="suite" id="btnSuite">J'ai compris, je commence</button></p>`;
+    $("btnSuite").onclick = () => { partie.fin = null; fermerEcran(); afficherQuestion(); };
+  } else if (sorte === "huginn") {
+    const p = parcours.points;
+    c.classList.add("regle");
+    c.innerHTML = `<h3 class="titre-grec">Dernière chance !</h3>
+      <p>Il ne te reste que <b>${p} point${p > 1 ? "s" : ""}</b>. À 0, la saga s'arrête et tu repars de Birka.</p>
+      <div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Croâ ! Odin m'envoie t'aider, petit crapaud. Résous mon énigme : <b>+5 points</b>. Mais si tu te trompes, tu en perds 2. »</span></div>
+      <div class="boutons-confirm"><button class="second" id="btnRefusHuginn" type="button">Non merci, je continue</button><button class="suite" id="btnSuite" type="button">Accepter l'énigme de Huginn</button></div>`;
+    $("btnSuite").onclick = () => { fermerEcran(); appelerChouette(); };
+    $("btnRefusHuginn").onclick = () => { fermerEcran(); majDanger(); };
+  } else if (sorte === "perdu") {
     c.innerHTML = `<h3 class="titre-grec">Plus de points !</h3><p>Les géants du givre ont gagné cette fois : la saga s'arrête là.</p>
       <p>Tu repars de Birka avec 10 points.</p>
       <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}.</p>
       <p><button class="suite" id="btnSuite">↺ Repartir de Birka</button></p>`;
     $("btnSuite").onclick = () => chargerNiveau(0);
   } else {
-    const qui = prenom() ? `, ${esc(prenom())}` : "";
-    c.innerHTML = `<h3 class="titre-grec">Bravo${qui} !</h3><p>Joyeux Jól ! L'étoile du grand sapin d'Asgard brille, tous les dieux sont là, Njörd, Urd, Skadi, Freyja, Tyr, Heimdall… et même Jörmungandr, avec son bonnet. Odin lève sa corne : « Petit crapaud d'or, les scaldes chanteront ta saga ! » Loki, lui, jure qu'il l'avait écrite avant tout le monde.</p>
-      <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}.</p>
-      <p>Points : <b>${parcours.points}</b>.</p>
-      <p><button class="suite" id="btnSuite">↺ Rejouer</button> <button class="suite" id="btnFinDiplome">🎓 Diplôme</button></p>`;
-    $("btnSuite").onclick = () => chargerNiveau(0);
-    $("btnFinDiplome").onclick = ouvrirDiplome;
+    // la fin : rien ne cache le tableau final ; le message et les boutons vont dans le panneau de contrôle
+    partie.fin = "termine"; fermerEcran(); afficherQuestion();
+    setTimeout(() => $("btnAction").focus(), 0);
+    return;
   }
   $("ecranJeu").classList.toggle("final", sorte === "fin");
-  $("ecranJeu").classList.add("visible");
+  $("ecranJeu").classList.add("visible"); majDanger();
   setTimeout(() => { const b = c.querySelector("button"); if (b) b.focus(); }, 0);
 }
-function fermerEcran() { $("ecranJeu").classList.remove("visible"); }
+// le message de fin, dans le panneau de contrôle, sous le tableau final
+function afficherFin() {
+  const taux = parcours.reponses ? Math.round(100 * parcours.bonnes / parcours.reponses) : null;
+  const nbAide = (eleve.aidees || []).filter(k => NIVEAUX[k] && !NIVEAUX[k].horsCompte).length;
+  const et = eleve.etoiles || [], nbEsc = NIVEAUX.filter(v => !v.horsCompte).length, nbEt = et.filter(k => NIVEAUX[k] && !NIVEAUX[k].horsCompte).length;
+  const qui = prenom() ? `, ${esc(prenom())}` : "";
+  $("titreQuestions").textContent = "Fin de la saga";
+  const zone = $("calcul"); zone.className = "calcul attente"; $("aideTouches").textContent = "Fin de la saga : tu peux rejouer, ou imprimer ton diplôme.";
+  zone.innerHTML = fr(`<p><b>Bravo${qui} !</b> Joyeux Jól ! Te voilà au pied d'Asgard, devant la grande halle d'or d'Odin, à temps pour la fête du milieu de l'hiver. Heimdall s'incline, la grande porte s'ouvre. Huginn croasse : « Petit crapaud d'or, les scaldes chanteront ta saga ! » Loki, lui, jure qu'il l'avait écrite avant tout le monde.</p>
+    <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}${taux !== null ? ` (${taux} %)` : ""}. Points : <b>${parcours.points}</b>. Mention : <b>${mention(NIVEAUX.length, taux ?? 0, nbAide)}</b>${/[!.]$/.test(mention(NIVEAUX.length, taux ?? 0, nbAide)) ? "" : "."}</p>
+    ${nbAide ? `<p>✋ Escale${nbAide > 1 ? "s" : ""} passée${nbAide > 1 ? "s" : ""} avec l'aide du professeur : <b>${nbAide}</b>.</p>` : ""}
+    <p>★ Escales réussies sans aucune erreur : <b>${nbEt}</b> sur ${nbEsc}.${nbEt < nbEsc ? " Rejoue pour décrocher toutes les étoiles d'or !" : " Toutes les étoiles d'or : saga parfaite !"}</p>`);
+  $("formReponse").style.display = "none"; $("choix").hidden = true; $("retour").innerHTML = ""; $("retour").className = "vide"; $("btnSuiteCorrection").hidden = true;
+  $("btnAction").hidden = false; $("btnAction").textContent = "↺ Rejouer"; $("btnAction").onclick = () => chargerNiveau(0);
+  $("btnAction2").hidden = false; $("btnAction2").textContent = "🎓 Diplôme"; $("btnAction2").onclick = ouvrirDiplome;
+}
+function fermerEcran() { $("ecranJeu").classList.remove("visible"); $("carteJeu").classList.remove("regle"); }
 
 // ---------- Dessin d'une image ----------
 // ---------- Huginn emporte le crapaud (fin d'escale) et le dépose (début de la suivante) ----------
 // les changements de lieu se font avec lui, sauf pour les chemins à pied et quand l'histoire transporte autrement
-const volApres = n => n + 1 < NIVEAUX.length && !(NIVEAUX[n].sansVol || NIVEAUX[n].chemin || NIVEAUX[n + 1].chemin);
+const volApres = n => n + 1 < NIVEAUX.length && !(NIVEAUX[n].sansVol || NIVEAUX[n].chemin || (NIVEAUX[n + 1].chemin && !NIVEAUX[n].volVersChemin));      // volVersChemin : Huginn porte le crapaud jusqu'au chemin suivant
 const DUREE_TRANSPORT = 92;
 // le crapaud est dans les serres : l'escale ne le dessine pas (Huginn le dessine)
 const crapaudTenu = () => { const T = partie.transport; return !!T && (T.sorte === "prise" ? T.t >= 40 : T.t < 46); };
@@ -653,7 +703,7 @@ function boucle(maintenant) {
   while (cumul >= 1000 / 30) {
     if (partie.transport && !accueil) { partie.image++; avancerTransport(); cumul -= 1000 / 30; continue; }
     if (partie.chouette) bougerChouette();
-    const enPause = guideOuvert() || !!partie.chouette;
+    const enPause = guideOuvert() || !!partie.chouette || $("ecranJeu").classList.contains("visible") || !$("voileProf").hidden;
     if (accueil || enPause) partie.image++; else pas();
     cumul -= 1000 / 30;
   }
@@ -675,12 +725,12 @@ new ResizeObserver(() => {
 //  EN-TÊTE, ACCUEIL, GUIDE, RÉINITIALISATION
 // ============================================================
 function majEntete() {
-  const e = NIVEAUX.slice(0, eleve.record).filter(n => !n.chemin).length;      // les chemins ne comptent pas comme des escales
+  const e = NIVEAUX.slice(0, eleve.record).filter(n => !n.horsCompte).length;      // un niveau horsCompte ne compte pas comme une escale
   $("eleveInfo").textContent = eleve.nom ? eleve.nom + " · " + e + " escale" + (e > 1 ? "s" : "") + " franchie" + (e > 1 ? "s" : "") : "";
 }
 function choisirEleve(nom) {
   if (nom !== eleve.nom) {
-    eleve = enregistre && enregistre.nom === nom ? enregistre : { nom, plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART };
+    eleve = enregistre && enregistre.nom === nom ? enregistre : { nom, plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART, etoiles: [], aidees: [] };
     enregistre = eleve; sauverEleve();
   }
   document.body.classList.remove("sans-nom");
@@ -707,7 +757,7 @@ $("voileConfirm").addEventListener("click", e => { if (e.target === $("voileConf
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("voileConfirm").hidden) fermerConfirm(); });
 $("btnOuiReinit").onclick = () => {
   fermerConfirm();
-  Object.assign(eleve, { plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART, meilleur: null });
+  Object.assign(eleve, { plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART, meilleur: null, etoiles: [], aidees: [] });
   sauverEleve(); majEntete(); chargerNiveau(0);
 };
 
@@ -722,28 +772,32 @@ const FICHE_CSS = `#overlayFiche{position:fixed;inset:0;background:rgba(20,14,10
 #overlayFiche .fiche-actions button{border:1px solid #7a2018;background:#7a2018;color:#fff;border-radius:6px;padding:8px 14px;font:inherit;font-size:.95rem;cursor:pointer;}
 #overlayFiche .note-impression{font-size:.85rem;color:#6b6158;margin:0 0 10mm;}
 #overlayFiche .diplome{width:277mm;height:190mm;flex:none;transform-origin:0 0;background:radial-gradient(ellipse at center,#fff8ea 0%,#f2e1c0 100%);color:#1b130e;padding:4mm;border-radius:2mm;box-shadow:inset 0 0 0 1.5mm #1b130e;font-family:Georgia,"Times New Roman",serif;}
-#overlayFiche .d-cadre{position:relative;height:100%;border:.8mm solid #b5832a;padding:12mm 16mm 6mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
+#overlayFiche .d-cadre{position:relative;height:100%;border:.8mm solid #b5832a;padding:10mm 16mm 6mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
 #overlayFiche .d-frise{position:absolute;left:0;right:0;height:7mm;background:var(--meandre-d) repeat-x;background-size:14mm 7mm;}
 #overlayFiche .d-frise.haut{top:1.5mm;} #overlayFiche .d-frise.bas{bottom:1.5mm;transform:scaleY(-1);}
 #overlayFiche .d-sceau{position:absolute;top:12mm;width:22mm;height:22mm;border-radius:50%;background:#b5832a;color:#1b130e;display:flex;align-items:center;justify-content:center;font-family:"Cinzel",serif;font-weight:800;font-size:14mm;box-shadow:inset 0 0 0 1mm #1b130e;}
 #overlayFiche .d-sceau.g{left:14mm;} #overlayFiche .d-sceau.d{right:14mm;font-size:12mm;}
 #overlayFiche .d-athena{position:absolute;left:50%;top:30mm;width:215mm;transform:translateX(-50%);opacity:.2;mix-blend-mode:multiply;pointer-events:none;}
 #overlayFiche .d-cadre > :not(.d-athena):not(.d-frise):not(.d-sceau){position:relative;}
-#overlayFiche .d-titre{font-family:"Cinzel",Georgia,serif;font-size:46pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7a2018;line-height:1.05;margin-top:4mm;}
+#overlayFiche .d-titre{font-family:"Cinzel",Georgia,serif;font-size:40pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#7a2018;line-height:1.05;margin-top:3mm;}
 #overlayFiche .d-sous{font-size:14pt;color:#6b4a2e;letter-spacing:.04em;margin-top:1mm;}
 #overlayFiche .d-sous b{color:#7a2018;}
 #overlayFiche .d-texte{text-align:center;}
 #overlayFiche .d-decerne{font-style:italic;font-size:15pt;color:#6b4a2e;}
-#overlayFiche .d-nom{font-family:"Dancing Script","Brush Script MT",cursive;font-size:42pt;font-weight:700;color:#7a2018;margin:1mm auto;padding:0 10mm 1mm;border-bottom:.4mm solid #b5832a;display:inline-block;min-width:120mm;}
+#overlayFiche .d-nom{font-family:"Dancing Script","Brush Script MT",cursive;font-size:36pt;font-weight:700;color:#7a2018;margin:0 auto;padding:0 10mm 1mm;border-bottom:.4mm solid #b5832a;display:inline-block;min-width:120mm;}
 #overlayFiche .d-pour{font-size:12.5pt;font-style:italic;color:#4a4a4a;margin-top:2mm;}
 #overlayFiche .d-points{font-size:14pt;color:#6b4a2e;margin-top:2mm;}
 #overlayFiche .d-points b{font-size:20pt;color:#7a2018;font-family:"Cinzel",Georgia,serif;}
-#overlayFiche .d-mention{font-size:18pt;font-weight:700;color:#2f5d86;margin-top:3mm;letter-spacing:.03em;}
-#overlayFiche .d-meds{display:flex;gap:2.5mm;justify-content:center;flex-wrap:wrap;}
-#overlayFiche .d-med{border:.4mm solid #d9c08a;border-radius:3mm;padding:2.5mm 3mm;min-width:28mm;text-align:center;background:rgba(255,255,255,.6);}
+#overlayFiche .d-mention{font-size:18pt;font-weight:700;color:#2f5d86;margin-top:1.5mm;letter-spacing:.03em;}
+#overlayFiche .d-meds{display:flex;gap:2mm;justify-content:center;flex-wrap:wrap;}
+#overlayFiche .d-med{border:.4mm solid #d9c08a;border-radius:3mm;padding:1.2mm 2.5mm;min-width:26mm;text-align:center;background:rgba(255,255,255,.6);}
 #overlayFiche .d-med.complete{border-color:#1b130e;background:#e8d3a0;}
+#overlayFiche .d-med.etoile .d-med-pts{color:#b8860b;text-shadow:0 0 .6mm #fff3c0;}
+#overlayFiche .d-med.aidee{border-style:dashed;}
+#overlayFiche .d-aide{font-size:12pt;font-weight:700;color:#a8301f;margin-top:1mm;}
+#overlayFiche .d-legende{font-size:9.5pt;color:#6b4a2e;text-align:center;line-height:1.35;}
 #overlayFiche .d-med-nom{font-size:9pt;color:#6b4a2e;text-transform:uppercase;letter-spacing:.04em;}
-#overlayFiche .d-med-pts{font-size:15pt;font-weight:700;color:#7a2018;}
+#overlayFiche .d-med-pts{font-size:13pt;font-weight:700;color:#7a2018;}
 #overlayFiche .d-bas{display:flex;justify-content:space-between;align-items:flex-end;width:100%;padding:0 6mm 6mm;font-size:12pt;}
 #overlayFiche .d-signature{min-width:70mm;border-top:.3mm solid #1b130e;padding-top:1mm;text-align:center;margin-top:10mm;color:#4a4a4a;}
 body.fiche-ouverte{overflow:hidden;}
@@ -780,10 +834,20 @@ function ouvrirOverlay(contenu) {
   return ov;
 }
 function fermerOverlay() { const ov = $("overlayFiche"); if (ov) ov.classList.remove("ouverte"); document.body.classList.remove("fiche-ouverte"); }
+// la mention : seulement une fois le voyage achevé, et selon le taux de réponses justes (arriver au bout ne suffit pas)
+const SEUILS_MENTION = [[90, "Félicitations !"], [75, "Très bien"], [60, "Bien"]];
+function mention(n, taux, aide = 0) {
+  if (n < NIVEAUX.length) return "Voyage en cours : continue ta saga !";
+  const m = SEUILS_MENTION.find(([s]) => taux >= s);
+  if (!m) return "Saga achevée : rejoue pour décrocher une mention";
+  return aide && m[1] === "Félicitations !" ? "Très bien" : m[1];      // une escale passée avec l'aide du professeur : pas de félicitations
+}
 function ouvrirDiplome() {
   if (!eleve.nom) { document.body.classList.add("sans-nom"); return; }
   const n = eleve.record, date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  const medailles = NIVEAUX.map((niveau, k) => niveau.chemin ? "" : `<div class="d-med${n > k ? " complete" : ""}"><div class="d-med-nom">${niveau.court || niveau.nom}</div><div class="d-med-pts">${n > k ? "✓" : "—"}</div></div>`).join("");
+  const aidees = eleve.aidees || [], nbAide = aidees.filter(k => NIVEAUX[k] && !NIVEAUX[k].horsCompte).length;
+  const etoiles = eleve.etoiles || [], nbEsc = NIVEAUX.filter(v => !v.horsCompte).length, nbEt = etoiles.filter(k => NIVEAUX[k] && !NIVEAUX[k].horsCompte).length;
+  const medailles = NIVEAUX.map((niveau, k) => niveau.horsCompte ? "" : `<div class="d-med${n > k ? " complete" : ""}${etoiles.includes(k) ? " etoile" : aidees.includes(k) ? " aidee" : ""}"><div class="d-med-nom">${niveau.court || niveau.nom}</div><div class="d-med-pts">${etoiles.includes(k) ? "★" : aidees.includes(k) && n > k ? "✋" : n > k ? "✓" : "—"}</div></div>`).join("");
   const Q = eleve.meilleur || parcours;
   const taux = Q.reponses ? Math.round(100 * Q.bonnes / Q.reponses) : 0;
   const ov = ouvrirOverlay(`<div class="diplome"><div class="d-cadre">
@@ -794,13 +858,14 @@ function ouvrirDiplome() {
     <div class="d-texte">
       <div class="d-decerne">Ce diplôme est décerné à</div>
       <div class="d-nom">${esc(eleve.nom)}</div>
-      <div class="d-pour">pour avoir guidé le crapaud d'or chez les Vikings, du chantier de Birka jusqu'à la fête de Jól, à Asgard, en démasquant tous les mensonges de Loki.</div>
+      <div class="d-pour">pour avoir guidé le crapaud d'or chez les Vikings, du chantier de Birka jusqu'à la fête de Jól, à Asgard.</div>
       <div class="d-pour"><b>${Q.reponses}</b> réponse${Q.reponses > 1 ? "s" : ""}, dont <b>${Q.bonnes}</b> juste${Q.bonnes > 1 ? "s" : ""}${Q.reponses ? ` (${taux} %)` : ""} · <b>${n}</b> escale${n > 1 ? "s" : ""} franchie${n > 1 ? "s" : ""} sur ${NIVEAUX.length}.</div>
       <div class="d-points">Points : <b>${Q.points}</b></div>
-      <div class="d-mention">${["Continue tes efforts", "Bien", "Très bien", "Félicitations !"][Math.round(3 * n / NIVEAUX.length)]}</div>
+      ${nbAide ? `<div class="d-aide">✋ ${nbAide} escale${nbAide > 1 ? "s" : ""} passée${nbAide > 1 ? "s" : ""} avec l'aide du professeur</div>` : ""}
+      <div class="d-mention">${mention(n, taux, nbAide)}</div>
     </div>
     <div class="d-meds">${medailles}</div>
-    <div class="d-bas"><div>Fait le ${date}</div><div class="d-signature">Signature du professeur</div></div>
+    <div class="d-bas"><div>Fait le ${date}</div><div class="d-legende">★ escale réussie sans aucune erreur (${nbEt} sur ${nbEsc})<br>✓ escale franchie${aidees.length ? " · ✋ passée avec l'aide du professeur" : ""}</div><div class="d-signature">Signature du professeur</div></div>
   </div></div>`);
   const d = ov.querySelector(".diplome"), carte = getComputedStyle(d.parentElement);
   const place = d.parentElement.clientWidth - parseFloat(carte.paddingLeft) - parseFloat(carte.paddingRight);
@@ -819,3 +884,60 @@ chargerNiveau(0);
 if (params.get("nom")) choisirEleve(params.get("nom"));
 if (!eleve.nom) { document.body.classList.add("sans-nom"); setTimeout(() => $("champNom").focus(), 0); }
 requestAnimationFrame(boucle);
+
+// ============================================================
+//  L'AIDE DU PROFESSEUR : Ctrl+Maj+P, puis le code : on choisit l'escale où envoyer l'élève (les escales sautées sont marquées ✋ sur le diplôme)
+//  Le code est un défi qui change à chaque fois : deux petits nombres a et b sont affichés, il faut taper a² + b².
+// ============================================================
+let defiProf = null;
+const voileProfOuvert = () => !$("voileProf").hidden;
+function ouvrirProf() {
+  if (document.body.classList.contains("sans-nom") || !niv) return;
+  const possible = !!gardien;
+  $("texteProf").textContent = possible ? "Tape le code pour choisir l'escale où envoyer l'élève." : "Rien à faire ici pour l'instant.";
+  const a = entier(2, 9), b = entier(2, 9); defiProf = a * a + b * b;
+  $("defiProf").textContent = possible ? `${a}   ${b}` : "";
+  $("titreProf").textContent = "Aide du professeur"; $("choixProf").hidden = true; $("choixProf").innerHTML = "";
+  $("codeProf").value = ""; $("erreurProf").textContent = ""; $("codeProf").hidden = !possible; $("btnOuiProf").hidden = !possible;
+  $("voileProf").hidden = false; for (const k in touches) touches[k] = false;
+  (possible ? $("codeProf") : $("btnAnnulerProf")).focus();
+}
+function fermerProf() { $("voileProf").hidden = true; }
+function validerProf() {
+  if (!defiProf || $("codeProf").value.trim() !== String(defiProf)) { $("erreurProf").textContent = "Code incorrect."; $("codeProf").select(); return; }
+  defiProf = null;
+  // le bon code : on choisit l'escale où envoyer l'élève
+  const ici = partie.niveau;
+  $("titreProf").textContent = "Aller à l'escale…";
+  $("texteProf").textContent = "Les escales sautées (avant celle choisie) compteront comme franchies, marquées ✋ sur le diplôme.";
+  $("defiProf").textContent = ""; $("codeProf").hidden = true; $("erreurProf").textContent = ""; $("btnOuiProf").hidden = true;
+  const z = $("choixProf"); z.hidden = false;
+  z.innerHTML = NIVEAUX.map((v, k) => `<button type="button" data-k="${k}" class="${k === ici ? "ici" : k < ici ? "avant" : ""}"><b>${k + 1}</b><span>${esc(v.court || v.nom)}</span></button>`).join("");
+  z.querySelectorAll("button").forEach(b => b.onclick = () => allerEscaleProf(+b.dataset.k));
+  (z.querySelector(".ici") || z.querySelector("button")).focus();
+}
+// envoyer l'élève à l'escale k ; en avançant, les escales sautées sont marquées ✋ (aidées) et comptent comme franchies
+function allerEscaleProf(k) {
+  fermerProf();
+  const ici = partie.niveau;
+  if (k > ici) {
+    const ai = eleve.aidees || (eleve.aidees = []), et = eleve.etoiles || [];
+    for (let j = ici; j < k; j++) { (parcours.aides || (parcours.aides = {}))[j] = true; if (j >= eleve.record && !ai.includes(j) && !et.includes(j)) ai.push(j); }
+    eleve.record = Math.max(eleve.record, k);
+    sauverEleve(); majEntete();
+  }
+  partie.chouette = null; enigme = null; questionSauvee = null;
+  if (k !== ici) partie.chouetteUtilisee = false;
+  chargerNiveau(k, true);
+}
+addEventListener("keydown", e => {
+  if (e.ctrlKey && e.shiftKey && (e.key === "P" || e.key === "p")) { e.preventDefault(); e.stopImmediatePropagation(); if (voileProfOuvert()) fermerProf(); else ouvrirProf(); return; }
+  if (!voileProfOuvert()) return;
+  e.stopImmediatePropagation();
+  if (e.key === "Escape") fermerProf();
+  else if (e.key === "Enter" && $("choixProf").hidden) { e.preventDefault(); if (!$("btnOuiProf").hidden && document.activeElement !== $("btnAnnulerProf")) validerProf(); else fermerProf(); }
+}, true);
+$("btnAnnulerProf").onclick = fermerProf;
+$("btnOuiProf").onclick = validerProf;
+$("voileProf").addEventListener("click", e => { if (e.target.id === "voileProf") fermerProf(); });
+

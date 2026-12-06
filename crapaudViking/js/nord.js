@@ -18,8 +18,6 @@ function fondPeint(cle, peindre) {
   }
   return c;
 }
-const poserFond = (cle, peindre) => ctx.drawImage(fondPeint(cle, peindre), 0, 0, L, H);
-
 // les moments de la journée : le ciel, la lumière, la roche proche et lointaine, l'eau
 const MOMENTS = {
   jour:  { ciel: ["#5f98c6", "#aacde4", "#f4e4c8"], astre: [182, 30, "255,246,220"], loin: "#9ab2c8", proche: "#4c5660", eau: ["#a8cadb", "#4f86a3", "#1d4258"], neige: "#f6f9fb", brume: "236,243,248", foret: "#244a30", lumiere: 1 },
@@ -218,24 +216,6 @@ function brancheSapin(x, y, l, angle, cote, { neige = 0, couleur = "#16301f", cl
   ctx.restore();
 }
 const sg_ok = k => k % 3 === 0;
-// un bouleau au premier plan : tronc blanc, marques noires, feuillage léger
-function bouleau(x, base, h, t, { feuilles = "#b8c860", nu = false } = {}) {
-  ctx.fillStyle = "#ece8de"; ctx.fillRect(x - 2.2, base - h, 4.4, h);
-  ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(x + .8, base - h, 1.4, h);
-  ctx.fillStyle = "#2a2622"; for (let k = 0; k < h / 5; k++) ctx.fillRect(x - 2.2 + bruit(k + x) * 2, base - h + k * 5 + bruit(k * 3 + x) * 3, 1.4 + bruit(k + 2) * 2, .7);
-  trait([[x, base - h * .7], [x + 8, base - h * .9]], "#ece8de", .9); trait([[x, base - h * .55], [x - 7, base - h * .75]], "#ece8de", .8);
-  if (!nu) for (let k = 0; k < 40; k++) { const a = bruit(k + x) * Math.PI * 2, r = 4 + bruit(k * 3 + x) * 12; ctx.fillStyle = k % 3 ? feuilles : "#8aa040"; ovale(x + Math.cos(a) * r * 1.2 + Math.sin(t / 20 + k) * .4, base - h + Math.sin(a) * r * .7, 1.3, .8, a); }
-}
-// des rochers moussus au premier plan
-function rochers(x, base, w, g, { neige = 0 } = {}) {
-  for (let k = 0; k < 4; k++) {
-    const rx = x + (bruit(g + k) - .5) * w, rw = w * (.25 + bruit(g + k + 3) * .2), rh = rw * (.55 + bruit(g + k + 5) * .3);
-    const gr = ctx.createLinearGradient(rx - rw, base - rh, rx + rw, base); gr.addColorStop(0, "#8a9098"); gr.addColorStop(1, "#3c4248");
-    ctx.fillStyle = gr; ovale(rx, base, rw, rh);
-    ctx.fillStyle = neige ? `rgba(250,252,255,${neige})` : "rgba(110,140,70,.75)"; ovale(rx - rw * .15, base - rh * .82, rw * .7, rh * .25);
-  }
-}
-
 // ============================================================
 //  LA HALLE ROYALE : la grande maison du jarl (d'après les halles reconstituées de Borg et de Trelleborg)
 //  toit en coque de bateau renversée, bardeaux en écailles, têtes de dragon croisées au bout du faîte,
