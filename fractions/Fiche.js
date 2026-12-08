@@ -22,7 +22,7 @@ class FichePapier {
     this.nbColonnes = 2;
     this.nbExercices = this.nbLignes * this.nbColonnes; // 8, fixe par construction de la grille
     this.titre = opts.titre || "Fiche d'exercices — Fractions et pourcentages";
-    this.sousTitre = opts.sousTitre || "Donne chaque résultat sous forme de fraction irréductible ou de pourcentage.";
+    this.sousTitre = opts.sousTitre || "Donne chaque résultat sous forme de fraction irréductible, de pourcentage ou de nombre.";
 
     this.overlay = null;
     this.grilleWrap = null;

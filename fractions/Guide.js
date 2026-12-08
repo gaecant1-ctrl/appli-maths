@@ -60,13 +60,12 @@ class GuideAppli {
       <p>Entraîne-toi à simplifier des fractions, à additionner et soustraire des fractions, et à passer d'une fraction à un pourcentage (et inversement).</p>
 
       <h3>Exercices</h3>
-      <p><b>Simplifier</b> (ex : 12/18), <b>Additionner</b> et <b>Soustraire</b> (ex : 1/4 + 2/5), <b>Pourcentages</b>. Plusieurs choix possibles : le type de question est tiré au hasard.</p>
-
-      <h3>Dénominateurs (+ et −)</h3>
-      <p><b>Égaux</b> (2/7 + 3/7), <b>Multiples</b> : l'un est multiple de l'autre (1/3 + 1/6), <b>Quelconques</b> (1/4 + 2/5), <b>Avec un entier</b> (2 + 3/4).</p>
-
-      <h3>Pourcentages</h3>
-      <p><b>Fraction → %</b> (3/4 = 75 %), <b>Proportion → %</b> (18 sur 24 = 75 %), <b>% → fraction</b> (35 % = 7/20).</p>
+      <p><b>Simplifier</b> (ex : 12/18).<br>
+      <b>Additionner / soustraire</b> : dénominateurs égaux (2/7 + 3/7), multiples (1/3 + 1/6), quelconques (1/4 + 2/5) ou avec un entier (2 + 3/4).<br>
+      <b>Fraction d'un nombre</b> (ex : 3/4 × 20 = 15).<br>
+      <b>Pourcentages</b> : fraction → % (3/4 = 75 %), proportion → % (18 sur 24 = 75 %), % → fraction (35 % = 7/20), pourcentage d'un nombre (30 % × 80 = 24).<br>
+      <b>Réduction / augmentation</b> (un prix de 40 € baisse de 25 % : 40 € − 10 € = 30 €). Trois façons de faire : retirer (ou ajouter) 25 % du prix, calculer directement 75 % du prix, ou multiplier par 0,75. Pour un prix, la réponse doit porter l'unité (€).<br>
+      Plusieurs choix possibles : le type de question est tiré au hasard.</p>
 
       <h3>Atelier / Quiz</h3>
       <p><b>Atelier</b> : entraînement libre, questions illimitées, sans score.<br>
@@ -74,7 +73,7 @@ class GuideAppli {
 
       <h3>Répondre</h3>
       <p>Écris ton calcul étape par étape et valide chaque ligne avec Entrée : chaque étape est vérifiée (« Pas égal » si elle est fausse). Exemples d'étapes : 5/20 + 8/20, (2×6)/(3×6), 75/100.<br>
-      La question est réussie quand la dernière ligne est une <b>fraction irréductible</b> (sinon : « À simplifier ») ou un <b>pourcentage</b> comme 75 % quand on le demande.<br>
+      La question est réussie quand la dernière ligne est une <b>fraction irréductible</b> (sinon : « À simplifier ») ou un <b>pourcentage</b> comme 75 % quand on le demande, ou un <b>nombre</b> (24, 30…) pour une fraction ou un pourcentage d'un nombre ou une réduction / augmentation.<br>
       Le bouton « Renoncer » affiche la correction étape par étape ; la question ne rapporte pas de point.</p>
 
       <h3>Fiche papier</h3>

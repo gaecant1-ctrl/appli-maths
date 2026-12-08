@@ -564,6 +564,11 @@ main { position: relative; }
 .corr-egal { color: var(--accent, #E67E22); font-weight: 700; text-align: right; }
 .corr-math { white-space: nowrap; }
 .corr-actions { margin-top: 22px; text-align: center; }
+#correctionCarte { max-height: 92vh; overflow-y: auto; }
+.corr-methode { margin: 18px 0 10px; color: #555; font-size: 15px; line-height: 1.4; }
+.corr-methode:first-of-type { margin-top: 0; }
+.corr-methode b { color: var(--accent, #E67E22); }
+.corr-methode + .corr-lignes { font-size: 20px; row-gap: 10px; }
 #btnCorrSuivant {
   border: none; border-radius: 999px; padding: 10px 22px; cursor: pointer;
   background: #4CAF50; color: #fff; font-size: 16px;
