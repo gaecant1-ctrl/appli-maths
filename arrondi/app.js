@@ -248,8 +248,10 @@ function conclure(zone, html, etat, message) {
         etat === 'juste' ? '✅ Bravo !' : message);
     if (etat === 'neutre') return;
     if (etat === 'juste') {
-        figer(zone);
-        createNextBtn(zone.parentNode);
+        // Réponse juste : la zone de réponse disparaît, il reste la ligne validée.
+        const cont = zone.parentNode;
+        zone.remove();
+        createNextBtn(cont);
     } else if (etatJeu === 'quiz') {
         figer(zone);
         afficherCorrection();
@@ -392,7 +394,6 @@ const AFFICHAGE = {
                 if (!ok) return conclure(zone, html, 'faux', `Faux : ${fmt(nombres[i])} et ${fmt(nombres[i + 1])} ne sont pas dans l'ordre`);
             }
             conclure(zone, html, 'juste');
-            zone.remove();               // rangement réussi : la zone des cartes disparaît
         };
         const ligne = document.createElement('div');
         ligne.className = 'ligne-saisie';
