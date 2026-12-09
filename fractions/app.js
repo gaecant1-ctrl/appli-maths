@@ -53,15 +53,16 @@ const LABEL_CALCUL = 'Calcule (fraction irréductible) :';
 //   correction : étapes de calcul (LaTeX), affichées si l'élève renonce
 
 const fois = (x, k) => `${x} \\times ${k}`;
+const divise = (x, k) => `${x} : ${k}`;
 const pctTex = p => `${p}\\,\\%`;
 
-/** Étapes de simplification de n/d : [] si déjà irréductible, sinon (a×g)/(b×g) puis a/b. */
+/** Étapes de simplification de n/d : [] si déjà irréductible, sinon (n:g)/(d:g) puis a/b. */
 function etapesSimplif(n, d) {
     const g = pgcd(n, d);
     if (g === 1) return [];
     const a = n / g, b = d / g;
-    if (b === 1) return [fracTex(fois(a, g), fois(1, g)), String(a)];
-    return [fracTex(fois(a, g), fois(b, g)), fracTex(a, b)];
+    // Par division : (n : g)/(d : g)
+    return [fracTex(divise(n, g), divise(d, g)), b === 1 ? String(a) : fracTex(a, b)];
 }
 
 function genSimplifier() {                       // 12/18 → 2/3
@@ -209,7 +210,7 @@ function tauxEtNombre(min, max) {
  */
 function etapesPctNombre(t, N, u = '') {        // u : unité (ex : €) ajoutée aux montants
     const b = denomTaux(t), a = t * b / 100, Nu = `${N}${u}`;
-    return [`${fracTex(t, 100)} \\times ${Nu}`, `${fracTex(a, b)} \\times ${Nu}`, etapeDivFois(a, b, Nu), `${a * N / b}${u}`];
+    return [`${fracTex(t, 100)} \\times ${Nu}`, `${fracTex(divise(t, 100 / b), divise(100, 100 / b))} \\times ${Nu}`, `${fracTex(a, b)} \\times ${Nu}`, etapeDivFois(a, b, Nu), `${a * N / b}${u}`];
 }
 
 function genPctNombre() {                        // 30 % × 80 → 24
@@ -232,6 +233,41 @@ const CONTEXTES_AUGMENTATION = [
     { min: 1200, max: 3000, texte: (P, t) => `Un salarié gagne ${P} € par mois. Son salaire augmente de ${t} %. Quel est son nouveau salaire (en €) ?` },
 ];
 
+/**
+ * Multiplication posée N × coef (coef décimal, ex : 1,7 ou 0,75), en tableau HTML :
+ * on multiplie comme des entiers (N × 17), puis on place la virgule
+ * (autant de chiffres après la virgule que dans coef).
+ */
+function multiplicationPosee(N, p) {
+    let k = p, dp = 2;
+    while (dp > 0 && k % 10 === 0) { k /= 10; dp--; }        // 170 % → 1,7 : 170 → 17 (1 décimale) ; 75 → 75 (2) ; 50 → 5 (1)
+    const coefTxt = String(k).padStart(dp + 1, '0');          // "17", "75", "05"
+    const chiffres = coefTxt.split('').reverse();             // unités d'abord
+    const partiels = chiffres.map((c, i) => ({ v: N * +c, decal: i })).filter(x => x.v !== 0);
+    const total = N * k;
+    const totalTxt = String(total).padStart(dp + 1, '0');
+
+    // Une ligne = tableau de cellules {t, virgule, gris}, alignées à droite.
+    const lignes = [];
+    const nombre = (txt, virgPos = -1, zerosGris = 0) => txt.split('').map((t, i) => ({
+        t, virgule: i === virgPos, gris: i >= txt.length - zerosGris }));
+    lignes.push({ cells: nombre(String(N)) });
+    lignes.push({ op: '×', cells: nombre(coefTxt, coefTxt.length - dp - 1) });
+    if (partiels.length > 1) {
+        partiels.forEach((x, i) => lignes.push({ op: i === partiels.length - 1 ? '+' : '', trait: i === 0,
+            cells: nombre(String(x.v) + '0'.repeat(x.decal), -1, x.decal) }));
+    }
+    lignes.push({ trait: true, cells: nombre(totalTxt, totalTxt.length - dp - 1) });
+
+    const largeur = Math.max(...lignes.map(l => l.cells.length));
+    const html = lignes.map(l => {
+        const vides = Array(largeur - l.cells.length).fill('<td></td>').join('');
+        const cases = l.cells.map(c => `<td${c.gris ? ' class="gris"' : ''}>${c.t}${c.virgule ? '<span class="virg">,</span>' : ''}</td>`).join('');
+        return `<tr${l.trait ? ' class="posee-trait"' : ''}><td class="op">${l.op || ''}</td>${vides}${cases}</tr>`;
+    }).join('');
+    return `<table class="posee">${html}</table>`;
+}
+
 function genReducAug() {                         // 40 € −25 % → 30 € ; 60 € +10 % → 66 €
     const hausse = Math.random() < 0.5;
     const ctx = pick(hausse ? CONTEXTES_AUGMENTATION : CONTEXTES_REDUCTION);
@@ -251,14 +287,15 @@ function genReducAug() {                         // 40 € −25 % → 30 € ; 
     const titres = hausse
         ? [`On calcule l'augmentation de ${t} %, puis on l'ajoute.`,
            `Après l'augmentation, on a 100 % + ${t} % = ${p} %.`,
-           `Augmenter de ${t} %, c'est multiplier par ${String(p / 100).replace('.', ',')}.`]
+           `On écrit ${p} % en nombre décimal : \\(${p}\\,\\% = \\frac{${p}}{100} = ${coef}\\)`]
         : [`On calcule la réduction de ${t} %, puis on la retire.`,
            `Après la réduction, il reste 100 % − ${t} % = ${p} %.`,
-           `Réduire de ${t} %, c'est multiplier par ${String(p / 100).replace('.', ',')}.`];
+           `On écrit ${p} % en nombre décimal : \\(${p}\\,\\% = \\frac{${p}}{100} = ${coef}\\)`];
     titres.forEach((x, i) => { titres[i] = x.replace(/ %/g, '\u00a0%'); });   // pas de coupure avant %
     return { label: ctx.texte(N, t), latex: '', ref: `${N}${op}${t}/100*${N}`, cible: 'nombre', unite: ctx.sansUnite ? '' : '€',
         correction: methode1,
-        methodes: [methode1, methode2, methode3].map((etapes, i) => ({ titre: titres[i], etapes })) };
+        methodes: [methode1, methode2, methode3].map((etapes, i) => ({ titre: titres[i], etapes,
+            posee: i === 2 ? multiplicationPosee(N, p) : '' })) };
 }
 
 // Pourcentages : tous ces types sont tirés (Réduction / augmentation est un exercice à part).
@@ -274,12 +311,14 @@ function tirerSousType(cle, gens) {
 
 /** Banque des générateurs selon les réglages actifs : une entrée par exercice, pour un tirage équilibré. */
 function construireBanque() {
+    // Rien de coché (fiche papier) : tous les exercices.
+    const actifs = exercicesActifs.size ? exercicesActifs : new Set(Object.keys(EXERCICES));
     const banque = [];
-    if (exercicesActifs.has('simplifier')) banque.push(genSimplifier);
-    if (exercicesActifs.has('operation')) banque.push(() => tirerSousType('operation', GEN_OPERATIONS));
-    if (exercicesActifs.has('fractionNombre')) banque.push(genFractionNombre);
-    if (exercicesActifs.has('pourcentage')) banque.push(() => tirerSousType('pourcentage', GEN_POURCENTAGES));
-    if (exercicesActifs.has('reducAug')) banque.push(genReducAug);
+    if (actifs.has('simplifier')) banque.push(genSimplifier);
+    if (actifs.has('operation')) banque.push(() => tirerSousType('operation', GEN_OPERATIONS));
+    if (actifs.has('fractionNombre')) banque.push(genFractionNombre);
+    if (actifs.has('pourcentage')) banque.push(() => tirerSousType('pourcentage', GEN_POURCENTAGES));
+    if (actifs.has('reducAug')) banque.push(genReducAug);
     return banque;
 }
 
@@ -345,6 +384,32 @@ function sansParenthesesFrac(latex) {
         const num = deballer(s.slice(a + 1, fa)), den = deballer(s.slice(fa + 2, fb));
         s = s.slice(0, a) + `{${num}}{${den}}` + s.slice(fb + 1);
         i += 6;
+    }
+    return s;
+}
+
+/**
+ * « \left(\frac{a}{b}\right) » → « \frac{a}{b} » : une fraction seule n'a pas besoin
+ * de parenthèses (ex : 30 % lu comme (30/100), ou (60 : 10) tapé par l'élève).
+ */
+function sansParenthesesAutourFrac(latex) {
+    const fin = (s, i) => {           // indice de l'accolade fermante de celle ouverte en i
+        let prof = 0;
+        for (let j = i; j < s.length; j++) {
+            if (s[j] === '{') prof++;
+            else if (s[j] === '}' && --prof === 0) return j;
+        }
+        return -1;
+    };
+    const G = '\\left(', D = '\\right)';
+    let s = latex, i = 0;
+    while ((i = s.indexOf(G + '\\frac{', i)) !== -1) {
+        const a = i + G.length + 5, fa = fin(s, a);
+        const fb = fa > 0 && s[fa + 1] === '{' ? fin(s, fa + 1) : -1;
+        if (fb > 0 && s.startsWith(D, fb + 1)) {
+            s = s.slice(0, i) + s.slice(i + G.length, fb + 1) + s.slice(fb + 1 + D.length);
+            i = 0;                    // recommencer : des parenthèses doubles peuvent se défaire
+        } else i++;
     }
     return s;
 }
@@ -527,7 +592,7 @@ class InputWrapper {
         this.input.remove();
         let display;
         if (pourcentSeul) display = `${texte.slice(0, -1).replace('.', '{,}')}\\,\\%`;
-        else if (os) display = avecEuros(sansParenthesesFrac(os.arbre.toLatex({ brut: true })).replace(/(\d)\.(\d)/g, '$1{,}$2'), euros);
+        else if (os) display = avecEuros(sansParenthesesAutourFrac(sansParenthesesFrac(os.arbre.toLatex({ brut: true }))).replace(/(\d)\.(\d)/g, '$1{,}$2'), euros);
         else display = `\\text{${texte.replace(/[\\{}$%&#_^~]/g, '')}}`;
         this.inputPart.innerHTML = `<div style="font-size:24px;">\\(${display}\\)</div>`;
         if (window.MathJax) MathJax.typesetPromise([this.inputPart]);
@@ -555,8 +620,7 @@ function construireToggles(options, actifs, disabled) {
             btn.disabled = disabled;
             btn.addEventListener('click', () => {
                 if (actifs.has(cle)) {
-                    if (actifs.size === 1) return; // garder au moins un actif
-                    actifs.delete(cle);
+                    actifs.delete(cle);         // on peut tout désélectionner
                     btn.classList.remove('active');
                 } else {
                     actifs.add(cle);
@@ -628,7 +692,18 @@ function generateRandomExpression() {
  *   - quiz terminé → écran de fin.
  *   - sinon → nouvelle question (atelier : illimité, sans comptage).
  */
+/** Aucun exercice coché : message à la place de la question. */
+function afficherAucunExercice() {
+    exerciceCourant = null;
+    fermerCorrection();
+    document.getElementById("inputContainer").innerHTML =
+        `<div class="aucun-exercice">Choisis au moins un exercice dans le panneau de gauche.</div>`;
+    const skipBtn = document.getElementById("skipButton");
+    if (skipBtn) skipBtn.style.display = "none";
+}
+
 function demarrerQuestion() {
+    if (exercicesActifs.size === 0 && !(etatJeu === 'quiz' && !quizDemarre)) { afficherAucunExercice(); return; }
     if (etatJeu === 'quiz' && !quizDemarre) return;
     if (etatJeu === 'quiz' && questionCount >= NB_QUESTIONS_QUIZ) { showScore(); return; }
 
@@ -673,7 +748,8 @@ function afficherCorrection() {
     const blocLignes = etapes => `<div class="corr-lignes">${etapes.map((e, i) =>
         `<span class="corr-egal">${i ? '=' : ''}</span><span class="corr-math">\\(${e}\\)</span>`).join('')}</div>`;
     const contenu = ex.methodes
-        ? ex.methodes.map((m, i) => `<div class="corr-methode"><b>Méthode ${i + 1}</b> — <span class="corr-titre"></span></div>${blocLignes(m.etapes)}`).join('')
+        ? ex.methodes.map((m, i) => `<div class="corr-methode"><b>Méthode ${i + 1}</b> — <span class="corr-titre"></span></div>${blocLignes(m.etapes)}${m.posee
+            ? `<div class="corr-posee"><span class="corr-posee-label">Multiplication posée :</span>${m.posee}</div>` : ''}`).join('')
         : blocLignes(ex.latex ? [ex.latex, ...ex.correction] : ex.correction);
 
     const overlay = document.createElement('div');
@@ -793,6 +869,7 @@ function renderPanneauLateral() {
         btnCommencer.className = 'panel-btn active';
         btnCommencer.textContent = 'Commencer le Quiz';
         btnCommencer.onclick = () => {
+            if (exercicesActifs.size === 0) { afficherAucunExercice(); return; }
             quizDemarre = true;
             questionCount = 0;
             score = 0;

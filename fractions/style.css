@@ -263,18 +263,20 @@ main {
   color: var(--papier);
 }
 
+/* Quiz en cours : réglages verrouillés, mais ce qui est choisi reste bien lisible. */
 .panel-btn:disabled {
   cursor: default;
   background-color: var(--papier-panel);
   border-color: var(--grille);
-  color: #9a9a9a;
+  color: #b5b5b5;
+  opacity: 0.6;
 }
 
 .panel-btn.active:disabled {
-  opacity: 0.55;
+  opacity: 1;
   background-color: var(--accent);
   border-color: var(--accent);
-  color: #9a9a9a;
+  color: var(--papier);
 }
 
 #score-container {
@@ -573,3 +575,15 @@ main { position: relative; }
   border: none; border-radius: 999px; padding: 10px 22px; cursor: pointer;
   background: #4CAF50; color: #fff; font-size: 16px;
 }
+
+/* Multiplication posée (correction, méthode 3) */
+.corr-posee { margin-top: 12px; }
+.corr-posee-label { display: block; color: #555; font-size: 15px; margin-bottom: 6px; }
+table.posee { width: auto !important; margin-left: 38px; border-collapse: collapse; font-family: 'Courier New', monospace; font-size: 22px; font-weight: 700; color: #222; }
+table.posee td { width: 0.8em; min-width: 0.8em; padding: 2px 2px; text-align: center; position: relative; }
+table.posee td.op { width: 1em; color: var(--accent, #E67E22); padding-right: 8px; }
+table.posee td.gris { color: #bbb; }
+table.posee tr.posee-trait td { border-top: 2px solid #444; }
+table.posee tr.posee-trait td.op { border-top: none; }
+table.posee .virg { position: absolute; right: -0.25em; bottom: 2px; color: var(--accent, #E67E22); }
+.aucun-exercice { margin-top: 40px; font-size: 20px; color: var(--encre-douce); font-style: italic; text-align: center; }

@@ -64,7 +64,7 @@ class GuideAppli {
       <b>Additionner / soustraire</b> : dénominateurs égaux (2/7 + 3/7), multiples (1/3 + 1/6), quelconques (1/4 + 2/5) ou avec un entier (2 + 3/4).<br>
       <b>Fraction d'un nombre</b> (ex : 3/4 × 20 = 15).<br>
       <b>Pourcentages</b> : fraction → % (3/4 = 75 %), proportion → % (18 sur 24 = 75 %), % → fraction (35 % = 7/20), pourcentage d'un nombre (30 % × 80 = 24).<br>
-      <b>Réduction / augmentation</b> (un prix de 40 € baisse de 25 % : 40 € − 10 € = 30 €). Trois façons de faire : retirer (ou ajouter) 25 % du prix, calculer directement 75 % du prix, ou multiplier par 0,75. Pour un prix, la réponse doit porter l'unité (€).<br>
+      <b>Réduction / augmentation</b> (un prix de 40 € baisse de 25 % : 40 € − 10 € = 30 €). Trois façons de faire : retirer (ou ajouter) 25 % du prix, calculer directement 75 % du prix, ou multiplier par 75 % = 75/100 = 0,75. Pour un prix, la réponse doit porter l'unité (€).<br>
       Plusieurs choix possibles : le type de question est tiré au hasard.</p>
 
       <h3>Atelier / Quiz</h3>
