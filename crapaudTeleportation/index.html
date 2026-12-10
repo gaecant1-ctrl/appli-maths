@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Téléportation</title>
+<style>
+  /* ===== Habillage : carnet de voyageur. Bleu nuit, papier crème, or ; le vortex turquoise ===== */
+  :root{ --nuit:#14202e; --nuit2:#1e3044; --creme:#f4ead2; --creme2:#e6d6b0; --encre:#1d1710; --or:#e0b04a; --or-c:#f3d48c; --vortex:#8cffdc; --rouge:#c0392b; --vert:#2e8b57; }
+  *{box-sizing:border-box;}
+  html{font-size:17px;}
+  body{margin:0;height:100vh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%, #24384f, var(--nuit) 70%);color:var(--encre);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.45;}
+  button{font:inherit;cursor:pointer;}
+  [hidden]{display:none !important;}
+  header{flex:none;display:flex;align-items:center;gap:14px;padding:10px 20px;background:linear-gradient(180deg,#0f1823,#14202e);color:var(--or-c);border-bottom:2px solid #2c4560;}
+  header h1{margin:0;font-family:Georgia,serif;font-size:1.3rem;letter-spacing:.08em;color:var(--or);}
+  #lieuNom{margin-right:auto;font-size:.9rem;opacity:.85;}
+  .points{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border:1px solid var(--or);border-radius:20px;background:#1d2c3e;}
+  .points .piece{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff6cf,#e0b04a 55%,#8a6418);border:1px solid #6b4c12;}
+  .points b{font-size:1.15rem;color:#fff3d0;min-width:1.2em;text-align:right;}
+  #deltaPoints{position:absolute;right:-8px;top:-6px;font-weight:700;opacity:0;pointer-events:none;}
+  #deltaPoints.gain{color:#8ee08e;} #deltaPoints.perte{color:#ff8a70;}
+  #deltaPoints.anime{animation:delta 1.6s ease-out;}
+  @keyframes delta{0%{opacity:0;transform:translateY(6px);}15%{opacity:1;transform:none;}70%{opacity:1;}100%{opacity:0;transform:translateY(-14px);}}
+  .onglet{border:1px solid #3d5a78;background:#1d2c3e;color:var(--or-c);border-radius:4px;padding:6px 12px;font-size:.85rem;}
+  .onglet:hover{border-color:var(--or);}
+  body:not(.mode-test) .test{display:none;}
+
+  main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;padding:18px;}
+  #cadreJeu{position:relative;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#0b121b;overflow:hidden;transition:box-shadow .4s;}
+  body.danger #cadreJeu{box-shadow:0 0 0 3px #e8331c, 0 0 26px #ff4a30;}
+  #jeu{display:block;border-radius:4px;touch-action:none;}
+  aside{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px;}
+  .papier{background:linear-gradient(180deg,var(--creme),var(--creme2));border-radius:6px;padding:14px 16px;box-shadow:0 4px 14px rgba(0,0,0,.4);border:1px solid #b89c62;}
+  .papier h2{margin:0 0 8px;font-family:Georgia,serif;font-size:1.2rem;color:#5a3b14;border-bottom:1px solid #b89c62;padding-bottom:4px;}
+  #textePanneau{margin:0;}
+  .recette{margin:8px 0;padding:6px 10px;background:#fff8e6;border-left:4px solid var(--or);border-radius:3px;}
+  /* la jauge : le disque du vortex, qui se recharge à chaque énigme réussie */
+  #jauge{display:flex;align-items:center;gap:12px;padding:10px 14px;}
+  #jaugeDisque{width:112px;height:112px;flex:none;}
+  #jaugeTitre{font-family:Georgia,serif;font-weight:700;color:#5a3b14;}
+  #jaugeCompte{font-size:1.5rem;font-weight:800;color:#1f6f5f;line-height:1.2;}
+  #jaugeTexte{font-size:.85rem;color:#6b5a3e;}
+  #jauge.charge #jaugeCompte{color:#0f8f6f;}
+  /* la calculatrice : une fenêtre qu'on déplace par son titre */
+  #calc{position:fixed;z-index:45;width:236px;background:linear-gradient(180deg,#26313f,#1a222d);border:2px solid #0d131a;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.55), inset 0 0 0 1px #3d4a5c;color:#e8eef5;padding:0 10px 10px;outline:none;}
+  #calc:focus-visible{box-shadow:0 10px 30px rgba(0,0,0,.55), 0 0 0 2px var(--or-c);}
+  #calcBarre{cursor:move;user-select:none;display:flex;align-items:center;justify-content:space-between;padding:8px 2px 6px;font-weight:700;color:var(--or-c);font-size:.9rem;}
+  #calcFermer{border:none;background:none;color:#9fb0c3;font-size:1rem;padding:0 2px;}
+  #calcFermer:hover{color:white;}
+  #calcEcran{background:#c9d8b4;color:#1d2a14;border-radius:6px;padding:6px 9px;margin-bottom:9px;box-shadow:inset 0 2px 4px rgba(0,0,0,.35);font-family:ui-monospace,Menlo,monospace;min-height:58px;display:flex;flex-direction:column;justify-content:space-between;}
+  #calcExpr{font-size:.85rem;min-height:1.2em;word-break:break-all;opacity:.8;}
+  #calcRes{font-size:1.45rem;font-weight:700;text-align:right;min-height:1.3em;word-break:break-all;}
+  #calcRes.erreur{color:#9b2a1a;font-size:1.1rem;}
+  #calcTouches{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+  #calcTouches button{border:none;border-radius:6px;padding:9px 0;font-weight:700;font-size:1rem;background:#3a4656;color:#e8eef5;box-shadow:0 2px 0 #0d131a;}
+  #calcTouches button:hover{filter:brightness(1.15);}
+  #calcTouches button:active{transform:translateY(1px);box-shadow:none;}
+  #calcTouches .chiffre{background:#55657a;}
+  #calcTouches .op{background:#8a6418;color:#fff3d6;}
+  #calcTouches .efface{background:#7a3a2e;}
+  #calcTouches .egal{grid-column:span 3;background:var(--vert);color:white;}
+  #calcVersReponse{margin-top:9px;width:100%;border:1px solid #5a6b80;background:none;color:#e8eef5;border-radius:6px;padding:7px;font-size:.85rem;font-weight:600;}
+  #calcVersReponse:disabled{opacity:.35;cursor:default;}
+  #btnCalcQ{margin-top:8px;border:none;background:none;color:#8a6418;font-weight:700;font-size:.85rem;padding:0;}
+  #btnCalcQ:hover{text-decoration:underline;}
+  #message{min-height:1.4em;font-style:italic;color:#f3e6c6;padding:0 4px;}
+  #message.anime{animation:apparait .5s ease-out;}
+  @keyframes apparait{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  #etapeQ{font-size:.8rem;font-weight:700;color:#8a6418;text-transform:uppercase;letter-spacing:.05em;}
+  #enonce{margin:4px 0 10px;font-size:1.05rem;}
+  #saisie{display:flex;gap:8px;align-items:center;}
+  #reponse{flex:1;min-width:0;font:inherit;font-size:1.1rem;padding:8px 10px;border:2px solid #b89c62;border-radius:5px;background:#fffdf6;}
+  #unite{font-weight:600;color:#5a3b14;}
+  .bouton{border:none;border-radius:5px;padding:9px 16px;background:var(--vert);color:white;font-weight:700;box-shadow:0 2px 0 #1c5c38;}
+  .bouton:hover{filter:brightness(1.08);}
+  #choix{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  #choix button{padding:10px;border:2px solid #b89c62;border-radius:5px;background:#fffdf6;font-weight:700;}
+  #choix button:hover:not(:disabled){border-color:var(--vert);}
+  #choix button.bonne{background:#d8f3dc;border-color:var(--vert);}
+  #retour{margin-top:10px;font-weight:600;}
+  #btnFermerQ{float:right;border:none;background:none;color:#8a6418;font-size:.85rem;font-weight:700;padding:0 0 4px 8px;}
+  #btnFermerQ:hover{color:#5a3b14;text-decoration:underline;}
+  #retour.juste{color:var(--vert);} #retour.faux{color:var(--rouge);} #retour.aide{color:#8a6418;}
+  #consigneTexte{font-size:1.05rem;}
+  .grosse{display:inline-block;margin-top:4px;font-family:Georgia,serif;font-size:1.6rem;font-weight:700;color:#1d4f78;}
+  #consigneDrapeau{display:block;width:150px;height:100px;margin:10px auto;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  #consigneMonument{display:block;width:100%;margin:10px 0;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  #consigneAide{font-size:.85rem;color:#5a4a2e;margin-top:8px;}
+
+  /* la fenêtre de l'énigme du gardien : une tablette de pierre, qu'on déplace et qu'on agrandit */
+  #fenetreEnigme{position:fixed;z-index:40;width:560px;min-width:340px;min-height:240px;max-width:96vw;max-height:92vh;resize:both;overflow:auto;
+    display:flex;flex-direction:column;background:linear-gradient(180deg,#5d564b,#3f3a33);border:2px solid #2a2620;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.6), inset 0 0 0 2px #7a7264;color:#f4ead2;}
+  #enigmeBarre{flex:none;cursor:move;user-select:none;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#2a2620;border-radius:6px 6px 0 0;font-family:Georgia,serif;font-weight:700;color:#ffe39a;}
+  #enigmeBarre .yeux{color:#ffe39a;text-shadow:0 0 6px #ffcc55;}
+  #enigmeCorps{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:10px;}
+  #enigmeConsigne{margin:0;}
+  #enigmeTheme{font-weight:700;color:#ffe39a;}
+  #enigmePhrase{min-height:56px;padding:8px;border:2px dashed #b8ad96;border-radius:6px;background:rgba(0,0,0,.25);display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;}
+  #enigmePhrase.vide::before{content:"Clique les mots dans l'ordre…";color:#b8ad96;font-style:italic;}
+  #enigmeReserve{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;}
+  .mot{border:1px solid #2a2620;border-radius:4px;padding:5px 9px;background:#f4ead2;color:#1d1710;font-weight:600;box-shadow:0 2px 0 #2a2620;}
+  .mot:hover:not(:disabled){background:#fff6d8;transform:translateY(-1px);}
+  #enigmePhrase .mot{background:#ffe39a;}
+  #enigmeBoutons{display:flex;gap:8px;justify-content:flex-end;align-items:center;}
+  #enigmeBoutons .second{border:1px solid #b8ad96;background:none;color:#f4ead2;border-radius:5px;padding:8px 12px;}
+  #enigmeRetour{font-weight:600;} #enigmeRetour.juste{color:#8ee08e;} #enigmeRetour.faux{color:#ff9a80;}
+  /* les écrans : accueil, game over, victoire */
+  #ecran{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(8,14,22,.72);backdrop-filter:blur(3px);}
+  #ecranContenu{max-width:560px;text-align:center;}
+  #ecran h2{font-family:Georgia,serif;font-size:2.4rem;margin:0 0 10px;color:var(--or);letter-spacing:.06em;}
+  #ecran p{color:#f4ead2;}
+  #ecran ul{color:#f4ead2;text-align:left;margin:12px auto;display:inline-block;}
+  #ecran button{margin-top:14px;font-size:1.15rem;padding:12px 26px;border:none;border-radius:6px;background:var(--vert);color:white;font-weight:700;box-shadow:0 3px 0 #1c5c38;}
+  #ecran.gameover h2{font-family:"Courier New",monospace;font-size:3.4rem;color:#ff4a30;text-shadow:3px 3px 0 #5a0d06;animation:clignote 1s steps(2) infinite;}
+  @keyframes clignote{50%{opacity:.55;}}
+  #ecran .score{font-size:1.8rem;font-weight:700;color:var(--or-c);}
+  @media (max-width:1000px){ main{grid-template-columns:1fr;} aside{max-height:none;} }
+</style>
+</head>
+<body>
+<header>
+  <h1>TÉLÉPORTATION</h1>
+  <span id="lieuNom"></span>
+  <button class="onglet test" id="btnTestPasser" type="button" title="Mode test : l'énigme du plateau est résolue d'un coup">⏭ Passer l'énigme (test)</button>
+  <button class="onglet" id="btnCalc" type="button" title="La calculatrice est autorisée">🧮 Calculatrice</button>
+  <span class="points" title="Tes points. À 0 : game over !"><span class="piece"></span><b id="points">5</b><span id="deltaPoints"></span></span>
+  <button class="onglet" id="btnRecommencer" type="button">↺ Recommencer</button>
+</header>
+<main>
+  <div id="cadreJeu"><canvas id="jeu"></canvas></div>
+  <aside>
+    <section class="papier" id="jauge" hidden>
+      <canvas id="jaugeDisque" width="224" height="224"></canvas>
+      <div><div id="jaugeTitre">Le disque du vortex</div><div id="jaugeCompte">0 / 4</div><div id="jaugeTexte">Résous les énigmes du décor pour le recharger.</div></div>
+    </section>
+    <section class="papier">
+      <h2 id="titrePanneau">Téléportation</h2>
+      <p id="textePanneau"></p>
+      <div id="zoneQuestion" hidden>
+        <button id="btnFermerQ" type="button" title="Retourner explorer le décor : l'énigme t'attendra">✕ Fermer l'énigme</button>
+        <div id="etapeQ"></div>
+        <div id="enonce"></div>
+        <div id="saisie"><input id="reponse" type="text" autocomplete="off" placeholder="ta réponse et son unité"><button class="bouton" id="btnValider" type="button">Valider</button></div>
+        <button id="btnCalcQ" type="button">🧮 Calculatrice autorisée : l'ouvrir</button>
+        <div id="choix" hidden></div>
+        <div id="retour"></div>
+      </div>
+      <div id="consigne" hidden>
+        <div id="consigneTexte"></div>
+        <canvas id="consigneDrapeau" width="300" height="200" hidden></canvas>
+        <canvas id="consigneMonument" hidden></canvas>
+        <div id="consigneAide"></div>
+      </div>
+    </section>
+    <div id="message"></div>
+  </aside>
+</main>
+<div id="fenetreEnigme" hidden>
+  <div id="enigmeBarre"><span class="yeux">◉ ◉</span> Le gardien des profondeurs</div>
+  <div id="enigmeCorps">
+    <p id="enigmeConsigne">« Petit crapaud, voici une phrase du cours sur <span id="enigmeTheme"></span>. Ses mots sont mélangés : remets-les dans l'ordre. Réponds bien, et je te renvoie au portail. Trompe-toi, et cela te coûtera 4 points. »</p>
+    <div id="enigmePhrase"></div>
+    <div id="enigmeReserve"></div>
+    <div id="enigmeBoutons"><span id="enigmeRetour"></span><button class="second" id="btnEnigmeEffacer" type="button">↺ Tout reprendre</button><button class="bouton" id="btnEnigmeValider" type="button">Valider</button></div>
+  </div>
+</div>
+<div id="calc" hidden tabindex="0">
+  <div id="calcBarre"><span>🧮 Calculatrice</span><button id="calcFermer" type="button" title="Fermer (Échap)">✕</button></div>
+  <div id="calcEcran"><div id="calcExpr"></div><div id="calcRes">0</div></div>
+  <div id="calcTouches"></div>
+  <button id="calcVersReponse" type="button" disabled>↓ Mettre le résultat dans ma réponse</button>
+</div>
+<div id="ecran">
+  <div id="ecranContenu">
+    <h2>Téléportation</h2>
+    <p>Le crapaud d'or a trouvé un étrange disque de voyageur. Quand il s'ouvre, un vortex l'emmène à l'autre bout du monde… à condition de bien viser !</p>
+    <ul>
+      <li>Tu commences avec <b>5 points</b>.</li>
+      <li>Sur chaque plateau, explore le décor en cliquant. Résous l'énigme : jusqu'à <b>+5 points</b>.</li>
+      <li>Dans le vortex, clique la bonne destination sur le globe : <b>+2 points</b>.</li>
+      <li>Mauvais clic ? Le crapaud tombe dans le monde souterrain. Énigme du gardien ratée : <b>−4 points</b>.</li>
+      <li>À <b>0 point</b> : GAME OVER. Tout recommence depuis le début.</li>
+    </ul>
+    <br><button id="btnCommencer" type="button">Commencer →</button>
+  </div>
+</div>
+<script src="js/outils.js"></script>
+<script src="js/pays.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/globe.js"></script>
+<script src="js/portail.js"></script>
+<script src="js/decor-paris.js"></script>
+<script src="js/decor-egypte.js"></script>
+<script src="js/decor-londres.js"></script>
+<script src="js/plateaux.js"></script>
+<script src="js/souterrain.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/enigme.js"></script>
+<script src="js/calculatrice.js"></script>
+</body>
+</html>
