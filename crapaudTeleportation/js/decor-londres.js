@@ -1,6 +1,6 @@
 // ============================================================
 //  Téléportation — DÉCOR : BIG BEN, à Londres, un soir de bruine
-//  Illustration à aplats, codes forts de Londres : la tour de l'horloge en pierre miel et or (l'horloge donne l'HEURE RÉELLE),
+//  Illustration à aplats, codes forts de Londres : la tour de l'horloge en pierre miel et or (l'horloge indique une heure tirée au hasard : c'est l'énigme de l'horloge),
 //  le palais de Westminster et ses pinacles, la tour Victoria et l'Union Jack, la grande roue (London Eye),
 //  le pont de Westminster vert et le bus rouge à impériale, la Tamise, le taxi noir, la cabine téléphonique rouge,
 //  le réverbère victorien, un passant sous son parapluie, la bruine.
@@ -134,10 +134,44 @@ function bigBenFixe() {
   trait([[x + w / 2, 1], [x + w / 2, -2]], OR, .4);
 }
 // ce qui vit sur Big Ben : la lueur du cadran, les aiguilles à l'heure réelle, la lanterne du sommet
+// l'heure que montre Big Ben : tirée une fois par partie (minutes de 5 en 5), c'est elle que l'énigme demande de lire
+let BIGBEN_HEURE = null;
+function heureBigBen() { return BIGBEN_HEURE || (BIGBEN_HEURE = [entier(1, 12), 5 * entier(0, 11)]); }
+// le cadran de Big Ben en grand (chiffres romains, aiguilles noires), en image pour le panneau de l'énigme
+function cadranBigBen([hh, mm], taille = 220) {
+  const c = document.createElement("canvas"); c.width = c.height = taille;
+  const g = c.getContext("2d"), R = taille / 2, k = R / 100;
+  g.translate(R, R);
+  g.fillStyle = "#b8862e"; g.fillRect(-R, -R, taille, taille);
+  g.fillStyle = "#3b2c1c"; g.fillRect(-R + 6 * k, -R + 6 * k, taille - 12 * k, taille - 12 * k);
+  g.fillStyle = "#e0b04a"; g.beginPath(); g.arc(0, 0, 92 * k, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#f6edd2"; g.beginPath(); g.arc(0, 0, 86 * k, 0, Math.PI * 2); g.fill();
+  // les graduations des minutes
+  for (let i = 0; i < 60; i++) {
+    const a = i / 60 * Math.PI * 2, r1 = i % 5 ? 80 * k : 74 * k;
+    g.strokeStyle = "#1c1610"; g.lineWidth = (i % 5 ? 1.2 : 3) * k;
+    g.beginPath(); g.moveTo(Math.cos(a) * 85 * k, Math.sin(a) * 85 * k); g.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); g.stroke();
+  }
+  // les chiffres romains
+  const ROM = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
+  g.fillStyle = "#1c1610"; g.font = `bold ${15 * k}px Georgia, serif`; g.textAlign = "center"; g.textBaseline = "middle";
+  ROM.forEach((r, i) => { const a = i / 12 * Math.PI * 2 - Math.PI / 2; g.fillText(r, Math.cos(a) * 60 * k, Math.sin(a) * 60 * k); });
+  // les aiguilles : la petite (les heures) large et courte, la grande (les minutes) fine et longue
+  const aig = (frac, l, ep, pointe) => {
+    const a = frac * Math.PI * 2 - Math.PI / 2;
+    g.save(); g.rotate(a); g.fillStyle = "#1c1610";
+    g.beginPath(); g.moveTo(-10 * k, -ep / 2); g.lineTo(l - pointe, -ep / 2); g.lineTo(l, 0); g.lineTo(l - pointe, ep / 2); g.lineTo(-10 * k, ep / 2); g.fill();
+    g.restore();
+  };
+  aig(((hh % 12) + mm / 60) / 12, 45 * k, 9 * k, 12 * k);
+  aig(mm / 60, 76 * k, 4.5 * k, 10 * k);
+  g.fillStyle = "#e0b04a"; g.beginPath(); g.arc(0, 0, 5 * k, 0, Math.PI * 2); g.fill();
+  return c.toDataURL();
+}
 function bigBenVivant(t) {
   const [hx, hy, hr] = LONDRES.horloge;
   lueurAdd(hx, hy, hr * 2.6, "255,220,150", .25 + .03 * Math.sin(t / 20));
-  const d = new Date(), mn = d.getMinutes() + d.getSeconds() / 60, h = (d.getHours() % 12) + mn / 60;
+  const [hh, mm] = heureBigBen(), mn = mm, h = (hh % 12) + mn / 60;
   const aiguille = (a, l, ep) => { const ang = a * Math.PI * 2 - Math.PI / 2; trait([[hx - Math.cos(ang) * 1, hy - Math.sin(ang) * 1], [hx + Math.cos(ang) * l, hy + Math.sin(ang) * l]], "#1c1610", ep); };
   aiguille(h / 12, hr * .5, .7);
   aiguille(mn / 60, hr * .82, .45);
@@ -314,7 +348,9 @@ function decorBigBen(t) {
   coucheFixe("londres-roue", roueFixe);
   roueCapsules(t);
   coucheFixe("londres-palais", () => { palaisWestminster(); bigBenFixe(); tamiseFixe(); pontFixe(); });
-  drapeauFlottant("royaumeUni", 47, 12, 12, 7.2, t, 12);
+  // le mât descend jusqu'au toit de la tour Victoria (y = 38), avec un petit socle
+  ctx.fillStyle = "#8a6d40"; ctx.fillRect(45.6, 36.4, 2.8, 1.8);
+  drapeauFlottant("royaumeUni", 47, 12, 12, 7.2, t, 25);
   bigBenVivant(t);
   tamiseVivante(t);
   pontLumieres(t);

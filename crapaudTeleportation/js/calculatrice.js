@@ -1,9 +1,10 @@
 // ============================================================
 //  Téléportation — LA CALCULATRICE
-//  RÈGLE : les énigmes sont de petits problèmes ; on ne multiplie pas les difficultés de calcul,
+//  RÈGLE : les énigmes sont de petits problèmes, avec des nombres réalistes ;
 //  et la calculatrice est autorisée. Elle s'ouvre dans une fenêtre qu'on déplace par son titre.
 //  On tape une expression entière (priorités, parenthèses, π, Ans), puis « = ».
 //  Le clavier marche aussi quand la calculatrice a le focus. Un bouton recopie le résultat dans la réponse.
+//  Elle garde en mémoire les données de l'énigme (les nombres en gras de l'énoncé, et les réponses des étapes déjà trouvées).
 // ============================================================
 const calc = { expr: "", ans: 0, res: null, fini: false };
 const CALC_TOUCHES = [
@@ -81,7 +82,51 @@ function toucheCalc(t) {
   if (calc.expr.length < 60) calc.expr += t;
   afficherCalc();
 }
+// ---------- les données de l'énigme, en mémoire ----------
+// La calculatrice garde sous la main les nombres de l'énoncé (ceux écrits en gras) et les réponses déjà trouvées
+// aux étapes précédentes : un clic sur une donnée l'insère dans le calcul, sans la recopier.
+const NOMBRE_ENONCE = /\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g;
+function donneesEnigme() {
+  if ($("zoneQuestion").hidden || typeof enigmeEnCours !== "function" || !enigmeEnCours()) return [];
+  const vues = new Set(), liste = [];
+  const ajouter = (v, etiquette, source) => { const k = v + "|" + source; if (vues.has(k)) return; vues.add(k); liste.push({ v, etiquette, source }); };
+  for (const b of [...$("textePanneau").querySelectorAll("b, strong"), ...$("enonce").querySelectorAll("b, strong")]) {
+    const t = b.textContent;
+    for (const m of t.matchAll(NOMBRE_ENONCE)) {
+      const v = Number(m[0].replace(/[ \u00a0\u202f]/g, "").replace(",", "."));
+      const apres = t.slice(m.index + m[0].length).trim().split(/[\s≈=]+/)[0] || "";
+      ajouter(v, apres.length <= 12 ? apres : "", "énoncé");
+    }
+  }
+  const en = enigmeEnCours(), q = en.question;
+  (en.reponses || []).forEach((v, i) => { if (v !== undefined && v !== null && i < en.etapeQ) ajouter(v, q.etapes[i].unite || "", `étape ${i + 1}`); });
+  return liste;
+}
+let signatureDonnees = "";
+function afficherDonnees() {
+  const liste = donneesEnigme(), sig = JSON.stringify(liste);
+  if (sig === signatureDonnees) return;
+  signatureDonnees = sig;
+  const z = $("calcDonnees"), boite = $("calcPuces");
+  z.hidden = !liste.length; boite.innerHTML = "";
+  for (const d of liste) {
+    const b = document.createElement("button"); b.type = "button"; b.className = d.source === "énoncé" ? "puce" : "puce reponse";
+    b.title = d.source === "énoncé" ? "Donnée de l'énoncé : cliquer pour l'insérer dans le calcul" : `Ta réponse à l'${d.source} : cliquer pour l'insérer`;
+    b.innerHTML = `${ecrireNombre(d.v)}${d.source !== "énoncé" ? ` <i>${d.source}</i>` : ""}`;      // RÈGLE : pas d'unité dans la calculatrice
+    b.onclick = () => { insererNombre(d.v); $("calc").focus(); };
+    boite.append(b);
+  }
+}
+// on insère le nombre tel quel (virgule, sans espaces) ; s'il suit déjà un nombre, on met un « × » entre les deux
+function insererNombre(v) {
+  if (calc.fini) { Object.assign(calc, { expr: "", res: null, fini: false }); }
+  const s = String(v).replace(".", ",");
+  if (/[0-9,)π]$|Ans$/.test(calc.expr)) calc.expr += "×";
+  if (calc.expr.length + s.length <= 60) calc.expr += s;
+  afficherCalc();
+}
 function afficherCalc() {
+  afficherDonnees();
   $("calcExpr").textContent = calc.expr + (calc.fini ? " =" : "") || " ";
   $("calcRes").textContent = calc.res === null ? (calc.expr ? "" : "0") : calc.res === "Erreur" ? "Erreur" : ecrireNombre(calc.res);
   $("calcRes").classList.toggle("erreur", calc.res === "Erreur");
