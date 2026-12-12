@@ -1531,8 +1531,22 @@
     try{ localStorage.setItem(NOM_KEY, nom); }catch(_){}
     nomDlg.classList.remove('show');
     afficherNom();
+    // Embedded (trinket…): the hunt goes on in a tab of its own, with room
+    // for the figure. The name travels in the #hash (never sent to the
+    // server): an embedded page's storage is not shared with that tab.
+    if(estIntegree()){
+      const w = window.open(location.href.split('#')[0] + '#nom=' + encodeURIComponent(nom), '_blank');
+      if(w){
+        try{ w.opener = null; }catch(_){}
+        toast('La chasse continue dans le nouvel onglet ↗', 6000);
+      } else {
+        toast('Le navigateur a bloqué le nouvel onglet : clique sur « Ouvrir dans un nouvel onglet ↗ ».', 6000);
+      }
+      return;
+    }
     toast(`Bonne chasse, ${nom} !`);
   });
+  function estIntegree(){ try{ return window.self !== window.top; }catch(_){ return true; } }
   function voirDiplome(){
     const nom = lireNom();
     if(!nom){ exigerNom(); return; }
@@ -1541,6 +1555,20 @@
   }
   document.getElementById('btn-diplome').addEventListener('click', voirDiplome);
   document.getElementById('btn-win-diplome').addEventListener('click', voirDiplome);
+  // Name handed over by the embedded page (see the « nom-form » submit).
+  (function nomDepuisAdresse(){
+    const m = location.hash.match(/^#nom=(.+)$/);
+    if(!m) return;
+    let nom = '';
+    try{ nom = decodeURIComponent(m[1]).trim().replace(/\s+/g,' ').slice(0, 40); }catch(_){}
+    // Another pupil than the one this tab remembers: the treasures found
+    // here are not theirs. Same pupil again: they keep their treasures.
+    if(nom.length >= 2 && nom !== lireNom()){
+      if(lireNom()){ solved.clear(); saveScore(); renderScore(); }
+      try{ localStorage.setItem(NOM_KEY, nom); }catch(_){}
+    }
+    history.replaceState(null, '', location.pathname + location.search);
+  })();
   exigerNom();
 
   document.getElementById('btn-hunt-check').addEventListener('click', ()=>safe(checkHunt, 'vérification'));
