@@ -1,0 +1,20 @@
+Générateur des niveaux 2 à 4 de l'appli Astéroïdes (« trajet d'abord »).
+
+  python3 trajet.py 2 3    -> niveau 2, variante 3 (celle de l'appli)
+  python3 trajet.py 3 2    -> niveau 3, variante 2 (celle de l'appli)
+  python3 trajet.py 4 2    -> niveau 4, variante 2 (celle de l'appli)
+
+Le script tire un trajet (angles et longueurs entiers), place les astéroïdes
+en couloir autour, bouche les chemins plus larges et ceux qui ont un segment
+de moins, puis remplit le reste. Il affiche le niveau en JSON : à recopier
+dans le tableau NIVEAUX de index.html. Les réglages de difficulté (marge,
+angles, longueurs, nombre d'astéroïdes) sont dans SPECS. Il faut numpy
+(et Pillow pour rendu.py, qui dessine les cartes niv2.json, niv3.json, niv4.json).
+
+Version « aérée » (celle de l'appli maintenant) : mêmes trajets, mais sans couloirs.
+  python3 aere.py 2 14    -> niveau 2, environ 14 astéroïdes
+  python3 aere.py 3 14    -> niveau 3
+  python3 aere.py 4 16    -> niveau 4 (plusieurs minutes)
+Il reprend le trajet de finalN.json, met deux astéroïdes à chaque virage, un obstacle
+par segment, bouche les chemins à un segment de moins, puis ajoute quelques astéroïdes
+épars loin du trajet. Le niveau est écrit dans nivN.json (clé "ast" à recopier dans index.html).

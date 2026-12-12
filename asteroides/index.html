@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Astéroïdes — piloter le vaisseau</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+  /* ===== Habillage : le poste de pilotage. Panneaux bleu nuit, voyants lumineux, liseré de balises ;
+     mêmes dimensions qu'avant partout (rien ne bouge quand un état change) ===== */
+  :root{
+    --nuit:#050818; --panneau:#0e1533; --panneau2:#0a1029; --bord:#26346b; --bord-clair:#3d55a8;
+    --ink:#e6ecff; --muted:#93a0c8; --accent:#5cc8ff; --accent-fonce:#1d6fa8;
+    --ok:#46e08a; --ok-bg:rgba(40,160,90,.16); --ok-b:#2f9e63;
+    --ko:#ff8a7a; --ko-bg:rgba(220,70,50,.16);
+    --orange:#ff8a3d;
+    --chemin:#8fdcff; --rap:#ffb347; --vir:#c3a6ff; --halo:#070b22;
+    --titre:"Orbitron","Avenir Next","Futura","Trebuchet MS",sans-serif;
+    /* le liseré : une rangée de balises lumineuses, comme les feux d'une piste */
+    --balises:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='6' viewBox='0 0 28 6'%3E%3Crect width='28' height='6' fill='%23070b22'/%3E%3Crect x='3' y='2' width='12' height='2' rx='1' fill='%235cc8ff'/%3E%3Ccircle cx='22' cy='3' r='1.3' fill='%23ff8a3d'/%3E%3C/svg%3E");
+  }
+  *{box-sizing:border-box;}
+  html{font-size:15px;}
+  body{margin:0;min-height:100vh;color:var(--ink);line-height:1.45;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    /* un ciel lointain, immobile : quelques étoiles et une lueur bleue */
+    background:
+      radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.7), transparent 60%),
+      radial-gradient(1px 1px at 37% 72%, rgba(255,255,255,.5), transparent 60%),
+      radial-gradient(1.5px 1.5px at 63% 28%, rgba(200,220,255,.7), transparent 60%),
+      radial-gradient(1px 1px at 82% 64%, rgba(255,255,255,.55), transparent 60%),
+      radial-gradient(1px 1px at 91% 12%, rgba(255,255,255,.6), transparent 60%),
+      radial-gradient(1px 1px at 24% 91%, rgba(255,240,220,.5), transparent 60%),
+      radial-gradient(ellipse at 70% -10%, #1a2a66 0%, transparent 55%),
+      radial-gradient(ellipse at 0% 100%, #2a1550 0%, transparent 50%),
+      var(--nuit);
+    background-attachment:fixed;}
+  button,select{font:inherit;cursor:pointer;}
+  input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0;}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 18px 14px;position:relative;
+    background:linear-gradient(180deg,#121a40,#0a1029);border-bottom:1px solid var(--bord);}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--balises) repeat-x;opacity:.9;}
+  header h1{font-size:1.2rem;margin:0;margin-right:auto;font-family:var(--titre);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:#dff3ff;text-shadow:0 0 10px rgba(92,200,255,.55);}
+  .pastilles{display:flex;gap:6px;align-items:center;}
+  .pastilles span{font-size:.8rem;color:var(--muted);margin-right:4px;text-transform:uppercase;letter-spacing:.08em;}
+  /* les niveaux : des voyants */
+  .pastille{width:34px;height:34px;border-radius:50%;border:2px solid var(--bord-clair);padding:0;font-size:.85rem;font-weight:700;color:var(--muted);
+    background:radial-gradient(circle at 35% 30%, #24316a, #0b1130 70%);}
+  .pastille:hover{border-color:var(--accent);color:var(--ink);}
+  .pastille.fait{border-color:var(--ok);color:#05210f;background:radial-gradient(circle at 35% 30%, #b6ffd3, var(--ok) 60%, #1d8a4f);box-shadow:0 0 10px rgba(70,224,138,.55);}
+  .pastille.actif{border-color:var(--accent);color:#fff;box-shadow:0 0 0 2px rgba(92,200,255,.3), 0 0 12px rgba(92,200,255,.7);}
+  .pastille.fait.actif{color:#05210f;box-shadow:0 0 0 2px rgba(92,200,255,.5), 0 0 14px rgba(70,224,138,.8);}
+  .onglet{border:1px solid var(--bord-clair);background:#111a40;color:var(--ink);border-radius:8px;padding:6px 12px;font-size:.85rem;}
+  .onglet:hover{border-color:var(--accent);box-shadow:0 0 8px rgba(92,200,255,.35);}
+  /* largeur du plan : 2/3 de la place possible, le reste va au programme */
+  :root{--lp:calc((100vh - 235px) * 4 / 3 * 2 / 3);}
+  main{display:grid;grid-template-columns:calc(var(--lp) + 32px) minmax(380px,1fr);gap:14px;margin:0 auto;padding:12px;}
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+  /* les panneaux du poste de pilotage */
+  .carte{position:relative;border:1px solid var(--bord);border-radius:14px;padding:12px 14px;
+    background:linear-gradient(180deg, rgba(22,32,74,.92), rgba(10,16,41,.94));
+    box-shadow:inset 0 1px 0 rgba(140,180,255,.12), 0 8px 24px rgba(0,0,0,.45);}
+  /* quatre rivets aux coins */
+  .carte::before{content:"";position:absolute;inset:6px;pointer-events:none;border-radius:10px;
+    background:
+      radial-gradient(circle at 0 0, #6c7bb0 1.5px, transparent 2.2px) top left/8px 8px no-repeat,
+      radial-gradient(circle at 100% 0, #6c7bb0 1.5px, transparent 2.2px) top right/8px 8px no-repeat,
+      radial-gradient(circle at 0 100%, #6c7bb0 1.5px, transparent 2.2px) bottom left/8px 8px no-repeat,
+      radial-gradient(circle at 100% 100%, #6c7bb0 1.5px, transparent 2.2px) bottom right/8px 8px no-repeat;}
+  /* rien ne doit bouger quand un texte change : chaque texte variable a sa place réservée (2 lignes) */
+  .consigne{margin:0 0 4px;font-weight:600;font-size:1.05rem;line-height:1.35;min-height:2.7em;color:#fff;}
+  .echelle{margin:0 0 8px;color:var(--muted);font-size:.9rem;line-height:1.35;min-height:2.7em;}
+  .echelle b{color:var(--accent);}
+  .outils{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center;}
+  /* les outils : de vrais boutons, en relief au repos, enfoncés et allumés quand ils sont actifs.
+     « Angle de virage » et « Chemin en vol » sont des cases à cocher cachées sous un bouton de ce genre. */
+  .outil, .bascule{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:.85rem;color:var(--ink);cursor:pointer;user-select:none;
+    border:1px solid #4a5fa8;border-bottom:3px solid #1a2350;border-radius:10px;padding:6px 11px 4px;
+    background:linear-gradient(180deg,#2a3a78,#16204a);
+    box-shadow:inset 0 1px 0 rgba(160,190,255,.25), 0 2px 4px rgba(0,0,0,.4);}
+  .outil:hover, .bascule:hover{border-color:var(--accent);border-bottom-color:#1a2350;}
+  .outil:active{transform:translateY(2px);border-bottom-width:1px;padding-bottom:6px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);}
+  /* enfoncé : le bas du bouton s'écrase, l'ombre passe à l'intérieur, et il s'allume */
+  .outil.actif, .bascule:has(input:checked){color:#fff;border-color:var(--accent);border-bottom-width:1px;padding-bottom:6px;transform:translateY(2px);
+    background:linear-gradient(180deg,#1d6fa8,#3fb4f0);
+    box-shadow:inset 0 3px 6px rgba(0,20,50,.55), 0 0 12px rgba(92,200,255,.55);}
+  .outil.petit{font-size:.85rem;}
+  .bascule input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none;}
+  .bascule:has(input:focus-visible), .outil:focus-visible{outline:2px solid #ffe08a;outline-offset:2px;}
+  /* la légende des angles : toujours le même contenu (rien ne bouge d'un niveau à l'autre), l'angle non affiché est éteint */
+  .legende{display:inline-flex;gap:10px;align-items:center;font-size:.82rem;font-weight:600;white-space:nowrap;padding:5px 10px;border-radius:10px;
+    border:1px dashed #34509a;background:rgba(5,9,26,.5);}
+  .legende .lg-vir{color:var(--vir);} .legende .lg-geo{color:var(--rap);}
+  .legende .eteint{opacity:.25;text-decoration:line-through;}
+  .legende button{all:unset;cursor:default;}
+  /* au niveau 1, on choisit : chaque angle devient un bouton (même taille, rien ne bouge) */
+  .legende.choix{border-style:solid;border-color:#4a5fa8;}
+  .legende.choix button{cursor:pointer;}
+  .legende.choix button:hover{text-decoration:underline;}
+  .legende.choix button:focus-visible{outline:2px solid #ffe08a;outline-offset:2px;border-radius:4px;}
+  #plan.sans-croix .croix{display:none;}
+  .zone-danger{fill:rgba(255,154,122,.06);stroke:#ff9a7a;stroke-opacity:.6;stroke-width:1;stroke-dasharray:4 3;pointer-events:none;}
+  #plan.sans-croix .zone-danger{display:none;}
+  .aide{font-size:.85rem;line-height:1.35;color:var(--muted);margin:0 0 6px;}
+  /* le plan : l'écran du poste, cerclé d'un liseré lumineux */
+  #plan{width:min(100%, var(--lp));height:auto;display:block;margin:0 auto;background:#060a1e;border:2px solid #2c3f86;border-radius:8px;
+    box-shadow:0 0 0 1px #0a1029, 0 0 22px rgba(70,150,255,.28), 0 6px 18px rgba(0,0,0,.5);
+    touch-action:none;user-select:none;}
+  #plan.viser{cursor:crosshair;}
+  .message{margin-top:8px;padding:7px 12px;border-radius:10px;font-weight:600;line-height:1.35;min-height:4.05em;border:1px solid transparent;visibility:hidden;}
+  .message.ok{visibility:visible;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-b);box-shadow:0 0 14px rgba(70,224,138,.2);}
+  .message.ko{visibility:visible;background:var(--ko-bg);color:var(--ko);border:1px solid #a8483c;box-shadow:0 0 14px rgba(255,120,100,.18);}
+  .message.info{visibility:visible;background:rgba(92,200,255,.12);color:var(--accent);border:1px solid var(--accent-fonce);}
+  .programme h2{margin:0 0 8px;font-size:1rem;font-family:var(--titre);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#dff3ff;}
+  /* l'éditeur de programme, façon Scratch (comme dans « Le crapaud et l'ibis ») */
+  /* le hublot prend toute la largeur ; l'éditeur prend la hauteur qui reste (100cqw = largeur du bloc) */
+  /* --hv : la hauteur de la vitre du hublot, au plus 23 % de la largeur ; l'éditeur prend ce qui reste */
+  .programme{container-type:inline-size;--hv:clamp(70px, calc((100vh - 560px) / 2), 23cqw);}
+  .editeur{display:flex;gap:12px;align-items:flex-start;height:max(230px, calc(100vh - 308px - var(--hv)));}
+  .ed-palette{flex:0 0 46%;align-self:stretch;display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(5,9,26,.55);border:1px solid var(--bord);border-radius:10px;}
+  .ed-titre-hublot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;}
+  .bascule.petite{font-size:.68rem;padding:2px 7px 4px;letter-spacing:0;text-transform:none;}
+  .bascule.petite:has(input:checked){padding-bottom:6px;}   /* 4 + 3 de bordure = 6 + 1 : même hauteur enfoncé ou non */
+  .ed-titre{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.1em;}
+  /* la zone du programme : un écran quadrillé */
+  .ed-programme{flex:1;align-self:stretch;min-height:220px;overflow-y:auto;padding:10px;border:2px dashed #34509a;border-radius:10px;display:flex;flex-direction:column;gap:4px;
+    background:
+      linear-gradient(rgba(92,200,255,.06) 1px, transparent 1px) 0 0/20px 20px,
+      linear-gradient(90deg, rgba(92,200,255,.06) 1px, transparent 1px) 0 0/20px 20px,
+      #070c22;}
+  .ed-chapeau{align-self:flex-start;background:#ffbf00;color:#3a2a00;font-weight:700;font-size:.9rem;padding:10px 14px 7px;border-radius:16px 16px 4px 4px;border-bottom:3px solid #cc9900;}
+  .ed-bloc{align-self:flex-start;background:#4c97ff;color:#fff;font-weight:700;font-size:.9rem;padding:7px 10px;border-radius:5px;border-bottom:3px solid #3373cc;
+    cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .ed-bloc.ed-d, .ed-bloc.ed-g{background:#5c8ae6;border-bottom-color:#3a62b8;}
+  .ed-palette .ed-bloc{align-self:stretch;}
+  .ed-bloc input{width:4.2em;border:none;border-radius:12px;padding:3px 6px;font:inherit;font-weight:700;color:#1b2a4a;text-align:center;background:#fff;
+    -moz-appearance:textfield;}
+  .ed-bloc input::-webkit-outer-spin-button, .ed-bloc input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .ed-bloc input.manque{box-shadow:0 0 0 3px #ff8a7a;}
+  .ed-bloc .trou{display:inline-block;min-width:2.6em;height:1.4em;border-radius:12px;background:rgba(255,255,255,.85);}
+  .ed-bloc.actif{box-shadow:0 0 0 4px #ffe680, 0 0 14px #ffd23f;}
+  .ed-bloc.ed-parti{opacity:.3;}
+  .ed-vide{font-size:.85rem;color:var(--muted);font-style:italic;padding:10px;text-align:center;}
+  .ed-insert{height:5px;border-radius:3px;background:#ffbf00;margin:1px 0;align-self:stretch;box-shadow:0 0 8px #ffbf00;}
+  .ed-poubelle{margin-top:6px;padding:10px 6px;border:2px dashed #8a3e36;border-radius:10px;font-size:.8rem;text-align:center;color:#ff9a8a;}
+  .ed-poubelle.vise{background:rgba(220,70,50,.25);}
+  .ed-fantome{position:fixed;z-index:1000;pointer-events:none;opacity:.94;box-shadow:0 8px 16px rgba(0,0,0,.5);transform:rotate(-2deg);}
+  .ed-fantome.ed-supprime{background:#d0533f;border-bottom-color:#9a3324;}
+  .editeur.en-cours .ed-bloc{cursor:default;}
+  .ed-aide{font-size:.8rem;color:var(--muted);margin:6px 0 0;}
+  /* le hublot : une vitre en bandeau, sur toute la largeur, dans un cadre de métal fin */
+  .hublot{position:relative;width:100%;border-radius:12px;padding:7px;margin-bottom:10px;
+    background:radial-gradient(circle at 32% 24%, #f1f5fb 0%, #a9b3c6 22%, #5d6780 55%, #2a3148 80%, #161b2e 100%);
+    box-shadow:0 4px 12px rgba(0,0,0,.55), inset 0 0 0 1px #0b1029, inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 3px rgba(0,0,0,.45);}
+  .hublot .vitre{position:relative;}
+  /* la largeur de la vitre fixe le champ horizontal (100°) ; sa hauteur, qui ne règle que le champ vertical,
+     s'adapte à l'écran : au plus la moitié de la largeur, au moins 130 px, pour que tout tienne sans défiler */
+  .hublot canvas{display:block;width:100%;border-radius:6px;height:var(--hv);background:#03050f;box-shadow:0 0 0 2px #0b1029;}
+  /* le reflet sur la vitre et l'ombre du cadre */
+  .hublot .vitre::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;
+    background:radial-gradient(ellipse 45% 30% at 32% 22%, rgba(255,255,255,.12), transparent 70%);
+    box-shadow:inset 0 0 18px rgba(0,0,0,.85), inset 0 0 3px rgba(0,0,0,.9);}
+  .commandes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;}
+  /* le bouton de mise à feu */
+  .lancer{background:linear-gradient(180deg,#ffb45c,#ff6a2a 55%,#d8461a);color:#fff;border:1px solid #ffcf9a;border-radius:10px;padding:8px 16px;font-weight:700;font-size:1rem;
+    font-family:var(--titre);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px rgba(90,20,0,.6);box-shadow:0 0 14px rgba(255,120,50,.5);}
+  .lancer:hover{filter:brightness(1.08);box-shadow:0 0 20px rgba(255,140,60,.75);}
+  .lancer:disabled{opacity:.45;cursor:default;box-shadow:none;}
+  .secondaire{border:1px solid var(--bord-clair);background:#111a40;color:var(--ink);border-radius:10px;padding:9px 14px;font-size:.9rem;}
+  .secondaire:hover{border-color:var(--accent);}
+  .secondaire:disabled{opacity:.4;cursor:default;}
+  #btnPause{width:9.2em;text-align:center;}     /* largeur fixe : « Pause » et « Reprendre » n'élargissent pas la barre */
+  #btnPause.en-pause{border-color:#ffd23f;color:#ffe680;box-shadow:0 0 10px rgba(255,210,63,.45);}
+  .commandes label{font-size:.85rem;color:var(--muted);}
+  .commandes select{background:#111a40;color:var(--ink);border:1px solid var(--bord-clair);border-radius:6px;padding:2px 4px;}
+  /* le décor spatial : étoiles qui scintillent, cible qui palpite */
+  .scint{animation:scint 2.6s ease-in-out infinite alternate;}
+  @keyframes scint{from{opacity:.15;}to{opacity:1;}}
+  .palpite{animation:palpite 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center;}
+  @keyframes palpite{0%,100%{opacity:.45;}50%{opacity:1;}}
+  .tourne{animation:tourne 24s linear infinite;transform-box:view-box;}
+  @keyframes tourne{to{transform:rotate(360deg);}}
+
+  /* Impression : une fiche A4 centrée et aérée ; le plan fait 16 cm × 12 cm (1 cm = 10 km), à imprimer à 100 % */
+  #impression{display:none;}
+  @media print{
+    @page{size:A4 portrait;margin:13mm 15mm;}
+    body{background:#fff;}
+    header,main{display:none !important;}
+    #impression{display:flex;flex-direction:column;height:270mm;font-family:"Helvetica Neue",Arial,sans-serif;font-size:11pt;color:#000;line-height:1.35;}
+    #impression .f-tete{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1.5pt solid #000;padding-bottom:3pt;}
+    #impression .f-titre{font-size:17pt;font-weight:800;letter-spacing:.02em;}
+    #impression .f-titre span{font-weight:400;font-size:12pt;margin-left:8pt;}
+    #impression .f-nom{font-size:10.5pt;}
+    #impression .f-consigne{text-align:center;margin:9pt 0 8pt;}
+    #impression .f-plan{display:flex;flex-direction:column;align-items:center;}
+    #impression .f-plan > svg{width:16cm;height:12cm;border:1pt solid #000;display:block;}
+    #impression .f-echelle{display:flex;align-items:center;gap:6pt;margin-top:4pt;font-size:9pt;}
+    #impression .f-echelle svg{width:3.4cm;height:.6cm;display:block;}
+    #impression .f-bas{flex:1;display:flex;gap:9mm;justify-content:center;margin-top:7mm;}
+    #impression .f-col{flex:1;max-width:90mm;display:flex;flex-direction:column;}
+    #impression h3{font-size:11.5pt;margin:0 0 4pt;display:flex;align-items:center;gap:6pt;}
+    #impression h3 .num{display:inline-flex;align-items:center;justify-content:center;width:15pt;height:15pt;border:1.2pt solid #000;border-radius:50%;font-size:9.5pt;}
+    #impression .f-col p{margin:0 0 6pt;font-size:10.5pt;}
+    #impression .f-col .bloc-etape + .bloc-etape{margin-top:9mm;}
+    #impression table{border-collapse:collapse;margin:2pt auto 0;}
+    #impression th, #impression td{border:1pt solid #000;height:10mm;padding:0 6pt;text-align:center;font-size:10pt;}
+    #impression th{font-weight:600;background:#eee;white-space:nowrap;}
+    #impression td.lib{text-align:left;font-weight:600;}
+    #impression td.vide{width:24mm;}
+    #impression .prog{display:flex;flex-direction:column;align-items:flex-start;gap:var(--ecart,6.5pt);}
+    #impression .prog .b:not(.chapeau){padding-top:var(--pad,6pt);padding-bottom:var(--pad,6pt);}
+    #impression .b{border:1.2pt solid #000;border-radius:4pt;padding:6pt 10pt;font-size:10.5pt;white-space:nowrap;}
+    #impression .b.chapeau{border-radius:11pt 11pt 4pt 4pt;font-weight:700;padding:5pt 12pt;margin-bottom:1pt;}
+    #impression .trou{display:inline-block;width:12mm;border-bottom:1pt dotted #000;margin:0 3pt;}
+    #impression .sens{font-size:10pt;margin:0 2pt;}
+    #impression .f-pied{margin-top:auto;padding-top:5pt;font-size:9.5pt;text-align:center;color:#333;}
+  }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🛸 Astéroïdes — piloter le vaisseau</h1>
+  <div class="pastilles" id="pastilles"><span>Niveau</span></div>
+  <button class="onglet" id="btnSon" title="Couper ou remettre le son">🔊 Son</button>
+  <button class="onglet" id="btnImprimer" title="Imprime le plan à l'échelle 1 cm = 10 km (imprimer à 100 %, sans « ajuster à la page »)">🖨 Imprimer le plan</button>
+  <button class="onglet" id="btnFiche" title="Ouvre la fiche papier du niveau dans un nouvel onglet, pour la voir avant de l'imprimer">📄 Fiche dans un nouvel onglet</button>
+</header>
+
+<main>
+  <section class="carte">
+    <p class="consigne" id="consigne"></p>
+    <p class="echelle">Échelle : sur le plan, <b>1 cm représente 10 km</b>. Le vaisseau part en pointant vers <span id="dirDepart">le haut</span>.</p>
+
+    <div class="outils" role="toolbar" aria-label="Chemin">
+      <button class="outil" data-outil="chemin">✏️ Tracer le chemin</button>
+      <span class="legende" id="legende" title="Les angles que le tracé affiche à ce niveau"><button type="button" class="lg-vir" data-mode="virage" disabled>● virage</button><button type="button" class="lg-geo" data-mode="geo" disabled>● géométrique</button></span>
+      <label class="bascule" title="Garde le chemin tracé et les croix des centres affichés quand le vaisseau vole (sinon ils sont cachés au lancement)"><input type="checkbox" id="voirChemin"> Chemin en vol</label>
+      <button class="outil petit" id="btnReplacer" title="Remet le vaisseau au départ et efface le chemin tracé">↺ Replacer</button>
+    </div>
+    <p class="aide" id="aide"></p>
+
+    <svg id="plan" viewBox="-240 -180 480 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="dCiel" cx="45%" cy="40%" r="80%">
+          <stop offset="0" stop-color="#1a2150"/><stop offset=".55" stop-color="#0e1336"/><stop offset="1" stop-color="#060a1e"/>
+        </radialGradient>
+        <radialGradient id="dRoche" cx="34%" cy="30%" r="75%">
+          <stop offset="0" stop-color="#d6ccbd"/><stop offset=".45" stop-color="#a1958a"/><stop offset="1" stop-color="#5a5049"/>
+        </radialGradient>
+        <radialGradient id="dCratere" cx="65%" cy="68%" r="70%">
+          <stop offset="0" stop-color="#8f8378"/><stop offset="1" stop-color="#4e453f"/>
+        </radialGradient>
+        <linearGradient id="dCoque" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#b9b4ae"/><stop offset=".45" stop-color="#fbf8f2"/><stop offset="1" stop-color="#a9a29a"/>
+        </linearGradient>
+        <linearGradient id="dHublot" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stop-color="#d4f1ff"/><stop offset="1" stop-color="#2d6f9e"/>
+        </linearGradient>
+        <linearGradient id="dFlamme" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#fff7c2"/><stop offset=".35" stop-color="#ffc14a"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="dIon" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#e8fbff"/><stop offset=".3" stop-color="#5cd6ff"/><stop offset="1" stop-color="#2a6bff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="dAile" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stop-color="#7d88a8"/><stop offset="1" stop-color="#454e6e"/>
+        </linearGradient>
+        <linearGradient id="dVerriere" x1="0" x2="1" y1="0" y2="1">
+          <stop offset="0" stop-color="#9fe6ff"/><stop offset=".5" stop-color="#2a7ca8"/><stop offset="1" stop-color="#0d2f45"/>
+        </linearGradient>
+        <radialGradient id="dHalo"><stop offset=".55" stop-color="#7dffb4" stop-opacity="0"/><stop offset=".8" stop-color="#7dffb4" stop-opacity=".35"/><stop offset="1" stop-color="#7dffb4" stop-opacity="0"/></radialGradient>
+        <filter id="dFlou" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+        <filter id="dLueur" filterUnits="userSpaceOnUse" x="-260" y="-200" width="520" height="400"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g id="gFond"></g>
+      <g id="gObjets"></g>
+      <g id="gChemin"></g>
+      <g id="gApercu"></g>
+      <g id="gTrace"></g>
+      <g id="gCone" style="pointer-events:none"></g>
+      <g id="gFusee"></g>
+    </svg>
+    <div class="message" id="message"></div>
+  </section>
+
+  <section class="carte programme">
+    <div class="ed-titre ed-titre-hublot">Hublot du pilote <label class="bascule petite" title="Montre sur le plan ce que le pilote voit par le hublot"><input type="checkbox" id="voirCone" checked> cône de vision</label></div>
+    <div class="hublot" id="hublot"><div class="vitre"><canvas id="hublotCanvas" aria-label="Vue vers l'avant du vaisseau"></canvas></div></div>
+    <h2>Programme du vaisseau</h2>
+    <div class="editeur" id="editeur">
+      <div class="ed-palette">
+        <div class="ed-titre">Blocs</div>
+        <div class="ed-bloc ed-av" data-pal="av">avancer de <span class="trou"></span> km</div>
+        <div class="ed-bloc ed-d" data-pal="d">tourner ↻ de <span class="trou"></span> degrés</div>
+        <div class="ed-bloc ed-g" data-pal="g">tourner ↺ de <span class="trou"></span> degrés</div>
+        <div class="ed-poubelle" id="poubelle">🗑 glisse un bloc ici pour le supprimer</div>
+      </div>
+      <div class="ed-programme" id="programme"></div>
+    </div>
+    <p class="ed-aide">Clique sur un bloc pour l'ajouter à la fin, ou fais-le glisser à sa place. Tape les nombres dans les cases blanches.</p>
+    <div class="commandes">
+      <button class="lancer" id="btnLancer">▶ Lancer</button>
+      <button class="secondaire" id="btnPause" disabled title="Arrêter le vaisseau en plein vol, puis repartir">⏸ Pause</button>
+      <button class="secondaire" id="btnProgVide" title="Enlève tous les blocs du programme">🗑 Vider le programme</button>
+    </div>
+  </section>
+</main>
+
+<div id="impression"></div>
+
+<script>
+/* ------------------------------------------------------------------
+   Repère : celui de Scratch. Origine au centre, x vers la droite,
+   y vers le haut, scène de 480 × 360 px. Direction : 0 = vers le haut,
+   sens des aiguilles d'une montre positif (comme Scratch).
+   Les coordonnées internes sont en « points » de la scène (480 × 360) ; sur le plan imprimé,
+   1 cm = 30 points (16 cm × 12 cm). Pour l'élève, les distances sont en km : 1 cm = KM_PAR_CM km (science-fiction : astéroïdes de 10 km, vaisseau de 12 km).
+------------------------------------------------------------------- */
+// couleurs des tracés sur le fond sombre (les attributs SVG ne lisent pas les variables CSS)
+const COUL = { chemin: "#8fdcff", rap: "#ffb347", vir: "#c3a6ff", halo: "#070b22" };
+const PX_PAR_CM = 30;      // points de la scène par cm du plan
+const KM_PAR_CM = 10;      // échelle : 1 cm du plan = 10 km
+const KM_PAR_PX = KM_PAR_CM / PX_PAR_CM;
+// distance affichée en km, arrondie au km (1 mm sur le plan) : 43 km
+const km = px => Math.round(px * KM_PAR_PX);
+// Taille voulue (comme la fiche d'origine) : fusée et astéroïdes font environ 1 cm de diamètre sur le plan.
+// Collision au contact des dessins : centres à moins de 30 points = 1 cm = 10 km.
+// Deux astéroïdes écartés de 2,1 à 2,5 cm ne laissent passer qu'en visant leur médiatrice
+// (niveaux 2 à 4 : passages de 2,5 cm, soit environ 2,5 mm de marge de chaque côté).
+const R_COLLISION = 30;
+const R_DESSIN = 15;      // rayon dessiné d'un astéroïde
+const ECHELLE_FUSEE = 1;    // le dessin du vaisseau est déjà à la bonne taille (voir VAISSEAU)
+const ACCROCHE = 9;       // rayon d'accroche aux points (px du plan)
+
+// angles : ce que le tracé du chemin affiche, imposé par le niveau (on ne choisit pas) :
+//   "virage" = seulement l'angle de virage ; "les deux" = virage et angle géométrique ; "geo" = seulement l'angle géométrique ;
+//   "choix" = l'élève choisit l'un ou l'autre en cliquant sur la légende
+const NIVEAUX = [
+  { // la carte d'origine (fiche 2019, GeoGebra 2025)
+    // une solution : avancer 43 km, droite 56, avancer 84 km, droite 106, avancer 74 km (passe à 9 mm du contact ; détour possible par le haut)
+    angles: "choix", segments: 3, depart: [-160, -140], dir: 0, cible: [120, -80], r: 20,
+    ast: [[0,-60],[-100,100],[140,60],[-160,80],[-100,-100],[-40,0],[-40,-140],[20,20]]
+  },
+  { // niveau construit à partir de son trajet : un zigzag ; astéroïdes aux virages, raccourcis bouchés, sans couloir
+    // la solution : droite 35, avancer 55 km, droite 60, avancer 84 km, gauche 78, avancer 55 km (passe à 4 mm du contact ; aucun chemin avec un segment de moins)
+    angles: "les deux", segments: 3, depart: [-190, -150], dir: 0, cible: [204, 121], r: 18,
+    ast: [[-74,-60],[-113,24],[125,9],[180,-72],[-112,-113],[54,15],[224,39],[-212,-22],[-165,-12],[102,115],[127,148],[-42,-160],[39,48],[-20,-130]]
+  },
+  { // niveau construit à partir de son trajet : le vaisseau part incliné ; un W aux virages serrés, sans couloir
+    // la solution : droite 20, avancer 63 km, gauche 114, avancer 52 km, droite 126, avancer 90 km (passe à 3 mm du contact ; aucun chemin avec un segment de moins)
+    angles: "geo", segments: 3, depart: [-205, 140], dir: 120, cible: [112, -103], r: 16,
+    ast: [[-92,68],[-79,-44],[-14,48],[-167,33],[8,8],[-68,158],[-220,25],[173,-29],[-78,112],[6,-44],[-43,-37],[120,67],[156,147],[185,-158]]
+  },
+  { // niveau construit à partir de son trajet : un escalier de 4 segments à travers le champ, sans couloir
+    // la solution : droite 6, avancer 42 km, droite 92, avancer 54 km, gauche 88, avancer 47 km, droite 73, avancer 69 km (passe à 2,8 mm du contact ; aucun chemin avec un segment de moins)
+    angles: "geo", segments: 4, depart: [-205, -150], dir: 0, cible: [199, 117], r: 15,
+    ast: [[-157,-69],[-216,6],[-63,-4],[-9,-79],[26,57],[-34,120],[107,67],[207,-29],[-100,-162],[-145,-122],[-135,50],[-60,50],[-175,30],[147,31],[182,26],[-130,15]]
+  }
+];
+
+/* ---------------- outils SVG ---------------- */
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(nom, attrs = {}, parent) {
+  const e = document.createElementNS(NS, nom);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const sx = p => p[0], sy = p => -p[1];           // monde → SVG
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const fmt = (x, d = 1) => x.toFixed(d).replace(".", ",");
+
+function croix(g, p, t = 4, coul = "#000", fond) {
+  // sur le fond sombre : une croix claire cernée de sombre, pour qu'elle reste lisible partout
+  if (fond) for (const [x1, y1, x2, y2] of [[-t, 0, t, 0], [0, -t, 0, t]])
+    el("line", { x1: sx(p) + x1, y1: sy(p) + y1, x2: sx(p) + x2, y2: sy(p) + y2, stroke: fond, "stroke-width": 3, "stroke-linecap": "round", class: "croix" }, g);
+  el("line", { x1: sx(p) - t, y1: sy(p), x2: sx(p) + t, y2: sy(p), stroke: coul, "stroke-width": 1.3, class: "croix" }, g);
+  el("line", { x1: sx(p), y1: sy(p) - t, x2: sx(p), y2: sy(p) + t, stroke: coul, "stroke-width": 1.3, class: "croix" }, g);
+}
+function hasard(graine) {
+  let s = (graine * 9301 + 49297) % 233280;
+  return () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+}
+// contour rocheux arrondi : 12 points, reliés par des courbes passant par les milieux
+function contourRoche(alea, R, rmin = .88, rmax = 1) {
+  const pts = [];
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI, r = R * (rmin + (rmax - rmin) * alea()); pts.push([r * Math.cos(a), r * Math.sin(a)]); }
+  const mil = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
+  let d = "M" + mil(pts[11], pts[0]).map(v => v.toFixed(1)).join(",");
+  for (let i = 0; i < 12; i++) { const m = mil(pts[i], pts[(i + 1) % 12]); d += ` Q${pts[i][0].toFixed(1)},${pts[i][1].toFixed(1)} ${m[0].toFixed(1)},${m[1].toFixed(1)}`; }
+  return d + " Z";
+}
+
+/* ---- version sobre (plan imprimé, noir et blanc) ---- */
+function asteroideSobre(g, p, graine) {
+  const alea = hasard(graine);
+  el("path", { d: contourRoche(alea, R_DESSIN), transform: `translate(${sx(p)},${sy(p)})`, fill: "#c4c4c4", stroke: "#333", "stroke-width": 1.4 }, g);
+  el("ellipse", { cx: sx(p) - 6, cy: sy(p) - 5, rx: 3.6, ry: 2.6, fill: "#9a9a9a", stroke: "#555", "stroke-width": .7 }, g);
+  el("ellipse", { cx: sx(p) + 6, cy: sy(p) + 6, rx: 2.6, ry: 2, fill: "#9a9a9a", stroke: "#555", "stroke-width": .7 }, g);
+  croix(g, p);
+}
+function fuseeSobre(g0) {
+  const { L, W } = VAISSEAU;
+  el("image", { href: "vaisseau.png", x: -W / 2, y: -L / 2, width: W, height: L, preserveAspectRatio: "none", style: "filter:grayscale(1) contrast(1.3)" }, g0);
+}
+
+/* ---- le décor : l'espace vu de dessus, peint une fois par niveau ---- */
+function peindreFond() {
+  const g = $("gFond"); g.innerHTML = "";
+  el("rect", { x: -240, y: -180, width: 480, height: 360, fill: "url(#dCiel)" }, g);
+  const alea = hasard(7 + 13 * niveau);
+  // des nébuleuses, très floues
+  const neb = el("g", { filter: "url(#dFlou)", opacity: .55 }, g);
+  for (const [c, n] of [["#5b3fa8", 3], ["#1f7a9a", 3], ["#9a3a78", 2]])
+    for (let k = 0; k < n; k++) el("ellipse", { cx: -220 + 440 * alea(), cy: -160 + 320 * alea(), rx: 50 + 70 * alea(), ry: 30 + 45 * alea(), fill: c, opacity: .5 + .4 * alea() }, neb);
+  // une voie lactée en écharpe : une bande de petites étoiles
+  for (let k = 0; k < 140; k++) {
+    const u = alea() * 2 - 1, x = u * 260, y = -u * 120 + (alea() - .5) * 70 * (1 - Math.abs(u) * .5);
+    el("circle", { cx: x, cy: y, r: .25 + alea() * .35, fill: "#e8e6ff", opacity: .25 + .35 * alea() }, g);
+  }
+  // le champ d'étoiles ; quelques-unes scintillent, quelques grosses ont une croix de lumière
+  for (let k = 0; k < 170; k++) {
+    const x = -240 + 480 * alea(), y = -180 + 360 * alea(), r = .3 + Math.pow(alea(), 3) * 1.3;
+    const coul = ["#ffffff", "#dfe8ff", "#fff1d6", "#cfe0ff"][k % 4];
+    const c = el("circle", { cx: x, cy: y, r, fill: coul, opacity: .5 + .5 * alea() }, g);
+    if (k % 6 === 0) { c.setAttribute("class", "scint"); c.style.animationDelay = (-alea() * 3).toFixed(2) + "s"; c.style.animationDuration = (1.8 + alea() * 2.5).toFixed(2) + "s"; }
+    if (r > 1.25) for (const [dx, dy] of [[4, 0], [0, 4]]) el("line", { x1: x - dx, y1: y - dy, x2: x + dx, y2: y + dy, stroke: coul, "stroke-width": .35, opacity: .7 }, g);
+  }
+}
+// un astéroïde vu de dessus (pas d'ombre portée : dans l'espace, il n'y a rien sur quoi la porter) : roche éclairée d'en haut à gauche, cratères, poussières ; il tourne lentement sur lui-même
+function asteroideDecor(g, p, graine) {
+  const alea = hasard(graine), tr = `translate(${sx(p)},${sy(p)})`;
+  const d = contourRoche(alea, R_DESSIN);
+  const roc = el("g", { transform: tr }, g);
+  const rot = el("g", {}, roc);
+  const sens = alea() < .5 ? 1 : -1, duree = 50 + 60 * alea();
+  el("animateTransform", { attributeName: "transform", type: "rotate", from: "0", to: String(360 * sens), dur: duree.toFixed(0) + "s", repeatCount: "indefinite" }, rot);
+  el("path", { d, fill: "url(#dRoche)", stroke: "#2a2420", "stroke-width": .9 }, rot);
+  // les cratères : un creux sombre, un bord éclairé en bas à droite
+  for (let k = 0; k < 3; k++) {
+    const a = alea() * 2 * Math.PI, r0 = (k ? 5 + alea() * 4 : 1 + alea() * 3), rc = k ? 1.8 + alea() * 1.4 : 3 + alea() * 1.2;
+    const cx = Math.cos(a) * r0, cy = Math.sin(a) * r0;
+    el("circle", { cx, cy, r: rc, fill: "url(#dCratere)" }, rot);
+    el("path", { d: `M${cx - rc * .7},${cy + rc * .7} A${rc},${rc} 0 0 0 ${cx + rc * .7},${cy - rc * .7}`, fill: "none", stroke: "rgba(255,244,226,.45)", "stroke-width": .6 }, rot);
+  }
+  for (let k = 0; k < 7; k++) el("circle", { cx: (alea() - .5) * 20, cy: (alea() - .5) * 20, r: .35 + alea() * .4, fill: alea() < .5 ? "#3f3833" : "#e2d8ca", opacity: .7 }, rot);
+  // un liseré de lumière sur le bord éclairé
+  el("path", { d, fill: "none", stroke: "rgba(255,240,220,.25)", "stroke-width": 1.2, "stroke-dasharray": "14 60", "stroke-dashoffset": "-40" }, roc);
+  croix(g, p, 4, "#ffffff", "#0b0f2a");
+}
+// la porte d'arrivée : un anneau lumineux (le rayon r compte), un halo qui palpite, des balises qui tournent
+function cibleDecor(g, c, r) {
+  el("circle", { cx: sx(c), cy: sy(c), r: r * 1.9, fill: "url(#dHalo)", class: "palpite" }, g);
+  el("circle", { cx: sx(c), cy: sy(c), r, fill: "rgba(125,255,180,.08)", stroke: "#7dffb4", "stroke-width": 2.4, filter: "url(#dLueur)" }, g);
+  const tour = el("g", {}, g);
+  el("animateTransform", { attributeName: "transform", type: "rotate", from: `0 ${sx(c)} ${sy(c)}`, to: `360 ${sx(c)} ${sy(c)}`, dur: "16s", repeatCount: "indefinite" }, tour);
+  el("circle", { cx: sx(c), cy: sy(c), r: r + 4.5, fill: "none", stroke: "#b8ffd6", "stroke-width": .8, "stroke-dasharray": "3 5", opacity: .8 }, tour);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; el("circle", { cx: sx(c) + (r + 4.5) * Math.cos(a), cy: sy(c) + (r + 4.5) * Math.sin(a), r: 1.4, fill: "#eafff2", class: "palpite" }, tour); }
+  croix(g, c, 4, "#ffffff", "#0b2a1a");
+}
+// la fusée vue de dessus : coque argentée, nez et ailerons rouges, hublot ; la flamme du moteur vacille quand elle avance
+// le vaisseau vu de dessus : l'image vaisseau.png (nez vers le haut), 1,2 cm de long et 0,56 cm de large sur le plan ;
+// ses deux réacteurs, à l'arrière, crachent un jet bleu quand il avance
+const VAISSEAU = { L: 36, W: 36 * 240 / 516, reacteurs: .426 };
+function fuseeDecor(g0) {
+  const { L, W, reacteurs } = VAISSEAU;
+  const jets = el("g", { class: "flamme", style: "display:none" }, g0);
+  for (const x of [-reacteurs * W, reacteurs * W]) {
+    const j = el("path", { d: `M${x - 1.3},${L / 2 - 1.5} Q${x},${L / 2 + 11} ${x + 1.3},${L / 2 - 1.5} Z`, fill: "url(#dIon)" }, jets);
+    el("animate", { attributeName: "opacity", dur: ".14s", repeatCount: "indefinite", values: ".75;1;.85;.75" }, j);
+  }
+  el("image", { href: "vaisseau.png", x: -W / 2, y: -L / 2, width: W, height: L, preserveAspectRatio: "none" }, g0);
+}
+
+/* ---------------- état ---------------- */
+let niveau = 0;
+let enVol = false, jeton = 0;
+const etat = { x: 0, y: 0, dir: 0 };
+const sauve = JSON.parse(localStorage.getItem("asteroides") || "{}");
+sauve.faits = sauve.faits || [];
+sauve.progs = sauve.progs || {};
+const ecrireSauve = () => localStorage.setItem("asteroides", JSON.stringify(sauve));
+
+let chemin = [];        // sommets du chemin tracé (le 1er = départ)
+let outil = null;
+let souris = null;
+let glisse = null;      // index du sommet du chemin qu'on déplace
+
+const N = () => NIVEAUX[niveau];
+
+/* ---------------- dessin du plan ---------------- */
+// la zone de danger (1 cm autour de chaque astéroïde), sur le plan et dans le hublot : cachée ; mettre true pour la revoir
+var AFFICHER_DANGER = false;
+function dessinerObjets(g, avecFusee, sobre = false) {
+  g.innerHTML = "";
+  const L = N();
+  // la zone de danger, comme dans le hublot : un cercle de 1 cm de rayon autour de chaque astéroïde.
+  // Le vaisseau et les astéroïdes ont le même diamètre : il y a boum si le centre du vaisseau entre dans ce cercle.
+  if (!sobre && AFFICHER_DANGER) L.ast.forEach(p => el("circle", { class: "zone-danger", cx: sx(p), cy: sy(p), r: R_COLLISION }, g));
+  L.ast.forEach((p, i) => (sobre ? asteroideSobre : asteroideDecor)(g, p, i + 3 * niveau + 1));
+  if (sobre) { el("circle", { cx: sx(L.cible), cy: sy(L.cible), r: L.r, fill: "none", stroke: "#444", "stroke-width": 3 }, g); croix(g, L.cible); }
+  else cibleDecor(g, L.cible, L.r);
+  if (L.dir !== 0) {
+    // direction de départ inclinée : demi-droite en pointillés à partir du centre de la fusée
+    const r = L.dir * Math.PI / 180, b = [L.depart[0] + 70 * Math.sin(r), L.depart[1] + 70 * Math.cos(r)];
+    const c = sobre ? "#555" : "#c9d3ff";
+    el("line", { x1: sx(L.depart), y1: sy(L.depart), x2: sx(b), y2: sy(b), stroke: c, "stroke-width": 1.2, "stroke-dasharray": "5 4" }, g);
+    el("path", { d: "M0,0 L-4,9 L4,9 Z", fill: c, transform: `translate(${sx(b)},${sy(b)}) rotate(${L.dir})` }, g);
+  }
+  if (avecFusee) {
+    const f = el("g", { transform: `translate(${sx(L.depart)},${sy(L.depart)}) rotate(${L.dir})` }, g);
+    fuseeSobre(f);
+    croix(g, L.depart);
+  }
+}
+// la fusée de l'écran est construite une fois ; à chaque image on ne change que sa position et sa flamme
+let fuseeG = null;
+function construireFusee() {
+  const g = $("gFusee"); g.innerHTML = "";
+  fuseeG = el("g", {}, g);
+  fuseeDecor(el("g", { transform: `scale(${ECHELLE_FUSEE})` }, el("g", {}, fuseeG)));
+  croix(fuseeG, [0, 0], 3.5, "#ffffff", "#0b0f2a");
+}
+function dessinerFusee(flamme = false) {
+  if (!fuseeG || !fuseeG.isConnected) construireFusee();
+  fuseeG.setAttribute("transform", `translate(${etat.x},${-etat.y})`);
+  fuseeG.firstChild.setAttribute("transform", `rotate(${etat.dir})`);
+  fuseeG.querySelector(".flamme").style.display = flamme ? "" : "none";
+  majCone();
+}
+// au lancement, le chemin tracé est caché (sauf si « Chemin pendant le vol » est coché) : on voit si le programme marche tout seul.
+// Il revient quand on replace la fusée, change de niveau ou reprend l'outil de tracé.
+let cheminCache = false;
+function majCheminVisible() {
+  const cache = cheminCache && !$("voirChemin").checked;
+  $("gChemin").style.display = $("gApercu").style.display = cache ? "none" : "";
+  $("plan").classList.toggle("sans-croix", cache);      // les croix des centres suivent le chemin
+}
+function replacer() {
+  jeton++; enVol = false;
+  if (typeof finirPause !== "undefined") finirPause();
+  if (typeof SONS !== "undefined") couperSons();
+  if (typeof hublot !== "undefined") { hublot.phase = null; hublot.choc = hublot.bravo = 0; hublot.fissures = []; }
+  cheminCache = false; majCheminVisible();
+  $("btnLancer").disabled = false;
+  surligner(null); verrouiller(false);
+  const L = N();
+  etat.x = L.depart[0]; etat.y = L.depart[1]; etat.dir = L.dir;
+  $("gTrace").innerHTML = "";
+  construireFusee(); dessinerFusee();
+  message("");
+}
+
+/* ---------------- chemin annoté ----------------
+   Le chemin part du centre de la fusée. Chaque segment porte sa longueur sur le plan (cm),
+   chaque sommet l'angle géométrique entre les deux segments (orange)
+   et, si la case est cochée, l'angle de virage de la fusée (bleu, = 180° − angle géométrique, sans le sens). */
+function pointsAccroche() {
+  const L = N();
+  return [L.depart, L.cible, ...L.ast];
+}
+function accrocher(p, sauf) {
+  let best = null, d0 = ACCROCHE;
+  for (const q of pointsAccroche().concat(chemin.filter((_, i) => i !== sauf))) {
+    const d = dist(p, q); if (d < d0) { d0 = d; best = q; }
+  }
+  return best ? [best[0], best[1]] : p;
+}
+const dirMonde = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);          // radians, sens trigo
+function etiquette(g, p, txt, coul, taille = 12) {
+  const t = el("text", { x: sx(p), y: sy(p) + 4, "text-anchor": "middle", "font-size": taille, "font-weight": 700, fill: coul,
+    stroke: COUL.halo, "stroke-width": 3.5, "paint-order": "stroke" }, g);
+  t.textContent = txt;
+}
+// secteur de centre o, de la direction t0 (rad) sur n degrés dans le sens signe (+1 trigo)
+function secteur(g, o, t0, n, signe, r, coul) {
+  const t1 = t0 + signe * n * Math.PI / 180;
+  const p0 = [o[0] + r * Math.cos(t0), o[1] + r * Math.sin(t0)], p1 = [o[0] + r * Math.cos(t1), o[1] + r * Math.sin(t1)];
+  el("path", { d: `M${sx(o)},${sy(o)} L${sx(p0)},${sy(p0)} A${r},${r} 0 ${n > 180 ? 1 : 0} ${signe > 0 ? 0 : 1} ${sx(p1)},${sy(p1)} Z`,
+    fill: coul, "fill-opacity": .28, stroke: coul, "stroke-width": 1.2 }, g);
+  const tm = t0 + signe * n / 2 * Math.PI / 180;
+  return [o[0] + (r + 12) * Math.cos(tm), o[1] + (r + 12) * Math.sin(tm)];
+}
+function prolongement(g, o, t, coul = COUL.vir) {
+  const p = [o[0] + 50 * Math.cos(t), o[1] + 50 * Math.sin(t)];
+  el("line", { x1: sx(o), y1: sy(o), x2: sx(p), y2: sy(p), stroke: coul, "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g);
+}
+// virage de la direction t_av à t_ap (radians) : {n, sens}
+function virage(t_av, t_ap) {
+  let d = (t_ap - t_av) * 180 / Math.PI;
+  while (d <= -180) d += 360; while (d > 180) d -= 360;
+  return { n: Math.round(Math.abs(d)), signe: d >= 0 ? 1 : -1 };
+}
+function dessinerChemin() {
+  const g = $("gChemin"); g.innerHTML = "";
+  if (chemin.length > 1)
+    el("polyline", { points: chemin.map(p => sx(p) + "," + sy(p)).join(" "), fill: "none",
+      stroke: COUL.chemin, "stroke-width": 1.8, "stroke-linejoin": "round" }, g);
+  const ann = el("g", {}, g);
+  // longueurs
+  for (let i = 0; i + 1 < chemin.length; i++) {
+    const a = chemin[i], b = chemin[i + 1], L = dist(a, b); if (L < 2) continue;
+    const t = dirMonde(a, b), m = [(a[0] + b[0]) / 2 - 11 * Math.sin(t), (a[1] + b[1]) / 2 + 11 * Math.cos(t)];
+    etiquette(ann, m, km(L) + " km", COUL.chemin);
+  }
+  // angle au départ : entre la direction du vaisseau (en pointillés) et le 1er segment ; toujours affiché.
+  // C'est à la fois l'angle à mesurer et le virage à faire : il prend la couleur du virage quand le niveau affiche les virages.
+  const mode = modeAngles(), avecVirage = mode !== "geo", avecGeo = mode !== "virage";
+  if (chemin.length > 1 && dist(chemin[0], chemin[1]) >= 2) {
+    const tDep = Math.PI / 2 - N().dir * Math.PI / 180, t1 = dirMonde(chemin[0], chemin[1]);
+    const v = virage(tDep, t1), coul = avecVirage ? COUL.vir : COUL.rap;
+    if (v.n > 0) {
+      prolongement(ann, chemin[0], tDep, coul);
+      const pl = secteur(ann, chemin[0], tDep, v.n, v.signe, 36, coul);   // assez grand pour sortir de la fusée
+      etiquette(ann, pl, v.n + "°", coul, 11);
+    }
+  }
+  // à chaque sommet : angle géométrique et virage
+  for (let i = 1; i + 1 < chemin.length; i++) {
+    const o = chemin[i], a = chemin[i - 1], b = chemin[i + 1];
+    if (dist(o, a) < 2 || dist(o, b) < 2) continue;
+    const tA = dirMonde(o, a), tB = dirMonde(o, b), tAv = dirMonde(a, o);
+    const v = virage(tAv, tB), geo = 180 - v.n;
+    // géométrique : de [OA) vers [OB), du côté du petit angle
+    const sg = virage(tA, tB).signe;
+    if (avecGeo && geo > 0) { const pl = secteur(ann, o, tA, geo, sg, 20, COUL.rap); etiquette(ann, pl, geo + "°", COUL.rap, 11); }
+    if (avecVirage && v.n > 0) {
+      prolongement(ann, o, tAv);
+      const pl = secteur(ann, o, tAv, v.n, v.signe, 30, COUL.vir);
+      etiquette(ann, pl, v.n + "°", COUL.vir, 11);
+    }
+  }
+  chemin.forEach((p, i) => {
+    if (i === 0) return;
+    el("circle", { cx: sx(p), cy: sy(p), r: outil === "chemin" ? 4.5 : 2.6, fill: outil === "chemin" ? "#fff" : COUL.chemin,
+      stroke: COUL.chemin, "stroke-width": 1.4, "data-sommet": i, style: outil === "chemin" ? "cursor:move" : "" }, g);
+  });
+}
+// le chemin est terminé dès que son dernier sommet est dans le cercle d'arrivée
+const cheminTermine = () => chemin.length > 1 && dist(chemin[chemin.length - 1], N().cible) <= N().r;
+function dessinerApercu() {
+  const g = $("gApercu"); g.innerHTML = "";
+  if (!souris || outil !== "chemin" || glisse !== null || !chemin.length || cheminTermine()) return;
+  const p = accrocher(souris), d = chemin[chemin.length - 1];
+  el("line", { x1: sx(d), y1: sy(d), x2: sx(p), y2: sy(p), stroke: COUL.chemin, "stroke-width": 1.2, "stroke-dasharray": "5 4" }, g);
+  if (p[0] !== souris[0] || p[1] !== souris[1]) el("circle", { cx: sx(p), cy: sy(p), r: 6, fill: "none", stroke: "#ffe08a", "stroke-width": 1.5 }, g);
+}
+const AIDES = {
+  repos: "Trace ton chemin pour lire les longueurs et les angles, ou mesure sur le plan imprimé.",
+  trace: "Clique pour placer les sommets ; un clic dans le cercle termine. Glisse un sommet pour le déplacer ; ⌫ enlève le dernier.",
+  fini: "Chemin terminé. Glisse un sommet pour le déplacer ; ⌫ enlève le dernier."
+};
+function majAide() {
+  $("aide").textContent = outil === "chemin" ? (cheminTermine() ? AIDES.fini : AIDES.trace) : AIDES.repos;
+}
+// pour que le plan ne bouge jamais : la zone d'aide garde la hauteur de son plus long texte, quelle que soit la largeur
+function reserverAide() {
+  const a = $("aide"), garde = a.textContent;
+  a.style.minHeight = "0";
+  let h = 0;
+  for (const t of Object.values(AIDES)) { a.textContent = t; h = Math.max(h, a.getBoundingClientRect().height); }
+  a.textContent = garde; a.style.minHeight = h + "px";
+}
+new ResizeObserver(reserverAide).observe($("consigne"));
+function choisirOutil(o) {
+  outil = outil === o ? null : o;
+  cheminCache = false; majCheminVisible();
+  document.querySelectorAll(".outil[data-outil]").forEach(b => b.classList.toggle("actif", b.dataset.outil === outil));
+  $("plan").classList.toggle("viser", !!outil);
+  if (outil === "chemin" && !chemin.length) chemin = [N().depart.slice()];
+  dessinerChemin(); dessinerApercu(); majAide();
+}
+function pointSouris(ev) {
+  const svg = $("plan"), pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+  return [q.x, -q.y];
+}
+$("plan").addEventListener("pointerdown", ev => {
+  if (enVol || outil !== "chemin") return;
+  const sommet = ev.target.getAttribute && ev.target.getAttribute("data-sommet");
+  if (sommet) { glisse = +sommet; $("plan").setPointerCapture(ev.pointerId); return; }
+  if (cheminTermine()) return;   // clic dans le cercle final : la ligne s'arrête
+  chemin.push(accrocher(pointSouris(ev))); dessinerChemin(); dessinerApercu(); majAide();
+});
+$("plan").addEventListener("pointermove", ev => {
+  souris = pointSouris(ev);
+  if (glisse !== null) { chemin[glisse] = accrocher(souris, glisse); dessinerChemin(); return; }
+  dessinerApercu();
+});
+$("plan").addEventListener("pointerup", () => { if (glisse !== null) { glisse = null; dessinerChemin(); dessinerApercu(); majAide(); } });
+$("plan").addEventListener("pointerleave", () => { if (glisse === null) { souris = null; dessinerApercu(); } });
+document.addEventListener("keydown", ev => {
+  if (ev.target.closest && ev.target.closest("input, select, #editeur")) return;
+  if (outil === "chemin" && ev.key === "Backspace" && chemin.length > 1) { ev.preventDefault(); chemin.pop(); dessinerChemin(); dessinerApercu(); majAide(); }
+});
+document.querySelectorAll(".outil[data-outil]").forEach(b => b.addEventListener("click", () => choisirOutil(b.dataset.outil)));
+$("voirChemin").addEventListener("change", majCheminVisible);
+// « Replacer » : le vaisseau revient au départ et le chemin tracé est effacé
+function effacerChemin() { chemin = outil === "chemin" ? [N().depart.slice()] : []; dessinerChemin(); dessinerApercu(); majAide(); }
+
+/* ---------------- messages ---------------- */
+function message(txt, sorte = "info") {
+  const m = $("message");
+  m.className = "message" + (txt ? " " + sorte : "");
+  m.textContent = txt;
+}
+
+/* ---------------- l'éditeur de programme ----------------
+   Le programme est une liste : { t: "av" | "d" | "g", n: nombre ou null }.
+   av = avancer de n km ; d = tourner ↻ (à droite) de n degrés ; g = tourner ↺ (à gauche) de n degrés.
+   On glisse un bloc de la palette dans le programme (ou on clique dessus : il s'ajoute à la fin),
+   on glisse un bloc du programme pour le déplacer, hors du programme ou sur la poubelle pour le supprimer. */
+let prog = [];
+let chargement = false;
+const MAX_BLOCS = 16;
+// le programme de chaque niveau est gardé dans le navigateur ; au tout départ, il est vide (seulement « au lancement »)
+function sauverProgramme() { sauve.progs8 = sauve.progs8 || {}; sauve.progs8[niveau] = prog; ecrireSauve(); }
+function chargerProgramme() {
+  const p = sauve.progs8 && sauve.progs8[niveau];   // progs8 : programmes à l'échelle 1 cm = 10 km (les anciens sont oubliés)
+  prog = Array.isArray(p) ? p.filter(I => I && ["av", "d", "g"].includes(I.t)) : [];
+  rendreProgramme();
+}
+const texteBloc = (t, champ) => t === "av" ? `avancer de ${champ} km` : t === "d" ? `tourner ↻ de ${champ} degrés` : `tourner ↺ de ${champ} degrés`;
+function rendreProgramme() {
+  const z = $("programme");
+  z.innerHTML = `<div class="ed-chapeau">au lancement</div>` + prog.map((I, k) =>
+    `<div class="ed-bloc ed-${I.t}" data-k="${k}">${texteBloc(I.t, `<input type="text" inputmode="numeric" autocomplete="off" data-k="${k}" value="${I.n === null || I.n === undefined ? "" : String(I.n).replace(".", ",")}" aria-label="nombre du bloc ${k + 1}">`)}</div>`).join("")
+    + (prog.length ? "" : `<div class="ed-vide">glisse les blocs ici</div>`);
+}
+// les nombres tapés : on met à jour le programme sans redessiner (pour garder le curseur) ; Entrée passe à la case suivante
+$("programme").addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.k; if (k === undefined) return;
+  const v = e.target.value.trim();
+  // distances en km et angles en degrés : des nombres entiers ; les espaces (4 300) sont ignorés, une virgule est acceptée
+  const x = parseFloat(v.replace(/\s/g, "").replace(",", "."));
+  prog[+k].n = v === "" || isNaN(x) ? null : Math.max(0, Math.round(x));
+  e.target.classList.remove("manque");
+  sauverProgramme();
+});
+$("programme").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.matches("input")) return;
+  e.preventDefault();
+  const champs = [...$("programme").querySelectorAll("input")], i = champs.indexOf(e.target);
+  (champs.slice(i + 1).find(c => c.value === "") || champs[i + 1] || $("btnLancer")).focus();
+});
+function surligner(k) {
+  document.querySelectorAll("#programme .ed-bloc").forEach(b => b.classList.toggle("actif", +b.dataset.k === k));
+}
+function verrouiller(oui) {
+  $("editeur").classList.toggle("en-cours", oui);
+  document.querySelectorAll("#programme input").forEach(c => c.disabled = oui);
+}
+// --- glisser-déposer
+let tenu = null;
+function viseProgramme(x, y) {
+  const z = $("programme"), R = z.getBoundingClientRect();
+  if (x < R.left - 12 || x > R.right + 12 || y < R.top - 12 || y > R.bottom + 30) return null;
+  const blocs = [...z.querySelectorAll(":scope > .ed-bloc")].filter(b => !(tenu && b === tenu.el));
+  let rang = blocs.length;
+  for (let k = 0; k < blocs.length; k++) { const r = blocs[k].getBoundingClientRect(); if (y < r.top + r.height / 2) { rang = k; break; } }
+  return { blocs, rang };
+}
+function marquerInsertion(V) {
+  document.querySelectorAll(".ed-insert").forEach(e => e.remove());
+  if (!V) return;
+  const barre = document.createElement("div"); barre.className = "ed-insert";
+  if (V.rang < V.blocs.length) V.blocs[V.rang].before(barre);
+  else if (V.blocs.length) V.blocs[V.blocs.length - 1].after(barre);
+  else $("programme").querySelector(".ed-chapeau").after(barre);
+}
+$("editeur").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".ed-bloc");
+  if (!el || e.target.matches("input") || enVol) return;
+  e.preventDefault();
+  const R = el.getBoundingClientRect();
+  tenu = { el, pal: el.dataset.pal || null, k: el.dataset.k !== undefined ? +el.dataset.k : null,
+    x0: e.clientX, y0: e.clientY, dx: e.clientX - R.left, dy: e.clientY - R.top, bouge: false };
+});
+document.addEventListener("pointermove", e => {
+  if (!tenu) return;
+  if (!tenu.bouge && Math.hypot(e.clientX - tenu.x0, e.clientY - tenu.y0) < 5) return;
+  if (!tenu.bouge) {
+    tenu.bouge = true;
+    const f = tenu.el.cloneNode(true); f.classList.add("ed-fantome"); f.style.width = tenu.el.getBoundingClientRect().width + "px";
+    document.body.appendChild(f); tenu.fantome = f;
+    if (!tenu.pal) tenu.el.classList.add("ed-parti");
+  }
+  tenu.fantome.style.left = (e.clientX - tenu.dx) + "px"; tenu.fantome.style.top = (e.clientY - tenu.dy) + "px";
+  const Rp = $("poubelle").getBoundingClientRect();
+  const surPoubelle = e.clientX >= Rp.left && e.clientX <= Rp.right && e.clientY >= Rp.top && e.clientY <= Rp.bottom;
+  const V = surPoubelle ? null : viseProgramme(e.clientX, e.clientY);
+  tenu.fantome.classList.toggle("ed-supprime", !tenu.pal && !V);
+  $("poubelle").classList.toggle("vise", surPoubelle && !tenu.pal);
+  marquerInsertion(V); tenu.cible = V;
+});
+document.addEventListener("pointerup", () => {
+  if (!tenu) return;
+  const T = tenu; tenu = null;
+  if (T.fantome) T.fantome.remove();
+  marquerInsertion(null); $("poubelle").classList.remove("vise");
+  if (!T.bouge) {                       // un simple clic sur un bloc de la palette : il s'ajoute à la fin
+    if (T.pal && prog.length < MAX_BLOCS) { prog.push({ t: T.pal, n: null }); rendreProgramme(); sauverProgramme(); const c = [...$("programme").querySelectorAll("input")].pop(); if (c) c.focus(); }
+    return;
+  }
+  if (T.pal) { if (T.cible && prog.length < MAX_BLOCS) prog.splice(T.cible.rang, 0, { t: T.pal, n: null }); }
+  else { const [I] = prog.splice(T.k, 1); if (T.cible) prog.splice(T.cible.rang, 0, I); }
+  rendreProgramme(); sauverProgramme();
+});
+
+/* ---------------- vol ---------------- */
+// le bouton Pause : pendant la pause, le vol attend ; l'horloge du vol ne compte pas le temps passé en pause
+// la vitesse du vol (plus de réglage à l'écran) : lente, pour le suspense.
+// Autres valeurs possibles : normale { avance: 120, rotation: 360 }, rapide { avance: 300, rotation: 900 }
+const VITESSE = { avance: 25, rotation: 25 };   // avance en unités du plan (1 mm = 3) par seconde, rotation en degrés par seconde
+let enPause = false, tempsPause = 0, debutPause = 0, phaseAvantPause = null;
+const horloge = () => performance.now() - tempsPause;
+const pause = () => new Promise(r => { const f = () => enPause ? requestAnimationFrame(f) : r(); requestAnimationFrame(f); });
+function majPause() {
+  const b = $("btnPause"); b.disabled = !enVol;
+  b.textContent = enPause ? "▶ Reprendre" : "⏸ Pause"; b.classList.toggle("en-pause", enPause);
+}
+function basculerPause() {
+  if (!enVol) return;
+  enPause = !enPause;
+  if (enPause) {
+    debutPause = performance.now();
+    SONS["bruit-espace"].pause();
+    phaseAvantPause = hublot.phase; hublot.phase = null; dessinerFusee(false);
+  } else {
+    tempsPause += performance.now() - debutPause;
+    if (sonActif) SONS["bruit-espace"].play().catch(() => { });
+    hublot.phase = phaseAvantPause;
+  }
+  majPause();
+}
+function finirPause() {
+  if (enPause) tempsPause += performance.now() - debutPause;
+  enPause = false; majPause();
+}
+function collision(x, y) {
+  return N().ast.findIndex(a => Math.hypot(a[0] - x, a[1] - y) < R_COLLISION);
+}
+function dehors(x, y) { return Math.abs(x) > 240 || Math.abs(y) > 180; }
+// l'explosion : un éclair, une boule de feu qui gonfle et s'éteint, des débris qui s'éparpillent
+function explosion(x, y) {
+  const g = el("g", {}, $("gFusee"));
+  if (fuseeG) fuseeG.style.display = "none";
+  const anim = (e, att, de, a, dur, fin = "freeze") => el("animate", { attributeName: att, from: de, to: a, dur, fill: fin, begin: "indefinite" }, e);
+  const anims = [];
+  const flash = el("circle", { cx: x, cy: -y, r: 4, fill: "#fffbe0" }, g);
+  anims.push(anim(flash, "r", 4, 34, ".35s"), anim(flash, "opacity", 1, 0, ".35s"));
+  const feu = el("circle", { cx: x, cy: -y, r: 3, fill: "#ff9a2e", filter: "url(#dLueur)" }, g);
+  anims.push(anim(feu, "r", 3, 18, ".7s"), anim(feu, "opacity", 1, 0, "1.4s"));
+  const alea = hasard(Math.round(x * 7 + y * 13) & 255);
+  for (let k = 0; k < 14; k++) {
+    const a = alea() * 2 * Math.PI, d = 18 + alea() * 26, c = ["#ffd166", "#ff7b39", "#c9c3bb", "#fff1c1"][k % 4];
+    const e = el("circle", { cx: x, cy: -y, r: .8 + alea() * 1.4, fill: c }, g);
+    anims.push(anim(e, "cx", x, x + d * Math.cos(a), "1.1s"), anim(e, "cy", -y, -y + d * Math.sin(a), "1.1s"), anim(e, "opacity", 1, 0, "1.3s"));
+  }
+  anims.forEach(a => a.beginElement());
+}
+// l'arrivée : des étincelles autour de la porte
+function etincelles(c, r) {
+  const g = el("g", {}, $("gFusee")), alea = hasard(31);
+  for (let k = 0; k < 16; k++) {
+    const a = k / 16 * 2 * Math.PI, e = el("circle", { cx: sx(c), cy: sy(c), r: 1.2, fill: k % 2 ? "#b8ffd6" : "#fffbe0" }, g);
+    const d = r + 8 + alea() * 14;
+    for (const [att, de, to] of [["cx", sx(c), sx(c) + d * Math.cos(a)], ["cy", sy(c), sy(c) + d * Math.sin(a)], ["opacity", 1, 0]]) {
+      const an = el("animate", { attributeName: att, from: de, to, dur: "1.2s", fill: "freeze", begin: "indefinite" }, e); an.beginElement();
+    }
+  }
+}
+async function lancer() {
+  if (enVol) return;
+  replacer();
+  if (!prog.length) { message("Glisse des blocs sous « au lancement ».", "ko"); return; }
+  const trou = prog.findIndex(I => I.n === null || isNaN(I.n));
+  if (trou >= 0) {
+    message(`Il manque un nombre dans le bloc n° ${trou + 1}.`, "ko");
+    const c = $("programme").querySelector(`input[data-k="${trou}"]`); if (c) { c.classList.add("manque"); c.focus(); }
+    return;
+  }
+  const instr = prog.map((I, k) => ({ k, type: I.t === "av" ? "avancer" : "tourner", n: I.t === "av" ? I.n / KM_PAR_PX : I.n, sens: I.t === "d" ? "droite" : "gauche" }));
+  cheminCache = true; majCheminVisible();
+  jouer("bruit-espace");
+  const monJeton = ++jeton; enVol = true; enPause = false; majPause(); $("btnLancer").disabled = true; verrouiller(true);
+  const vit = VITESSE.avance, vitRot = VITESSE.rotation;
+  const trace = el("polyline", { points: `${etat.x},${-etat.y}`, fill: "none", stroke: "#ffd9a8", "stroke-width": 1, "stroke-dasharray": "3 3", "stroke-linejoin": "round", "stroke-linecap": "round", opacity: .55 }, $("gTrace"));   // une trace légère, en pointillés
+  const pointsTrace = [[etat.x, etat.y]];
+  let issue = null;
+  for (let i = 0; i < instr.length && !issue; i++) {
+    const I = instr[i];
+    surligner(I.k);
+    hublot.phase = I.type === "avancer" ? "avance" : "tourne";
+    if (I.type === "avancer") {
+      const rad = etat.dir * Math.PI / 180, dx = Math.sin(rad), dy = Math.cos(rad);
+      const x0 = etat.x, y0 = etat.y;
+      let fait = 0, t0 = horloge();
+      while (fait < I.n) {
+        await pause(); if (monJeton !== jeton) return;
+        const t = horloge(); fait = Math.min(I.n, fait + vit * (t - t0) / 1000); t0 = t;
+        // on avance par petits pas pour ne rater aucun astéroïde
+        etat.x = x0 + dx * fait; etat.y = y0 + dy * fait;
+        const c = collision(etat.x, etat.y);
+        trace.setAttribute("points", pointsTrace.concat([[etat.x, etat.y]]).map(p => p[0] + "," + (-p[1])).join(" "));
+        dessinerFusee(true);
+        if (c >= 0) { issue = { sorte: "boum", bloc: i + 1 }; break; }
+        if (dehors(etat.x, etat.y)) { issue = { sorte: "dehors", bloc: i + 1 }; break; }
+      }
+      pointsTrace.push([etat.x, etat.y]);
+    } else {
+      const cible = etat.dir + (I.sens === "droite" ? I.n : -I.n), d0 = etat.dir;
+      let t0 = horloge(), fait = 0;
+      while (fait < I.n) {
+        await pause(); if (monJeton !== jeton) return;
+        const t = horloge(); fait = Math.min(I.n, fait + vitRot * (t - t0) / 1000); t0 = t;
+        etat.dir = d0 + (I.sens === "droite" ? fait : -fait);
+        dessinerFusee(false);
+      }
+      etat.dir = cible;
+    }
+  }
+  dessinerFusee(false);
+  surligner(null); verrouiller(false);
+  enVol = false; $("btnLancer").disabled = false; finirPause();
+  SONS["bruit-espace"].pause(); hublot.phase = null;
+  const L = N();
+  if (issue && issue.sorte === "boum") { hublot.choc = performance.now() / 1000; hublot.fissures = []; jouer("boum"); explosion(etat.x, etat.y); message(`💥 Boum ! Le vaisseau a percuté un astéroïde pendant le bloc n° ${issue.bloc}.`, "ko"); return; }
+  if (issue) { message(`Le vaisseau est sorti de l'écran pendant le bloc n° ${issue.bloc}.`, "ko"); return; }
+  const d = dist([etat.x, etat.y], L.cible);
+  if (d <= L.r) {
+    const nb = instr.filter(I => I.type === "avancer").length;
+    etincelles(L.cible, L.r); jouer("bravo"); jouer("ambiance"); hublot.bravo = performance.now() / 1000;
+    message(`✅ Bravo, le vaisseau est dans le cercle !` + (nb !== L.segments ? ` (Ton chemin a ${nb} segment${nb > 1 ? "s" : ""} au lieu de ${L.segments}.)` : ""), "ok");
+    if (nb === L.segments && !sauve.faits.includes(niveau)) { sauve.faits.push(niveau); ecrireSauve(); majPastilles(); }
+  } else {
+    message(`Raté : le vaisseau s'arrête à ${km(d)} km du centre du cercle (il faut moins de ${km(L.r)} km).`, "ko");
+  }
+}
+
+/* ---------------- sons (ceux du projet Scratch d'origine : Space Noise, Boom Cloud, Cheer, Space Ambience) ---------------- */
+var SONS = {};
+for (const [nom, vol] of [["bruit-espace", .5], ["boum", .9], ["bravo", .8], ["ambiance", .45]]) {
+  const a = new Audio(`sons/${nom}.m4a`); a.preload = "auto"; a.volume = vol; SONS[nom] = a;
+}
+SONS["bruit-espace"].loop = true;                     // le bruit de l'espace tourne en boucle pendant le vol, comme dans Scratch
+let sonActif = localStorage.getItem("asteroides.son") !== "non";
+function jouer(nom) {
+  if (!sonActif) return;
+  const a = SONS[nom]; a.currentTime = 0;
+  a.play().catch(() => { });                           // le navigateur peut refuser avant le premier clic : on ignore
+}
+function couperSons() { for (const a of Object.values(SONS)) { a.pause(); a.currentTime = 0; } }
+function majBoutonSon() { $("btnSon").textContent = sonActif ? "🔊 Son" : "🔇 Son coupé"; }
+$("btnSon").addEventListener("click", () => {
+  sonActif = !sonActif; localStorage.setItem("asteroides.son", sonActif ? "oui" : "non");
+  if (!sonActif) couperSons(); majBoutonSon();
+});
+majBoutonSon();
+
+/* ---------------- le hublot : la vue du pilote, vers l'avant du vaisseau ----------------
+   La vitre du hublot est dans l'avant du vaisseau, POS_VITRE = 0,3 cm devant la croix du plan ; elle fait LARG_VITRE = 0,2 cm de large.
+   L'œil du pilote est derrière elle, dans le vaisseau, à RECUL_OEIL de la vitre, et regarde droit devant.
+   Un point à la distance g devant l'œil et décalé de l sur le côté est vu sur la vitre au point
+   l × RECUL_OEIL / g (théorème de Thalès). Les astéroïdes sont des boules : leur silhouette est calculée
+   exactement (voir silhouetteBoule), ce n'est pas un disque de rayon R × RECUL_OEIL / g.
+   Le champ de vision : 90°, moins que les 120° des deux yeux d'un humain, car le hublot cache les côtés.
+   Donc tan(45°) = (largeur de la vitre / 2) / recul, d'où un recul de 0,1 / tan(45°) = 0,1 cm :
+   l'œil est 0,2 cm devant la croix du plan.
+   Un rocher tout proche et décalé sort en partie du hublot ; mais son pointillé de danger,
+   s'il doit y avoir choc, passe toujours sur le centre du réticule, qui reste visible.
+   Le danger : il y a boum quand les centres sont à moins de 1 cm. Chaque rocher est dessiné à sa vraie taille,
+   entouré d'un pointillé à 1 cm de son centre : si le pointillé couvre le centre du réticule, c'est le boum. */
+var hublot = { phase: null, choc: 0, bravo: 0, niv: -1, roches: [], warp: [], fissures: [] };
+const cvH = $("hublotCanvas"), ctxH = cvH.getContext("2d");
+const LARG_VITRE = R_COLLISION * .2, RECUL_OEIL = LARG_VITRE / 2 / Math.tan(45 * Math.PI / 180);  // vitre de 0,2 cm ; œil à 0,1 cm derrière, pour un champ de 90°
+const POS_VITRE = R_COLLISION * .3;                                    // la vitre, dans l'avant du vaisseau : 0,3 cm devant la croix
+const NEZ = POS_VITRE - RECUL_OEIL;                                     // l'œil, juste derrière la vitre : 0,2 cm devant la croix
+const CHAMP = 2 * Math.atan(LARG_VITRE / 2 / RECUL_OEIL) * 180 / Math.PI;  // = 90°, l'angle de la vitre vu de l'œil
+// les étoiles lointaines : repérées par leur direction (azimut, en degrés), elles ne bougent que quand la fusée tourne
+const ETOILES_H = (() => { const a = hasard(777), r = []; for (let k = 0; k < 320; k++) r.push({ az: a() * 360, h: (a() - .5) * 1.5, t: .5 + a() * 1.3, c: a() < .15 ? "#ffe9c8" : a() < .3 ? "#cfe0ff" : "#ffffff", ph: a() * 6.28 }); return r; })();
+// les astéroïdes du niveau, avec la même forme et les mêmes cratères que sur le plan (même graine)
+function rochesHublot() {
+  return N().ast.map((p, i) => {
+    const alea = hasard(i + 3 * niveau + 1), d = new Path2D(contourRoche(alea, R_DESSIN));
+    const sens = alea() < .5 ? 1 : -1, duree = 50 + 60 * alea(), crateres = [];
+    for (let k = 0; k < 3; k++) { const a = alea() * 2 * Math.PI, r0 = (k ? 5 + alea() * 4 : 1 + alea() * 3), rc = k ? 1.8 + alea() * 1.4 : 3 + alea() * 1.2; crateres.push([Math.cos(a) * r0, Math.sin(a) * r0, rc]); }
+    return { p, d, sens, duree, crateres };
+  });
+}
+function nouvelleFissure(W) {
+  const a = hasard(Math.floor(etat.x * 7 + etat.y * 13) & 1023), c = [W * (.35 + .3 * a()), W * (.12 + .1 * a())], traits = [];
+  for (let k = 0; k < 9; k++) {
+    let ang = a() * 2 * Math.PI, x = c[0], y = c[1]; const pts = [[x, y]];
+    for (let j = 0; j < 4; j++) { ang += (a() - .5) * .9; const l = W * (.06 + .1 * a()); x += Math.cos(ang) * l; y += Math.sin(ang) * l; pts.push([x, y]); }
+    traits.push(pts);
+  }
+  return { c, traits };
+}
+/* La silhouette d'une boule vue par l'œil. La boule a son centre à Z devant l'œil et X sur le côté,
+   à la hauteur de l'œil, et un rayon R. La vitre est à la distance f = RECUL_OEIL devant l'œil.
+   Un point (x ; y) de la vitre est sur le bord de la silhouette quand le rayon qui part de l'œil et passe par ce point
+   est tangent à la boule, c'est-à-dire quand la distance du centre à ce rayon vaut R. Avec K = X² + Z² − R²,
+   cela donne (X·x + Z·f)² = K·(x² + y² + f²). En posant A = Z² − R², c'est l'ellipse
+     A·(x − xc)² + K·y² = f²·R²·K / A,  de centre xc = X·Z·f / A,
+     de demi-largeur a = f·R·√K / A et de demi-hauteur b = f·R / √A.
+   Droit devant (X = 0), c'est un cercle de rayon f·R / √(Z² − R²) : un peu plus que f·R / Z, car on voit la boule
+   jusqu'à ses points de tangence, qui sont en avant de son centre. Sur le côté, l'ellipse s'étire en largeur.
+   Si la boule n'est pas entièrement devant l'œil (Z ≤ R), la silhouette n'est plus une ellipse : voir bordBoule. */
+function silhouetteBoule(X, Z, R) {
+  const A = Z * Z - R * R, K = X * X + A, f = RECUL_OEIL;
+  if (A <= R * R * .01) return null;
+  return { xc: X * Z * f / A, a: f * R * Math.sqrt(K) / A, b: f * R / Math.sqrt(A) };
+}
+// le bord de la silhouette quand la boule n'est pas entièrement devant l'œil : on le trace colonne par colonne
+function bordBoule(c, X, Z, R, W, H, cx, cy, ppu) {
+  const f = RECUL_OEIL, K = X * X + Z * Z - R * R;
+  if (K <= 0) { c.strokeRect(3, 3, W - 6, H - 6); return; }      // l'œil est dans la boule : tout le hublot est dans la zone
+  const haut = [];
+  for (let px = 0; px <= W; px += 2) {
+    const x = (px - cx) / ppu, n = X * x + Z * f;
+    const y2 = n > 0 ? n * n / K - x * x - f * f : -1;
+    haut.push(y2 >= 0 ? cy - Math.sqrt(y2) * ppu : null);
+  }
+  for (const sens of [1, -1]) {
+    c.beginPath(); let dedans = false;
+    haut.forEach((y, i) => { if (y === null) { dedans = false; return; } const yy = sens > 0 ? y : 2 * cy - y; if (dedans) c.lineTo(i * 2, yy); else c.moveTo(i * 2, yy); dedans = true; });
+    c.stroke();
+  }
+}
+/* Le cône de vision, tracé sur le plan : ce que le pilote voit par le hublot.
+   Il part de l'œil (au nez du vaisseau) et s'ouvre de CHAMP / 2 de chaque côté de la direction du vaisseau.
+   La vitre est le petit trait clair, à RECUL_OEIL devant l'œil, de largeur LARG_VITRE.
+   Un astéroïde apparaît dans le hublot dès que son disque touche le cône. */
+var coneActif = true;
+function majCone() {
+  const g = $("gCone");
+  if (!coneActif || !g) return;
+  g.innerHTML = "";
+  if (!$("voirCone").checked) return;
+  const u = a => [Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180)];
+  const d = u(etat.dir), E = [etat.x + NEZ * d[0], etat.y + NEZ * d[1]];
+  const loin = a => { const v = u(etat.dir + a); return [E[0] + 900 * v[0], E[1] + 900 * v[1]]; };
+  const P = q => `${q[0]},${-q[1]}`;
+  el("polygon", { points: [E, loin(-CHAMP / 2), loin(0), loin(CHAMP / 2)].map(P).join(" "), fill: "rgba(92,200,255,.08)" }, g);
+  for (const a of [-CHAMP / 2, CHAMP / 2]) { const b = loin(a); el("line", { x1: E[0], y1: -E[1], x2: b[0], y2: -b[1], stroke: "#5cc8ff", "stroke-width": 1, "stroke-opacity": .8, "stroke-dasharray": "6 4" }, g); }
+  const b = loin(0); el("line", { x1: E[0], y1: -E[1], x2: b[0], y2: -b[1], stroke: "#5cc8ff", "stroke-width": .6, "stroke-opacity": .35, "stroke-dasharray": "2 4" }, g);
+  const p = u(etat.dir + 90), M = [E[0] + RECUL_OEIL * d[0], E[1] + RECUL_OEIL * d[1]];
+  el("line", { x1: M[0] - LARG_VITRE / 2 * p[0], y1: -(M[1] - LARG_VITRE / 2 * p[1]), x2: M[0] + LARG_VITRE / 2 * p[0], y2: -(M[1] + LARG_VITRE / 2 * p[1]), stroke: "#e8f6ff", "stroke-width": 1.6 }, g);
+  el("circle", { cx: E[0], cy: -E[1], r: 1.6, fill: "#e8f6ff" }, g);
+}
+$("voirCone").addEventListener("change", majCone);
+majCone();
+let tH0 = performance.now();
+function dessinerHublot(tps) {
+  requestAnimationFrame(dessinerHublot);
+  const dt = Math.min(.05, Math.max(0, (tps - tH0) / 1000)); tH0 = tps;
+  const dpr = window.devicePixelRatio || 1, W = Math.round(cvH.clientWidth * dpr), Hc = Math.round(cvH.clientHeight * dpr);
+  if (W < 20) return;
+  if (cvH.width !== W || cvH.height !== Hc) { cvH.width = W; cvH.height = Hc; hublot.fissures = []; }
+  if (hublot.niv !== niveau) { hublot.niv = niveau; hublot.roches = rochesHublot(); }
+  const c = ctxH, H = cvH.height, cx = W / 2, cy = H / 2, focale = (W / 2) / Math.tan(CHAMP / 2 * Math.PI / 180);
+  const pxParUnite = W / LARG_VITRE;                                    // la vitre (1 cm) occupe toute la largeur du dessin
+  const sec = performance.now() / 1000;
+  // le fond : un ciel profond, une nébuleuse qui glisse quand on tourne
+  c.fillStyle = "#03050f"; c.fillRect(0, 0, W, H);
+  const decal = (((-etat.dir % 360) + 360) % 360) / 360;
+  for (const [az, coul] of [[.15, "rgba(110,60,170,.35)"], [.55, "rgba(40,110,170,.3)"], [.82, "rgba(170,60,120,.25)"]]) {
+    let rel = ((az + decal) % 1) * 360 - 180; rel = ((rel + 540) % 360) - 180;
+    if (Math.abs(rel) > 80) continue;
+    const x = cx + Math.tan(rel * Math.PI / 180) * focale, g = c.createRadialGradient(x, cy * .9, 0, x, cy * .9, W * .55);
+    g.addColorStop(0, coul); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+  // les étoiles
+  for (const e of ETOILES_H) {
+    const rel = ((e.az - etat.dir + 540) % 360) - 180;
+    if (Math.abs(rel) > CHAMP / 2 + 6) continue;
+    const x = cx + Math.tan(rel * Math.PI / 180) * focale, y = cy + e.h * H / 2;
+    c.globalAlpha = .45 + .55 * Math.abs(Math.sin(sec * 1.3 + e.ph)); c.fillStyle = e.c;
+    c.beginPath(); c.arc(x, y, e.t * dpr * .6, 0, 2 * Math.PI); c.fill();
+  }
+  c.globalAlpha = 1;
+  // la vitesse : quand la fusée avance, des traînées d'étoiles filent vers les bords
+  if (hublot.phase === "avance") {
+    const vit = VITESSE.avance;
+    while (hublot.warp.length < 70) hublot.warp.push({ x: (Math.random() - .5) * 2, y: (Math.random() - .5) * 2, z: .3 + Math.random() * 3 });
+    c.strokeStyle = "rgba(200,225,255,.7)"; c.lineCap = "round";
+    for (const w of hublot.warp) {
+      const z0 = w.z; w.z -= dt * vit / 45;
+      if (w.z < .12) { w.x = (Math.random() - .5) * 2; w.y = (Math.random() - .5) * 2; w.z = 3.2; continue; }
+      const k = focale * .35, x0 = cx + w.x / z0 * k, y0 = cy + w.y / z0 * k, x1 = cx + w.x / w.z * k, y1 = cy + w.y / w.z * k;
+      c.globalAlpha = Math.min(1, (3.2 - w.z) / 1.5); c.lineWidth = dpr * (.6 + .8 / w.z);
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    }
+    c.globalAlpha = 1;
+  } else hublot.warp.length = 0;
+  // les objets du plan, du plus lointain au plus proche
+  const rad = etat.dir * Math.PI / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+  const voir = q => { const dx = q[0] - etat.x, dy = q[1] - etat.y; return { f: dx * sn + dy * cs, l: dx * cs - dy * sn }; };
+  const L = N(), objets = [];
+  hublot.roches.forEach(r => { const v = voir(r.p); if (v.f - NEZ > 3) objets.push({ ...v, r }); });
+  const vc = voir(L.cible); if (vc.f - NEZ > 3 || Math.hypot(vc.f - NEZ, vc.l) < L.r * 1.3) objets.push({ ...vc, cible: true });   // la zone d'arrivée, même tout près ou autour de l'œil
+  objets.sort((a, b) => b.f - a.f);
+  for (const o of objets) {
+    const k = pxParUnite * RECUL_OEIL / (o.f - NEZ), x = cx + o.l * k, brume = Math.max(.3, Math.min(1, 1.25 - o.f / 520));
+    if (o.cible) {
+      // la zone d'arrivée : une boule de rayon r autour du centre du cercle, projetée comme les astéroïdes ;
+      // si l'anneau vert couvre le centre du réticule, la ligne droite traverse la zone d'arrivée
+      const Zc = o.f - NEZ, zc = silhouetteBoule(o.l, Zc, L.r);
+      c.save(); c.globalAlpha = brume; c.strokeStyle = "#7dffb4"; c.shadowColor = "#7dffb4";
+      if (!zc) {                                                     // tout près : on trace le bord colonne par colonne
+        c.lineWidth = 2.5 * dpr; c.shadowBlur = 10 * dpr; bordBoule(c, o.l, Zc, L.r, W, H, cx, cy, pxParUnite); c.restore(); continue;
+      }
+      const xe = cx + zc.xc * pxParUnite, ae = zc.a * pxParUnite, be = zc.b * pxParUnite;
+      if (xe + ae * 1.6 < 0 || xe - ae * 1.6 > W) { c.restore(); continue; }
+      c.save(); c.translate(xe, cy); c.scale(ae / be, 1);              // le halo, étiré comme l'ellipse
+      const g = c.createRadialGradient(0, 0, be * .85, 0, 0, be * 1.15); g.addColorStop(0, "rgba(125,255,180,0)"); g.addColorStop(.5, "rgba(125,255,180,.25)"); g.addColorStop(1, "rgba(125,255,180,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(0, 0, be * 1.15, 0, 2 * Math.PI); c.fill(); c.restore();
+      c.lineWidth = Math.min(4 * dpr, Math.max(1.5 * dpr, be * .12)); c.shadowBlur = 12 * dpr;
+      c.beginPath(); c.ellipse(xe, cy, ae, be, 0, 0, 2 * Math.PI); c.stroke(); c.shadowBlur = 0;
+      c.fillStyle = "#eafff2";
+      for (let k2 = 0; k2 < 4; k2++) { const t = sec * .4 + k2 * Math.PI / 2; c.globalAlpha = brume * (.5 + .5 * Math.abs(Math.sin(sec * 2 + k2))); c.beginPath(); c.arc(xe + ae * 1.15 * Math.cos(t), cy + be * 1.15 * Math.sin(t), Math.min(3.5 * dpr, Math.max(1.2 * dpr, be * .07)), 0, 2 * Math.PI); c.fill(); }
+      c.restore(); continue;
+    }
+    // un astéroïde est une boule (rayon 0,5 cm) ; sa zone de danger, une boule de 1 cm de rayon autour de son centre
+    const r = o.r, X = o.l, Z = o.f - NEZ, ox = x;
+    const rocher = silhouetteBoule(X, Z, R_DESSIN), zone = silhouetteBoule(X, Z, R_COLLISION);
+    if (rocher) {
+      const xr = cx + rocher.xc * pxParUnite, ar = rocher.a * pxParUnite, br = rocher.b * pxParUnite;
+      if (xr + ar > 0 && xr - ar < W && br > .4) {
+        c.save(); c.globalAlpha = brume; c.translate(xr, cy); c.scale(ar / R_DESSIN, br / R_DESSIN);
+        c.save(); c.rotate(r.sens * 2 * Math.PI * (sec / r.duree));
+        const g = c.createRadialGradient(-6, -6, 1, 0, 0, R_DESSIN * 1.15);
+        g.addColorStop(0, "#d6ccbd"); g.addColorStop(.45, "#a1958a"); g.addColorStop(1, "#4a423c");
+        c.fillStyle = g; c.fill(r.d);
+        c.strokeStyle = "#2a2420"; c.lineWidth = .9; c.stroke(r.d);
+        for (const [px, py, rc] of r.crateres) { c.fillStyle = "rgba(70,62,56,.85)"; c.beginPath(); c.arc(px, py, rc, 0, 2 * Math.PI); c.fill(); c.strokeStyle = "rgba(255,244,226,.4)"; c.lineWidth = .6; c.beginPath(); c.arc(px, py, rc, -Math.PI * .25, Math.PI * .75); c.stroke(); }
+        c.restore();
+        // le côté éclairé reste en haut à gauche, même quand la roche tourne
+        c.globalAlpha = brume * .35; const ge = c.createRadialGradient(-R_DESSIN * .45, -R_DESSIN * .45, 0, 0, 0, R_DESSIN * 1.1);
+        ge.addColorStop(0, "rgba(255,245,225,.9)"); ge.addColorStop(.5, "rgba(255,245,225,0)"); ge.addColorStop(.75, "rgba(0,0,0,0)"); ge.addColorStop(1, "rgba(0,0,0,.6)");
+        c.fillStyle = ge; c.beginPath(); c.arc(0, 0, R_DESSIN, 0, 2 * Math.PI); c.fill(); c.restore();
+      }
+    }
+    // la zone de danger, en pointillé : si elle couvre le centre du réticule, c'est le boum
+    if (!AFFICHER_DANGER) continue;
+    c.save(); c.globalAlpha = brume * .6; c.strokeStyle = "#ff9a7a"; c.lineWidth = Math.max(1, 1.2 * dpr); c.setLineDash([4 * dpr, 3 * dpr]);
+    if (zone) {
+      const xz = cx + zone.xc * pxParUnite, az = zone.a * pxParUnite, bz = zone.b * pxParUnite;
+      if (xz + az > 0 && xz - az < W) { c.beginPath(); c.ellipse(xz, cy, az, bz, 0, 0, 2 * Math.PI); c.stroke(); }
+    } else bordBoule(c, X, Z, R_COLLISION, W, H, cx, cy, pxParUnite);
+    c.restore();
+  }
+  // le réticule : droit devant
+  c.strokeStyle = "rgba(140,210,255,.45)"; c.lineWidth = dpr;
+  const u = H * .07; c.beginPath(); c.arc(cx, cy, u * .45, 0, 2 * Math.PI);
+  for (const [a, b] of [[[cx - u * 1.4, cy], [cx - u * .7, cy]], [[cx + u * .7, cy], [cx + u * 1.4, cy]], [[cx, cy - u * 1.4], [cx, cy - u * .7]], [[cx, cy + u * .7], [cx, cy + u * 1.4]]]) { c.moveTo(...a); c.lineTo(...b); }
+  c.stroke();
+  // la lueur du moteur, en bas de la vitre
+  if (hublot.phase === "avance") { const g = c.createLinearGradient(0, H, 0, H * .75); g.addColorStop(0, "rgba(255,140,60,.35)"); g.addColorStop(1, "rgba(255,140,60,0)"); c.fillStyle = g; c.fillRect(0, H * .75, W, H * .25); }
+  // le choc : un éclair, puis la vitre fendue
+  if (hublot.choc) {
+    const t = performance.now() / 1000 - hublot.choc;
+    if (!hublot.fissures.length) hublot.fissures = [nouvelleFissure(W)];
+    if (t < .8) { c.fillStyle = `rgba(255,${Math.round(200 - 150 * t)},120,${(1 - t / .8) * .85})`; c.fillRect(0, 0, W, H); }
+    c.fillStyle = "rgba(120,20,10,.18)"; c.fillRect(0, 0, W, H);
+    const F = hublot.fissures[0];
+    c.lineJoin = "round";
+    for (const [lw, coul] of [[2.4, "rgba(0,0,0,.5)"], [1, "rgba(235,245,255,.85)"]]) {
+      c.strokeStyle = coul; c.lineWidth = lw * dpr;
+      for (const tr of F.traits) { c.beginPath(); c.moveTo(...tr[0]); for (const q of tr.slice(1)) c.lineTo(...q); c.stroke(); }
+    }
+    c.fillStyle = "rgba(235,245,255,.8)"; c.beginPath(); c.arc(F.c[0], F.c[1], 3 * dpr, 0, 2 * Math.PI); c.fill();
+  }
+  // l'arrivée : la vitre s'illumine de vert
+  if (hublot.bravo) {
+    const t = performance.now() / 1000 - hublot.bravo, a = .18 + .14 * Math.sin(t * 4);
+    const g = c.createRadialGradient(cx, cy, W * .1, cx, cy, W * .55); g.addColorStop(0, "rgba(125,255,180,0)"); g.addColorStop(1, `rgba(125,255,180,${a + .15})`);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.font = `700 ${Math.round(W * .085)}px ${getComputedStyle(document.body).getPropertyValue("--titre")}`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#eafff2"; c.shadowColor = "#7dffb4"; c.shadowBlur = 14 * dpr; c.globalAlpha = Math.min(1, t * 2);
+    c.fillText("ARRIVÉE", cx, H * .78); c.shadowBlur = 0; c.globalAlpha = 1;
+  }
+}
+requestAnimationFrame(dessinerHublot);
+
+/* ---------------- niveaux ---------------- */
+function majPastilles() {
+  document.querySelectorAll(".pastille").forEach((b, i) => {
+    b.classList.toggle("fait", sauve.faits.includes(i));
+    b.classList.toggle("actif", i === niveau);
+  });
+}
+const NOMS_DIR = { 0: "le haut", 90: "la droite", 180: "le bas", 270: "la gauche" };
+function directionTexte(d) {
+  if (NOMS_DIR[d] !== undefined) return NOMS_DIR[d];
+  return "la flèche en pointillés";
+}
+// les angles affichés par le tracé : imposés par le niveau, sauf au niveau « choix » où l'élève clique sur la légende
+let choixAngles = "virage";
+function modeAngles() { return N().angles === "choix" ? choixAngles : N().angles; }
+function majLegende() {
+  const choix = N().angles === "choix", mode = modeAngles(), lg = $("legende");
+  lg.classList.toggle("choix", choix);
+  lg.title = choix ? "Clique pour choisir l'angle que le tracé affiche" : "Les angles que le tracé affiche à ce niveau";
+  for (const b of lg.querySelectorAll("button")) {
+    b.disabled = !choix;
+    b.classList.toggle("eteint", mode !== "les deux" && b.dataset.mode !== mode);
+    b.setAttribute("aria-pressed", choix ? String(b.dataset.mode === mode) : "false");
+  }
+}
+for (const b of $("legende").querySelectorAll("button")) b.addEventListener("click", () => {
+  if (N().angles !== "choix") return;
+  choixAngles = b.dataset.mode; majLegende(); dessinerChemin(); dessinerApercu();
+});
+function allerNiveau(i) {
+  niveau = i; chargement = true;
+  const L = N();
+  majLegende();
+  $("consigne").textContent = `Amène le vaisseau dans le cercle sans toucher d'astéroïde, avec un chemin de ${L.segments} segments.`;
+  $("dirDepart").textContent = directionTexte(L.dir);
+  chemin = outil === "chemin" ? [L.depart.slice()] : [];
+  peindreFond();
+  dessinerObjets($("gObjets"), false);
+  dessinerChemin(); dessinerApercu();
+  replacer(); chargerProgramme(); majPastilles(); majAide();
+  chargement = false;
+}
+NIVEAUX.forEach((_, i) => {
+  const b = document.createElement("button");
+  b.className = "pastille"; b.textContent = i + 1; b.title = "Niveau " + (i + 1);
+  b.addEventListener("click", () => allerNiveau(i));
+  $("pastilles").appendChild(b);
+});
+
+/* ---------------- impression ---------------- */
+function preparerImpression() {
+  const L = N(), d = $("impression"), n = L.segments;
+  d.innerHTML = `
+    <div class="f-tete"><div class="f-titre">Astéroïdes<span>niveau ${niveau + 1}</span></div>
+      <div class="f-nom">Nom : ……………………………… &nbsp; Classe : ………</div></div>
+    <p class="f-consigne">Amène le vaisseau dans le cercle <b>sans toucher d'astéroïde</b>, avec un chemin de <b>${n} segments</b>.<br>
+      Le vaisseau peut <b>pivoter sur lui-même</b> (angle et sens) et <b>avancer</b> (distance en km).</p>
+    <div class="f-plan"></div>
+    <div class="f-bas">
+      <div class="f-col">
+        <div class="bloc-etape"><h3><span class="num">1</span>Mesurer</h3>
+          <p>Trace au crayon un chemin de ${n} segments, du centre du vaisseau au centre du cercle. Mesure les angles utiles et la longueur de chaque segment.</p></div>
+        <div class="bloc-etape"><h3><span class="num">2</span>Convertir</h3>
+          <table><tr><th></th><th>sur le plan (cm)</th><th>réelle (km)</th></tr>
+            <tr><td class="lib">échelle</td><td>1</td><td>10</td></tr>
+            ${Array.from({ length: n }, (_, k) => `<tr><td class="lib">segment ${k + 1}</td><td class="vide"></td><td class="vide"></td></tr>`).join("")}
+          </table></div>
+      </div>
+      <div class="f-col">
+        <div class="bloc-etape"><h3><span class="num">3</span>Programmer</h3>
+          <div class="prog" style="${n >= 4 ? "--ecart:4pt;--pad:4.5pt" : ""}"><div class="b chapeau">au lancement</div>${programmeTexte(L)}</div></div>
+      </div>
+    </div>
+    <p class="f-pied">Teste ensuite ton programme dans l'appli : le vaisseau arrive-t-il dans le cercle ?</p>`;
+  // le plan, à l'échelle, et sa barre d'échelle
+  const plan = d.querySelector(".f-plan");
+  const svg = el("svg", { viewBox: "-240 -180 480 360", xmlns: NS });
+  el("rect", { x: -240, y: -180, width: 480, height: 360, fill: "#fff" }, svg);
+  dessinerObjets(el("g", {}, svg), true, true);
+  plan.appendChild(svg);
+  const ech = document.createElement("div"); ech.className = "f-echelle";
+  const barre = el("svg", { viewBox: "0 0 102 18", xmlns: NS });           // 3 cm = 3 × 30 unités, plus les marges
+  for (let k = 0; k < 3; k++) el("rect", { x: 6 + 30 * k, y: 3, width: 30, height: 4, fill: k % 2 ? "#fff" : "#000", stroke: "#000", "stroke-width": .8 }, barre);
+  for (let k = 0; k <= 3; k++) { const t = el("text", { x: 6 + 30 * k, y: 16, "font-size": 7, "text-anchor": "middle", "font-family": "Arial" }, barre); t.textContent = 10 * k; }
+  ech.appendChild(barre); ech.insertAdjacentHTML("beforeend", "<span>km &nbsp;—&nbsp; 1 cm sur le plan représente 10 km</span>");
+  plan.appendChild(ech);
+}
+function programmeTexte(L) {
+  const tourner = `<div class="b">tourner <span class="sens">☐ droite ☐ gauche</span> de <span class="trou"></span> degrés</div>`,
+    avancer = `<div class="b">avancer de <span class="trou"></span> km</div>`;
+  const lignes = [tourner];                            // une rotation au départ (0° si le vaisseau pointe déjà dans la bonne direction)
+  for (let k = 0; k < L.segments; k++) { if (k) lignes.push(tourner); lignes.push(avancer); }
+  return lignes.join("");
+}
+$("btnImprimer").addEventListener("click", () => { preparerImpression(); window.print(); });
+// la fiche papier dans un nouvel onglet : la même fiche, posée sur une feuille A4 à l'écran, avec un bouton pour l'imprimer
+$("btnFiche").addEventListener("click", () => {
+  preparerImpression();
+  // on reprend les règles d'impression de l'appli (le bloc @media print), appliquées aussi à l'écran
+  let regles = "";
+  for (const f of document.styleSheets) {
+    let liste; try { liste = f.cssRules; } catch (e) { continue; }   // la police Google, venue d'ailleurs, n'est pas lisible : on la saute
+    for (const r of liste) if (r.media && r.media.mediaText === "print") for (const x of r.cssRules) regles += x.cssText + "\n";
+  }
+  regles = regles.replace(/header,\s*main\s*\{[^}]*\}/, "");
+  const page = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><base href="${location.href}">
+<title>Astéroïdes — fiche du niveau ${niveau + 1}</title>
+<style>
+${regles}
+body{margin:0;}
+@media screen{
+  body{background:#8a8f99;}
+  .feuille{width:210mm;height:297mm;padding:13mm 15mm;box-sizing:border-box;margin:12mm auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35);}
+  .barre{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:12px;align-items:center;padding:8px;background:#1b2350;color:#fff;font:14px "Helvetica Neue",Arial,sans-serif;}
+  .barre button{font:inherit;font-weight:600;padding:6px 14px;border-radius:8px;border:0;background:#fff;color:#1b2350;cursor:pointer;}
+}
+@media print{ .barre{display:none;} .feuille{padding:0;margin:0;} }
+</style></head><body>
+<div class="barre"><button onclick="print()">🖨 Imprimer</button><span>À imprimer à 100 %, sans « ajuster à la page », pour garder l'échelle.</span></div>
+<div class="feuille">${$("impression").outerHTML}</div></body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) { message("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour cette page.", "ko"); return; }
+  w.document.open(); w.document.write(page); w.document.close();
+});
+window.addEventListener("beforeprint", preparerImpression);
+
+/* ---------------- démarrage ---------------- */
+$("btnLancer").addEventListener("click", lancer);
+$("btnPause").addEventListener("click", basculerPause);
+$("btnReplacer").addEventListener("click", () => { replacer(); effacerChemin(); });
+$("btnProgVide").addEventListener("click", () => {
+  if (enVol || !prog.length) return;
+  if (!confirm("Enlever tous les blocs du programme ?")) return;
+  prog = []; rendreProgramme(); sauverProgramme();
+});
+allerNiveau(0);
+</script>
+</body>
+</html>
