@@ -76,6 +76,10 @@
   details.group[open] summary::after{ transform:rotate(180deg); }
   details.group summary:hover{ color:var(--text); }
   details.group .details-body{ padding:0 10px 10px 10px; }
+  /* Sous-menus (Compas, Rapporteur) dans « Instruments » */
+  details.group details.group{ background:var(--panel); }
+  details.group details.group + details.group{ margin-top:8px; }
+  details.group details.group summary{ text-transform:none; letter-spacing:0; font-size:13px; color:var(--text); }
   .row{ display:flex; gap:6px; flex-wrap:wrap; }
   button{
     background:#26314e;
@@ -91,6 +95,9 @@
   }
   button:hover{ background:#31406a; border-color:var(--accent); }
   button.wide{ flex:1 1 100%; }
+  button:disabled, button:disabled:hover{
+    opacity:.35; cursor:default; background:#26314e; border-color:var(--border);
+  }
   button.active{
     background:var(--accent);
     border-color:var(--accent);
@@ -154,6 +161,57 @@
     border-top:1px solid var(--border); padding-top:10px; line-height:1.5;
   }
   #status b{ color:var(--accent2); }
+  #sidebar input[type=text]{
+    width:100%;
+    background:var(--bg); color:var(--text);
+    border:1px solid var(--border); border-radius:7px;
+    padding:7px 9px; font-size:13px;
+  }
+  #sidebar input[type=text]:focus{ outline:none; border-color:var(--accent); }
+  .hint{ font-size:11px; color:var(--muted); margin:8px 0 0 0; line-height:1.5; }
+  /* Compas : calque posé exactement sur la vue graphique pendant qu'on
+     tient le compas — il capte les clics, GeoGebra ne les voit pas. */
+  #compass-layer{
+    position:absolute; left:0; top:0; width:0; height:0;
+    display:none; cursor:default; z-index:5;
+  }
+  #compass-layer.on{ display:block; }
+  /* Rapporteur : même principe que le compas, son propre calque. */
+  #proto-layer{
+    position:absolute; left:0; top:0; width:0; height:0;
+    display:none; cursor:crosshair; z-index:5;
+  }
+  #proto-layer.on{ display:block; }
+  /* Aspect des points : son propre calque, comme le rapporteur. */
+  #aspect-layer{
+    position:absolute; left:0; top:0; width:0; height:0;
+    display:none; cursor:crosshair; z-index:5;
+  }
+  #aspect-layer.on{ display:block; }
+  #aspect-layer.over{ cursor:pointer; }
+  .compass-status{ margin:6px 0 2px; font-size:13px; font-weight:700; color:#90caf9; min-height:1em; }
+  #compass-layer.held{ cursor:none; } /* the drawn pointer on the pointe or the mine takes over */
+  #compass-hint{
+    position:absolute; bottom:18px; left:50%; transform:translateX(-50%);
+    background:rgba(15,20,32,.9); color:#fff;
+    font-size:16px; font-weight:600;
+    padding:10px 20px; border-radius:24px;
+    display:none; pointer-events:none; z-index:6;
+    width:max-content; max-width:calc(100% - 40px); text-align:center; line-height:1.35;
+  }
+  #compass-hint.on{ display:block; }
+  /* Saisie du rayon, posée sur la figure à côté du centre piqué. */
+  #compass-radius{
+    position:absolute; z-index:7; display:none;
+    width:180px; padding:8px 12px;
+    font-size:24px; font-weight:700;
+    background:#fff; color:#0d47a1;
+    border:3px solid var(--accent); border-radius:10px;
+    box-shadow:0 6px 18px rgba(0,0,0,.35);
+  }
+  #compass-radius.on{ display:block; }
+  #compass-radius:focus{ outline:none; border-color:#ff6d00; }
+  #compass-hint.warn{ background:#c62828; }
 </style>
 </head>
 <body>
@@ -164,24 +222,44 @@
       <p class="sub">GeoGebra Classic officiel, habillé de réglages globaux rapides — applique un style à <b>tous les points</b> ou <b>toutes les lignes</b> d'un coup, sans les sélectionner un par un.</p>
     </div>
 
-    <div class="group">
-      <h2>Barre d'outils</h2>
+    <details class="group">
+      <summary>Barre d'outils</summary>
+      <div class="details-body">
       <div class="row">
         <button id="btn-toolbar-simple" class="active">Simple</button>
         <button id="btn-toolbar-full">Complète</button>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="group">
-      <h2>Étiquettes des points</h2>
+    <details class="group">
+      <summary>Affichage</summary>
+      <div class="details-body">
+      <label class="field-label">Grille</label>
+      <div class="row">
+        <button id="btn-grid-on">Grille</button>
+        <button id="btn-grid-secondary">Secondaire</button>
+        <button id="btn-axes">Axes</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btn-fullscreen" class="wide">Plein écran</button>
+      </div>
+      </div>
+    </details>
+
+    <details class="group">
+      <summary>Étiquettes des points</summary>
+      <div class="details-body">
       <div class="row">
         <button id="btn-labels-show" class="active">Afficher</button>
         <button id="btn-labels-hide">Masquer</button>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="group">
-      <h2>Essentiel</h2>
+    <details class="group" id="menu-essentiel">
+      <summary>Essentiel</summary>
+      <div class="details-body">
       <label class="field-label">Création de point à la volée</label>
       <div class="row">
         <button id="btn-fly-points-allow" class="active">Autoriser</button>
@@ -207,7 +285,68 @@
         <button id="btn-unitcm-on">Activer</button>
         <button id="btn-unitcm-off" class="active">Désactiver</button>
       </div>
-    </div>
+      </div>
+    </details>
+
+    <details class="group" id="menu-instruments">
+      <summary>Instruments</summary>
+      <div class="details-body">
+
+    <details class="group" id="menu-compass">
+      <summary>Compas</summary>
+      <div class="details-body">
+      <div class="row">
+        <button id="btn-compass" class="wide">Compas</button>
+      </div>
+      <p id="compass-status" class="compass-status"></p>
+      <label class="field-label">Ouverture</label>
+      <div class="row">
+        <button id="btn-compass-points" disabled>Deux points</button>
+        <button id="btn-compass-radius" disabled>Rayon</button>
+        <button id="btn-compass-libre" disabled>Libre</button>
+      </div>
+      <div class="row" id="compass-after-arc" style="margin-top:8px; display:none;">
+        <button id="btn-compass-keep" class="accent">Garder l'écartement</button>
+        <button id="btn-compass-close" class="accent">Refermer le compas</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btn-compass-free" class="wide" disabled>Reprendre le compas</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btn-compass-undo" class="wide" disabled>Annuler le dernier arc</button>
+      </div>
+      <p class="hint">C : afficher / ranger le compas · Échap : ranger<br>Clic sur la figure ou Espace : reprendre le compas posé<br>Espace après un arc : garder l'écartement<br>Clic droit : étape précédente (soulève le compas piqué)<br>Molette : ajuster l'écartement</p>
+      </div>
+    </details>
+
+    <details class="group" id="menu-proto">
+      <summary>Rapporteur</summary>
+      <div class="details-body">
+      <div class="row">
+        <button id="btn-proto" class="wide">Rapporteur</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btn-proto-double" class="wide">Lecture double (supplémentaire)</button>
+      </div>
+      <p class="hint">Clic sur l'origine, puis sur un point de la 1re demi-droite ; la 2e tourne avec la souris<br>Lecture double : le supplémentaire (le virage du lutin Scratch)<br>← → : tourner d'un degré · Clic droit : étape précédente · Échap : ranger</p>
+      </div>
+    </details>
+
+      </div>
+    </details>
+
+    <details class="group" id="menu-aspect">
+      <summary>Aspect des points</summary>
+      <div class="details-body">
+      <div class="row">
+        <button id="btn-aspect" class="wide">Aspect</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btn-aspect-all" class="wide">Toute la figure</button>
+      </div>
+      <p class="hint">Clic sur un point : l'aspect conseillé, puis les suivants à chaque clic<br>Clic droit : aspect précédent · Échap : ranger<br>Toute la figure : l'aspect conseillé pour chaque point</p>
+      </div>
+    </details>
 
     <details class="group">
       <summary>Points — style</summary>
@@ -230,34 +369,25 @@
       </div>
     </details>
 
-    <div class="group">
-      <h2>Affichage</h2>
-      <label class="field-label">Grille</label>
-      <div class="row">
-        <button id="btn-grid-on">Grille</button>
-        <button id="btn-grid-secondary">Secondaire</button>
-        <button id="btn-axes">Axes</button>
-      </div>
-      <div class="row" style="margin-top:8px;">
-        <button id="btn-fullscreen" class="wide">Plein écran</button>
-      </div>
-    </div>
-
-    <div class="group">
-      <h2>Arrondi</h2>
+    <details class="group">
+      <summary>Arrondi</summary>
+      <div class="details-body">
       <label class="field-label">Décimales affichées</label>
       <div class="row" id="rounding-btns"></div>
-    </div>
+      </div>
+    </details>
 
-    <div class="group">
-      <h2>Construction</h2>
+    <details class="group">
+      <summary>Construction</summary>
+      <div class="details-body">
       <div class="row">
         <button id="btn-refresh" class="wide">Rafraîchir les tracés</button>
       </div>
       <div class="row" style="margin-top:8px;">
         <button id="btn-clear" class="wide">Vider la construction</button>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div id="status">Statut : <b id="status-text">chargement de l'applet…</b></div>
   </div>
@@ -266,6 +396,11 @@
     <div id="ggb-container"></div>
     <div id="loading"><div class="dot"></div>Chargement de GeoGebra…</div>
     <div id="toast"></div>
+    <svg id="compass-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="proto-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+    <svg id="aspect-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="compass-hint"></div>
+    <input type="text" id="compass-radius" placeholder="ex. 5 cm" autocomplete="off" spellcheck="false">
   </div>
 </div>
 
@@ -343,6 +478,7 @@
       setStatus('applet prêt');
       ggbApplet.showTooltip(0); // 0 = never show GeoGebra's own object tooltips
       registerDefaultStyleListener();
+      registerCompassModeListener();
       // Start on the simple toolbar rather than GeoGebra's native default.
       ggbApplet.setPerspective(buildPerspectiveXML(TOOLBAR_SIMPLE));
       afterPerspectiveSwitch();
@@ -356,9 +492,11 @@
     if(!ggbApplet) return;
     const stage = document.getElementById('stage');
     ggbApplet.setSize(stage.clientWidth, stage.clientHeight);
+    if(compass.active) setTimeout(renderCompass, 50); // the canvas moved: follow it
   }
 
   let autoCodeOn = true;
+  let flyPointsOn = true; // mirrors « Création de point à la volée » (the compass obeys it too)
 
   function isLineLike(type){
     return type==='line' || type==='segment' || type==='ray';
@@ -368,7 +506,7 @@
   // its command string — used to recover a segment's endpoints without
   // creating any new (visible) object just to ask for them.
   function segmentEndpoints(segName){
-    const cs = safeNames(()=>ggbApplet.getCommandString(segName));
+    const cs = commandString(segName);
     const m = cs && cs.match(/^Segment\((.+)\)$/);
     if(!m) return null;
     const args = m[1].split(',').map(s=>s.trim());
@@ -386,20 +524,48 @@
       ggbApplet.deleteObject(name);
       name = ggbApplet.evalCommandGetLabels(`Angle(${lineB},${lineA})`);
     }
-    if(name) ggbApplet.setLabelVisible(name, false);
+    if(!name) return;
+    ggbApplet.setLabelVisible(name, false);
+    // A smaller square than GeoGebra's default (30), so it doesn't crowd the figure.
+    const x = ggbApplet.getXML(name);
+    if(/<arcSize val="\d+"\/>/.test(x)) ggbApplet.evalXML(x.replace(/<arcSize val="\d+"\/>/, `<arcSize val="${RIGHT_ANGLE_SIZE}"/>`));
   }
+  const RIGHT_ANGLE_SIZE = 20;
 
-  // Successive midpoints in the same figure alternate between the ">"
-  // and ">>" decorations, so distinct equal-length pairs stay
-  // distinguishable from each other instead of all wearing the same mark.
-  let equalMarkCount = 0;
+  // One mark per length: halves equal to a length already coded take its
+  // mark; a new length takes a mark not used yet in the figure, so two
+  // different lengths never wear the same code. Read from the figure
+  // itself, so undo and « Vider » keep it right.
+  // GeoGebra decorations: 4 = >, 5 = >>, 6 = >>>, 1 = |, 2 = ||, 3 = |||.
+  const EQUAL_MARKS = [4, 5, 6, 1, 2, 3];
+  function codedLengths(){
+    const out = [];
+    safeNames(()=>ggbApplet.getAllObjectNames('segment')).forEach(n=>{
+      try{
+        if(!ggbApplet.getVisible(n)) return;
+        const m = ggbApplet.getXML(n).match(/<decoration type="(\d+)"/);
+        const t = m ? +m[1] : 0;
+        if(t) out.push({ t, len:ggbApplet.getValue(n) });
+      }catch(e){}
+    });
+    return out;
+  }
+  function markForLength(len){
+    const coded = codedLengths();
+    const same = coded.find(c=>Math.abs(c.len - len) <= 1e-6 * Math.max(1, len));
+    if(same) return same.t;
+    const used = new Set(coded.map(c=>c.t));
+    const free = EQUAL_MARKS.find(t=>!used.has(t));
+    return free !== undefined ? free : EQUAL_MARKS[coded.length % EQUAL_MARKS.length];
+  }
 
   // Draws the two half-segments A–M and M–B with a matching arrow mark
   // (GeoGebra's own "equal length" decoration) and hides the original
   // full segment when there was one, so it doesn't sit doubled underneath.
   let lastHalfSegments = [];
   function markEqualLengths(A, M, B, sourceSegment){
-    const decoType = 4 + (equalMarkCount++ % 2); // 4 = ">", 5 = ">>"
+    const len = Math.hypot(ggbApplet.getXcoord(A) - ggbApplet.getXcoord(M), ggbApplet.getYcoord(A) - ggbApplet.getYcoord(M));
+    const decoType = markForLength(len);
     lastHalfSegments = [];
     [[A,M],[M,B]].forEach(([p,q])=>{
       const seg = ggbApplet.evalCommandGetLabels(`Segment(${p},${q})`);
@@ -414,7 +580,7 @@
   // Full coding of a perpendicular bisector: its midpoint, both halves
   // marked equal, and the right angle where it crosses the segment. The
   // midpoint goes through the normal Midpoint path so it gets the same
-  // equal-length marks (and alternating > / >>) as a hand-made one.
+  // equal-length marks (one mark per distinct length) as a hand-made one.
   function codeBisector(bisector, args){
     const mid = ggbApplet.evalCommandGetLabels(
       args.length===1 ? `Midpoint(${args[0]})` : `Midpoint(${args[0]},${args[1]})`);
@@ -424,7 +590,7 @@
   }
 
   function applyAutoCoding(name){
-    const cs = safeNames(()=>ggbApplet.getCommandString(name));
+    const cs = commandString(name);
     if(!cs) return;
     let m = cs.match(/^Perpendiculaire\((.+)\)$/);
     if(m && isLineLike(ggbApplet.getObjectType(name))){
@@ -487,7 +653,7 @@
     if(name === CM) return false;
     const t = ggbApplet.getObjectType(name);
     if(t === 'segment') return true;
-    return t === 'numeric' && /^Distance\(/.test(safeNames(()=>ggbApplet.getCommandString(name)));
+    return t === 'numeric' && /^Distance\(/.test(commandString(name));
   }
   function applyCmDisplay(name){
     if(!isLengthObject(name)) return;
@@ -538,6 +704,7 @@
     ggbApplet.registerRemoveListener(name=>{
       if(name === CM && unitCmOn) setTimeout(()=>safe(ensureCmConstant, 'unité cm'), 0);
       cmSavedLabelStyle.delete(name);
+      if(typeof setCompassButtons === 'function') setTimeout(()=>safe(setCompassButtons, 'compas'), 0);
     });
   }
 
@@ -549,6 +716,12 @@
     const all = safeNames(()=>ggbApplet.getAllObjectNames());
     const points = new Set(allPointNames());
     return all.filter(n=>!points.has(n));
+  }
+  // An object's definition as text — always a string. Free objects have an
+  // empty definition, which safeNames() would turn into [] (truthy, and
+  // [].match() throws: the « codage automatique » toast).
+  function commandString(name){
+    try{ return String(ggbApplet.getCommandString(name) || ''); }catch(e){ return ''; }
   }
   function safeNames(fn){
     try{ return fn() || []; }catch(e){ return []; }
@@ -615,7 +788,7 @@
   });
   buildSwatches(document.getElementById('line-colors'), (r,g,b)=>{
     safe(()=>{
-      const n = forEachSafe(allNonPointNames(), name=>ggbApplet.setColor(name, r, g, b));
+      const n = forEachSafe(allNonPointNames().filter(n=>!compassArcs.has(n)), name=>ggbApplet.setColor(name, r, g, b));
       toast(n ? `Couleur appliquée à ${n} objet(s)` : 'Aucune ligne dans la construction');
     }, 'couleur de ligne');
   });
@@ -699,6 +872,7 @@
   document.getElementById('btn-fly-points-allow').addEventListener('click', ()=>{
     safe(()=>{
       ggbApplet.setOnTheFlyPointCreationActive(true);
+      flyPointsOn = true;
       setFlyPointsButtonsActive('btn-fly-points-allow');
       toast('Points à la volée autorisés');
     }, 'points à la volée');
@@ -706,6 +880,7 @@
   document.getElementById('btn-fly-points-deny').addEventListener('click', ()=>{
     safe(()=>{
       ggbApplet.setOnTheFlyPointCreationActive(false);
+      flyPointsOn = false;
       setFlyPointsButtonsActive('btn-fly-points-deny');
       toast('Points à la volée interdits');
     }, 'points à la volée');
@@ -943,12 +1118,1572 @@
       names.forEach(n=>{
         try{ if(ggbApplet.exists(n)) ggbApplet.deleteObject(n); }catch(e){}
       });
-      equalMarkCount = 0;
       lastHalfSegments = [];
       ggbApplet.setMode(0);
       toast('Construction vidée');
     }, 'vider la construction');
   });
+  // ======================================================================
+  // --- Compas animé (pensé pour la vidéoprojection) ---
+  // Le compas n'est qu'un dessin SVG posé sur la vue graphique : il n'entre
+  // jamais dans la construction. Seuls les arcs tracés deviennent de vrais
+  // objets GeoGebra (un cercle support caché + Arc(cercle, a, b), angles en
+  // radians), donc Intersection, Annuler et Vider marchent dessus.
+  //
+  // États : choose  (compas sorti, fermé, on attend le choix de l'ouverture)
+  //         pickA → pickB (ouverture par deux points → piqué sur le 1er)
+  //         pickCenter → askRadius (rayon : on pique le centre, puis on
+  //                      tape la longueur dans la saisie posée à côté)
+  //         pickCenter → pickOpen (libre : on pique le centre, puis on
+  //                      écarte la mine à vue ; aucune longueur affichée)
+  //         hover   (soulevé, ouverture fixée : on choisit le centre)
+  //         start   (piqué, la mine cherche le départ sans tracer)
+  //         planted (on tourne pour tracer jusqu'à la fin)
+  // Cycle : après un arc le compas se soulève (hover) en gardant son
+  // ouverture ; on repique sur le même centre (accroche au dernier centre,
+  // même libre) ou ailleurs. Clic droit sur un compas piqué = le soulever.
+  //
+  // Figé / libre (pensé aussi pour les élèves dyspraxiques : rien ne bouge
+  // sans qu'on l'ait décidé). Figé, le compas reste où il est ; un clic
+  // n'importe où sur la figure, « Reprendre le compas » ou Espace le
+  // reprend, et il glisse vers la souris sans sauter (rien à viser). Il se
+  // fige tout seul après chaque arc, après un clic droit et quand la souris
+  // quitte la figure. Une fois piqué, la mine suit directement.
+  // ======================================================================
+  const compass = {
+    active:false,
+    mode:null,         // ouverture : 'points' | 'radius' | 'libre' (null tant qu'elle n'est pas choisie)
+    state:'idle',
+    A:null,            // 1er point de l'écartement (mode deux points)
+    radius:0,          // en unités du repère
+    radiusExpr:null,   // expression GeoGebra du rayon (dynamique en mode points)
+    dispR:0,           // ouverture affichée, qui rejoint radius en douceur
+    theta:0,           // angle de la mine autour de la pointe (sens trigo)
+    center:null,       // {x, y, name|null} une fois piqué
+    theta0:0, sweep:0, sweepRaw:0, prevAngle:null,
+    snap:null,         // point du cercle où la mine est accrochée (départ ou fin)
+    mouse:null,        // position souris dans le calque, en px
+    free:true,         // false = figé : la souris ne l'entraîne plus
+    held:null,         // {x,y} repère : où la partie tenue reste quand il est figé
+    flow:null,         // 'points' | 'radius' | 'libre' | 'cycle' : pour numéroter les étapes
+    lastPg:null, lastMg:null, // pointe et mine au dernier dessin (repère)
+    lift:0,            // décalage vers le haut du dessin, en px (compas soulevé = « dépiqué »)
+    anim:0,
+  };
+  const FOLLOW_STATES = new Set(['pickA','pickB','pickCenter','pickOpen','hover','start','planted']);
+  const POINTE_STATES = new Set(['pickA','pickCenter','hover']); // la souris tient la pointe
+  const compassArcStack = []; // {arc, circ}, du plus ancien au plus récent
+  const COMPASS_ARC_RGB = [46, 125, 50]; // vert dédié aux arcs du compas
+  const compassArcs = new Set();          // their names: bulk line colours leave them green
+  const compassLayer = document.getElementById('compass-layer');
+  const compassHint = document.getElementById('compass-hint');
+  const compassRadiusInput = document.getElementById('compass-radius');
+  // Wide catch zones: no need to aim precisely.
+  const SNAP_PX = 30, CLOSED_PX = 34, TRACE_MIN_PX = 18, OPEN_MIN_PX = 12;
+
+  function viewProps(){ return JSON.parse(ggbApplet.getViewProperties()); }
+  function toPx(x, y, v){
+    return { x:(x - v.xMin)/v.invXscale, y:v.height - (y - v.yMin)/v.invYscale };
+  }
+  function toGraph(px, py, v){
+    return { x:v.xMin + px*v.invXscale, y:v.yMin + (v.height - py)*v.invYscale };
+  }
+  function graphCanvas(){ return document.querySelector('#ggb-container .EuclidianPanel canvas'); }
+
+  // Glue the layer exactly onto the graphics view canvas.
+  function placeCompassLayer(){
+    const c = graphCanvas();
+    if(!c) return;
+    const r = c.getBoundingClientRect();
+    const s = document.getElementById('stage').getBoundingClientRect();
+    Object.assign(compassLayer.style, {
+      left:(r.left - s.left) + 'px', top:(r.top - s.top) + 'px',
+      width:r.width + 'px', height:r.height + 'px'
+    });
+  }
+
+  // Nearest visible point within SNAP_PX of (px,py), or null.
+  function snapPoint(px, py, v, exclude){
+    let best = null, bestD = SNAP_PX;
+    allPointNames().forEach(n=>{
+      if(n === exclude) return;
+      try{
+        if(!ggbApplet.getVisible(n)) return;
+        const p = toPx(ggbApplet.getXcoord(n), ggbApplet.getYcoord(n), v);
+        const d = Math.hypot(p.x - px, p.y - py);
+        if(d < bestD){ bestD = d; best = { name:n, x:ggbApplet.getXcoord(n), y:ggbApplet.getYcoord(n), px:p.x, py:p.y }; }
+      }catch(e){}
+    });
+    return best;
+  }
+
+  function parseLength(str){
+    const s = String(str).trim().replace(/\s*cm$/i, '').replace(',', '.');
+    if(!/^\d*\.?\d+$/.test(s)) return null;
+    const n = parseFloat(s);
+    return n > 0 ? n : null;
+  }
+  function fmtLength(r){
+    const t = (Math.round(r*100)/100).toString().replace('.', ',');
+    return t + (unitCmOn ? ' cm' : '');
+  }
+  function num(x){ return (Math.abs(x) < 1e-9 ? 0 : x).toFixed(6); }
+
+  // One instruction per step, in plain words, numbered so a pupil knows
+  // where they are (« Étape 2 sur 4 »). Readable from the back of the room.
+  const STEPS = {
+    points:['pickA','pickB','start','planted'],
+    radius:['pickCenter','askRadius','start','planted'],
+    libre:['pickCenter','pickOpen','start','planted'],
+    cycle:['hover','start','planted'],
+  };
+  function hintFor(state){
+    if(state === 'choose') return 'Choisis l\u2019ouverture : « Deux points », « Rayon » ou « Libre » (à gauche)';
+    if(state === 'ask') return 'Arc tracé ! Garde l\u2019écartement (Espace) ou referme le compas ? (boutons à gauche)';
+    let text;
+    if(!compass.free && FOLLOW_STATES.has(state)){
+      text = 'Compas posé : clique sur la figure pour le reprendre';
+    } else switch(state){
+      case 'pickA': text = 'Clique sur le 1er point de l\u2019ouverture'; break;
+      case 'pickB': text = 'Clique sur le 2e point de l\u2019ouverture'; break;
+      case 'pickCenter':
+      case 'hover': text = flyPointsOn ? 'Pique la pointe sur le centre' : 'Pique la pointe sur un point existant'; break;
+      case 'askRadius': text = 'Tape le rayon, puis appuie sur Entrée'; break;
+      case 'pickOpen': text = 'Écarte le compas : place la mine, puis clique'; break;
+      case 'start': text = 'Place la mine au début de l\u2019arc, puis clique'; break;
+      case 'planted': text = 'Tourne pour tracer l\u2019arc, puis clique pour finir'; break;
+      default: return '';
+    }
+    const steps = STEPS[compass.flow] || [];
+    const i = steps.indexOf(state);
+    return i >= 0 ? `Étape ${i + 1} sur ${steps.length} — ${text}` : text;
+  }
+  function setHint(text, warn){
+    const back = compass.state !== 'ask' && compass.state !== 'choose';
+    compassHint.textContent = text + (back ? '  ·  clic droit : retour' : '');
+    compassHint.classList.toggle('warn', !!warn);
+    compassHint.classList.add('on');
+    clearTimeout(compassHint._t);
+    if(warn) compassHint._t = setTimeout(()=>{ if(compass.active) setHint(hintFor(compass.state)); }, 1800);
+  }
+  function setState(s){
+    if(s === 'hover') compass.flow = 'cycle';
+    compass.state = s;
+    if(s === 'start' && compass.center && compass.radius > 0) bringMineInside(viewProps());
+    setHint(hintFor(s)); setCompassButtons();
+  }
+
+  // The mine has to be grabbable: if it would sit outside the figure, the
+  // compass turns (keeping centre and opening) to the nearest direction
+  // where the mine is inside; with an opening larger than the figure, it
+  // points towards the middle of the figure.
+  const FRAME_PX = 14;
+  function frameSize(){ const r = compassLayer.getBoundingClientRect(); return { w:r.width, h:r.height }; }
+  function insideFrame(p, f, margin){
+    return p.x >= margin && p.y >= margin && p.x <= f.w - margin && p.y <= f.h - margin;
+  }
+  function clampToFrame(p, f, margin){
+    return { x:Math.max(margin, Math.min(f.w - margin, p.x)), y:Math.max(margin, Math.min(f.h - margin, p.y)) };
+  }
+  function bringMineInside(v){
+    const c = compass.center, r = compass.radius, f = frameSize();
+    const mine = th=>toPx(c.x + r*Math.cos(th), c.y + r*Math.sin(th), v);
+    if(insideFrame(mine(compass.theta), f, FRAME_PX)) return;
+    for(let k = 1; k <= 180; k++){
+      for(const sgn of [1, -1]){
+        const th = compass.theta + sgn*k*Math.PI/180;
+        if(insideFrame(mine(th), f, FRAME_PX)){ compass.theta = th; return; }
+      }
+    }
+    const cp = toPx(c.x, c.y, v);
+    compass.theta = Math.atan2(-(f.h/2 - cp.y), f.w/2 - cp.x);
+  }
+
+  // Figé : the held part stays where it was last drawn.
+  function freezeCompass(){
+    if(!compass.active || !FOLLOW_STATES.has(compass.state)) return;
+    compass.free = false;
+    if(POINTE_STATES.has(compass.state)) compass.held = compass.lastPg;
+    else if(compass.state === 'pickB' || compass.state === 'pickOpen') compass.held = compass.lastMg;
+    setHint(hintFor(compass.state)); setCompassButtons(); renderCompass();
+  }
+  // fromButton: the mouse is elsewhere (on the button), so the compass
+  // takes up from where it is and follows the mouse's movements, gliding
+  // gently under the real pointer, instead of jumping to it.
+  function freeCompass(fromButton){
+    if(!compass.active || !FOLLOW_STATES.has(compass.state)) return;
+    const h = heldPx(viewProps());
+    if(fromButton && h){
+      compass.mouse = { x:h.x, y:h.y };
+      compass.reanchor = true;
+    } else {
+      compass.offset = { x:0, y:0 };
+      compass.reanchor = false;
+    }
+    compass.free = true;
+    if(compass.state === 'planted') compass.prevAngle = null; // carries on from where the mine is
+    setHint(hintFor(compass.state)); setCompassButtons(); renderCompass();
+  }
+  // Px position of the part the mouse holds (pointe or mine) while figé.
+  function heldPx(v){
+    if(compass.state === 'start' || compass.state === 'planted'){
+      const c = compass.center;
+      const M = toPx(c.x + compass.radius*Math.cos(compass.theta), c.y + compass.radius*Math.sin(compass.theta), v);
+      return clampToFrame(M, frameSize(), FRAME_PX + 6); // always reachable, even if the mine is off the figure
+    }
+    return compass.held ? toPx(compass.held.x, compass.held.y, v) : null;
+  }
+  // Once planted, the mine follows straight away, gliding from where it is
+  // drawn towards the mouse (nothing to grab, no jump).
+  function followMine(){
+    compass.free = false;
+    freeCompass(true);
+  }
+  // Where the compass logic reads the mouse: the real mouse when free,
+  // the held part when figé.
+  function anchor(v){
+    if(compass.free || !compass.held || !POINTE_STATES.has(compass.state) && compass.state !== 'pickB' && compass.state !== 'pickOpen') return compass.mouse;
+    return toPx(compass.held.x, compass.held.y, v);
+  }
+
+  function undoLastArc(){
+    while(compassArcStack.length){
+      const { arc, circ } = compassArcStack.pop();
+      if(!ggbApplet.exists(arc)) continue; // already gone (GeoGebra's own undo, Vider…)
+      ggbApplet.deleteObject(circ); // the arc depends on it and goes with it
+      if(ggbApplet.exists(arc)) ggbApplet.deleteObject(arc);
+      compassArcs.delete(arc);
+      ggbApplet.setUndoPoint();
+      toast('Dernier arc annulé');
+      setCompassButtons();
+      return;
+    }
+    toast('Aucun arc à annuler');
+    setCompassButtons();
+  }
+
+  function setCompassButtons(){
+    document.getElementById('btn-compass').classList.toggle('active', compass.active);
+    const fb = document.getElementById('btn-compass-free');
+    const canFreeze = compass.active && FOLLOW_STATES.has(compass.state);
+    fb.disabled = !(canFreeze && !compass.free);
+    fb.classList.toggle('accent', canFreeze && !compass.free);
+    document.getElementById('btn-compass-undo').disabled =
+      !(ggbApplet && compassArcStack.some(e=>{ try{ return ggbApplet.exists(e.arc); }catch(_){ return false; } }));
+    document.getElementById('compass-after-arc').style.display = compass.state === 'ask' ? '' : 'none';
+    const st = document.getElementById('compass-status');
+    if(!compass.active) st.textContent = '';
+    else if(!compass.mode || compass.state === 'choose') st.textContent = 'Compas fermé';
+    else if(compass.mode === 'radius' && compass.radius > 0 && compass.state !== 'pickCenter' && compass.state !== 'askRadius')
+      st.textContent = 'Compas ouvert : ' + fmtLength(compass.radius);
+    else if(compass.mode === 'points' && compass.state !== 'pickA' && compass.state !== 'pickB') st.textContent = 'Compas ouvert (deux points)';
+    else if(compass.mode === 'libre' && compass.state !== 'pickCenter' && compass.state !== 'pickOpen') st.textContent = 'Compas ouvert (libre)';
+    else st.textContent = 'Compas fermé, on choisit l\u2019ouverture';
+    [['btn-compass-points','points'],['btn-compass-radius','radius'],['btn-compass-libre','libre']].forEach(([id, mode])=>{
+      const b = document.getElementById(id);
+      b.disabled = !compass.active || compass.state === 'ask';
+      b.classList.toggle('active', compass.active && compass.mode === mode);
+    });
+  }
+
+  // « Compas » : the compass appears closed and still in a corner (opening
+  // buttons enabled, instruction shown); it follows the mouse only once the
+  // opening is chosen.
+  // Taking a tool opens its section in the panel, so its buttons are at hand.
+  function openMenu(id){
+    document.getElementById('menu-instruments').open = true;
+    document.getElementById(id).open = true;
+  }
+  function showCompass(){
+    if(!ggbApplet) return;
+    openMenu('menu-compass');
+    if(proto.active) putDownProtractor();
+    if(aspect.active) putDownAspect();
+    compass.active = true;
+    compass.mode = null;
+    compass.A = null;
+    compass.center = null;
+    compass.lastCenter = null;
+    compass.closeAt = null;
+    compass.dispR = 0; // closed: the class sees it open once the opening is chosen
+    compass.theta = 0;
+    ggbApplet.setMode(0); // no GeoGebra tool half-way through underneath
+    placeCompassLayer();
+    if(!compass.mouse){
+      const r = compassLayer.getBoundingClientRect();
+      compass.mouse = { x:r.width/2, y:r.height/2 };
+    }
+    compassLayer.classList.add('on');
+    setState('choose');
+    renderCompass();
+  }
+  // « Compas » again, C or Échap: the compass is put away and disappears.
+  function putDownCompass(){
+    hideRadiusInput();
+    compass.active = false;
+    compass.state = 'idle';
+    compassLayer.classList.remove('on');
+    compassLayer.innerHTML = '';
+    compassHint.classList.remove('on');
+    cancelAnimationFrame(compass.anim);
+    setCompassButtons();
+  }
+
+  // Ouverture. Two points: the compass ends up planted on the 1st one.
+  // Radius: if it's already planted it stays there with the new opening,
+  // otherwise it waits, lifted, for its centre.
+  // After an arc: keep the opening (replant the compass for the next arc)
+  // or close it (it closes where it stands, then a new opening is chosen).
+  function keepOpening(){
+    if(compass.state !== 'ask') return;
+    setState('hover');
+    compass.free = false;
+    freeCompass(true); // follows from where it is, no jump
+  }
+  function closeCompass(){
+    if(compass.state !== 'ask') return;
+    compass.closeAt = compass.lastPg ? { ...compass.lastPg } : null;
+    compass.mode = null;
+    compass.A = null;
+    compass.center = null;
+    compass.lastCenter = null;
+    setState('choose');
+    renderCompass();
+  }
+  function chooseOpening(mode){
+    if(!compass.active) showCompass();
+    if(!compass.active) return;
+    if(mode === 'libre'){
+      hideRadiusInput();
+      compass.mode = 'libre';
+      compass.A = null;
+      compass.flow = 'libre';
+      if(compass.state === 'start' || compass.state === 'planted'){
+        // Already planted: keep the centre, open it again by eye.
+        if(compass.state === 'planted') compass.theta = compass.theta0;
+        compass.held = compass.lastMg;
+        setState('pickOpen');
+      } else {
+        compass.center = null;
+        compass.held = compass.lastPg;
+        setState('pickCenter');
+      }
+      compass.free = false; freeCompass(true); // from where it is drawn
+      renderCompass();
+      return;
+    }
+    if(mode === 'radius'){
+      compass.mode = 'radius';
+      compass.A = null;
+      if(compass.state === 'start' || compass.state === 'planted'){
+        // Already planted: keep the centre, just ask for the new radius.
+        compass.flow = 'radius';
+        if(compass.state === 'planted') compass.theta = compass.theta0; // arc in progress dropped
+        askRadius();
+        return;
+      }
+      compass.center = null;
+      compass.flow = 'radius';
+      setState('pickCenter');
+      compass.free = false; compass.held = compass.lastPg; freeCompass(true); // from where it is drawn
+    } else {
+      hideRadiusInput();
+      compass.mode = 'points';
+      compass.A = null;
+      compass.center = null;
+      compass.flow = 'points';
+      setState('pickA');
+      compass.free = false; compass.held = compass.lastPg; freeCompass(true); // from where it is drawn
+    }
+    renderCompass();
+  }
+
+  // Rayon: once the centre is planted, a big input appears next to it.
+  function askRadius(){
+    compass.snap = null;
+    setState('askRadius');
+    renderCompass();
+    const v = viewProps();
+    const c = toPx(compass.center.x, compass.center.y, v);
+    const L = compassLayer.getBoundingClientRect(), S = document.getElementById('stage').getBoundingClientRect();
+    const w = 210, h = 56;
+    let x = L.left - S.left + c.x + 28, y = L.top - S.top + c.y + 22;
+    x = Math.max(8, Math.min(x, S.width - w - 8));
+    y = Math.max(8, Math.min(y, S.height - h - 70)); // stays clear of the hint
+    compassRadiusInput.style.left = x + 'px';
+    compassRadiusInput.style.top = y + 'px';
+    compassRadiusInput.placeholder = unitCmOn ? 'ex. 5 cm' : 'ex. 5';
+    compassRadiusInput.classList.add('on');
+    compassRadiusInput.focus();
+    compassRadiusInput.select();
+  }
+  function hideRadiusInput(){
+    compassRadiusInput.classList.remove('on');
+    compassRadiusInput.blur();
+  }
+  function submitRadius(){
+    const r = parseLength(compassRadiusInput.value);
+    if(!r){
+      setHint('Rayon non compris : tape par ex. « 5 » ou « 3,5 cm »', true);
+      compassRadiusInput.focus();
+      compassRadiusInput.select();
+      return;
+    }
+    compass.radius = r;
+    compass.radiusExpr = num(r);
+    compassRadiusInput.value = fmtLength(r);
+    hideRadiusInput();
+    setState('start'); // the compass opens (glide) with the mine where it was
+    followMine();
+  }
+
+  // The pointe also catches on the last centre used, even a free one,
+  // so another arc with the same centre lands exactly on it.
+  function snapCentre(m, v){
+    const p = snapPoint(m.x, m.y, v);
+    if(p) return p;
+    const lc = compass.lastCenter;
+    if(lc && !lc.name){
+      const q = toPx(lc.x, lc.y, v);
+      if(Math.hypot(q.x - m.x, q.y - m.y) < SNAP_PX) return { name:null, x:lc.x, y:lc.y, px:q.x, py:q.y };
+    }
+    return null;
+  }
+
+  function wrapAngle(d){
+    while(d > Math.PI) d -= 2*Math.PI;
+    while(d < -Math.PI) d += 2*Math.PI;
+    return d;
+  }
+  // Angle of the mouse around the centre (sens trigo), or null while the
+  // mouse is still too close to the centre to give a meaningful direction.
+  function mouseAngle(v){
+    const c = toPx(compass.center.x, compass.center.y, v);
+    const dx = compass.mouse.x - c.x, dy = compass.mouse.y - c.y;
+    if(Math.hypot(dx, dy) < TRACE_MIN_PX) return null;
+    return Math.atan2(-dy, dx);
+  }
+  // An existing point lying on the circle, close to where the mine is at
+  // angle th: the start or end of the arc then lands exactly on it.
+  function snapOnCircle(th, v){
+    const c = compass.center, r = compass.radius;
+    const cPx = toPx(c.x, c.y, v);
+    const M = toPx(c.x + r*Math.cos(th), c.y + r*Math.sin(th), v);
+    const rPx = Math.hypot(M.x - cPx.x, M.y - cPx.y);
+    let best = null, bestD = SNAP_PX;
+    allPointNames().forEach(n=>{
+      if(n === c.name) return;
+      try{
+        if(!ggbApplet.getVisible(n)) return;
+        const x = ggbApplet.getXcoord(n), y = ggbApplet.getYcoord(n);
+        const p = toPx(x, y, v);
+        if(Math.abs(Math.hypot(p.x - cPx.x, p.y - cPx.y) - rPx) > 3) return; // not on the circle
+        const d = Math.hypot(p.x - M.x, p.y - M.y);
+        if(d < bestD){ bestD = d; best = { name:n, theta:Math.atan2(y - c.y, x - c.x), px:p.x, py:p.y }; }
+      }catch(e){}
+    });
+    return best;
+  }
+
+  // Step « Départ » : the mine follows the mouse around the centre
+  // without drawing.
+  function updateStart(v){
+    if(!compass.free) return; // the mine stays put until grabbed
+    const phi = mouseAngle(v);
+    if(phi !== null) compass.theta = phi;
+    compass.snap = snapOnCircle(compass.theta, v);
+    if(compass.snap) compass.theta = compass.snap.theta;
+  }
+
+  // Step « Fin » : mouse angle accumulated so the arc can go either way
+  // and up to a full turn; the end snaps onto a point of the circle.
+  function updateTrace(v){
+    const phi = mouseAngle(v);
+    if(phi !== null){
+      if(compass.prevAngle === null) compass.prevAngle = phi;
+      compass.sweepRaw += wrapAngle(phi - compass.prevAngle);
+      compass.sweepRaw = Math.max(-2*Math.PI, Math.min(2*Math.PI, compass.sweepRaw));
+      compass.prevAngle = phi;
+    }
+    let sweep = compass.sweepRaw;
+    compass.snap = snapOnCircle(compass.theta0 + sweep, v);
+    if(compass.snap) sweep += wrapAngle(compass.snap.theta - (compass.theta0 + sweep));
+    compass.sweep = Math.max(-2*Math.PI, Math.min(2*Math.PI, sweep));
+    compass.theta = compass.theta0 + compass.sweep;
+  }
+
+  function createArc(){
+    const c = compass.center;
+    const centerExpr = c.name || `(${num(c.x)},${num(c.y)})`;
+    const circ = ggbApplet.evalCommandGetLabels(`Circle(${centerExpr},${compass.radiusExpr})`);
+    if(!circ) return false;
+    ggbApplet.setVisible(circ, false);
+    ggbApplet.setLabelVisible(circ, false);
+    const s = compass.sweep;
+    const a0 = s >= 0 ? compass.theta0 : compass.theta0 + s;
+    const arc = ggbApplet.evalCommandGetLabels(`Arc(${circ},${num(a0)},${num(a0 + Math.abs(s))})`);
+    if(!arc){ ggbApplet.deleteObject(circ); return false; }
+    ggbApplet.setLabelVisible(arc, false);
+    // Dedicated green, so compass arcs stand apart from the other lines.
+    ggbApplet.setColor(arc, ...COMPASS_ARC_RGB);
+    compassArcs.add(arc);
+    compassArcStack.push({ arc, circ });
+    // Thicker than ordinary lines (GeoGebra's default is 5) so it reads on a projector.
+    ggbApplet.setLineThickness(arc, Math.min(13, Math.max(8, parseInt(thicknessInput.value,10) + 3)));
+    ggbApplet.setUndoPoint();
+    setCompassButtons();
+    return true;
+  }
+
+  // The gesture, one click per step:
+  //   Ouverture: Rayon → hover (lifted) → Centre (click)
+  //              Deux points: pickA → pickB → planted on the 1st point
+  //   → Départ (start click) → Fin (planted click)
+  //   → lifted again (cycle), same opening, for the next arc.
+  function onCompassClick(){
+    const v = viewProps();
+    const m = anchor(v);
+    if(FOLLOW_STATES.has(compass.state) && !compass.free){
+      // Figé: a click anywhere takes it back; it glides to the mouse.
+      freeCompass(true);
+      return;
+    }
+    if(compass.state === 'ask'){
+      return setHint('Choisis d\u2019abord à gauche : « Garder l\u2019écartement » ou « Refermer le compas »', true);
+    }
+    if(compass.state === 'choose'){
+      return setHint('Choisis d\u2019abord l\u2019ouverture : « Deux points », « Rayon » ou « Libre »', true);
+    } else if(compass.state === 'pickCenter'){
+      const p = snapCentre(m, v);
+      if(!p && !flyPointsOn) return setHint('Pique sur un point existant', true);
+      const g = p || toGraph(m.x, m.y, v);
+      compass.center = { x:g.x, y:g.y, name:p ? p.name : null };
+      if(compass.mode === 'libre'){
+        compass.snap = null;
+        setState('pickOpen'); // planted: the mine now opens the compass by eye
+        renderCompass();
+        return;
+      }
+      askRadius();
+      return;
+    } else if(compass.state === 'pickOpen'){
+      const c = toPx(compass.center.x, compass.center.y, v);
+      if(Math.hypot(m.x - c.x, m.y - c.y) < OPEN_MIN_PX) return setHint('Écarte davantage le compas', true);
+      const g = toGraph(m.x, m.y, v);
+      compass.radius = Math.hypot(g.x - compass.center.x, g.y - compass.center.y);
+      compass.radiusExpr = num(compass.radius);
+      compass.dispR = compass.radius;
+      compass.theta = Math.atan2(g.y - compass.center.y, g.x - compass.center.x);
+      compass.snap = null;
+      setState('start');
+      followMine();
+    } else if(compass.state === 'askRadius'){
+      compassRadiusInput.focus(); // a click on the figure must not lose the typing
+      return;
+    } else if(compass.state === 'pickA'){
+      const p = snapPoint(m.x, m.y, v);
+      if(!p) return setHint('Clique sur un point existant', true);
+      compass.A = p.name;
+      setState('pickB');
+    } else if(compass.state === 'pickB'){
+      const p = snapPoint(m.x, m.y, v, compass.A);
+      if(!p) return setHint('Clique sur un 2e point existant', true);
+      const ax = ggbApplet.getXcoord(compass.A), ay = ggbApplet.getYcoord(compass.A);
+      compass.radius = Math.hypot(p.x - ax, p.y - ay);
+      if(compass.radius < 1e-9) return setHint('Les deux points sont confondus', true);
+      compass.radiusExpr = `Distance(${compass.A},${p.name})`;
+      compass.dispR = compass.radius;
+      compass.theta = Math.atan2(p.y - ay, p.x - ax);
+      // Planted on the 1st point, mine on the 2nd: straight to « Départ ».
+      compass.center = { x:ax, y:ay, name:compass.A };
+      compass.snap = null;
+      setState('start');
+      followMine(); // the mouse is already on the mine (on B)
+    } else if(compass.state === 'hover'){
+      const p = snapCentre(m, v);
+      if(!p && !flyPointsOn) return setHint('Pique sur un point existant', true);
+      const g = p || toGraph(m.x, m.y, v);
+      compass.center = { x:g.x, y:g.y, name:p ? p.name : null };
+      compass.snap = null;
+      setState('start');
+      followMine();
+    } else if(compass.state === 'start'){
+      compass.theta0 = compass.theta;
+      compass.sweep = compass.sweepRaw = 0;
+      compass.prevAngle = mouseAngle(v);
+      compass.snap = null;
+      setState('planted');
+    } else if(compass.state === 'planted'){
+      if(Math.abs(compass.sweep) < 2*Math.PI/180) return; // pas encore tourné
+      safe(()=>{ if(!createArc()) toast('Arc impossible à créer'); }, 'tracer l’arc');
+      compass.theta = compass.theta0 + compass.sweep; // opening kept, mine where it stopped
+      compass.lastCenter = { ...compass.center };
+      compass.held = { x:compass.center.x, y:compass.center.y }; // stays where it is, figé
+      compass.center = null;
+      compass.snap = null;
+      compass.free = false;
+      setState('ask'); // lifted and still: the pupil says whether the opening is kept
+    }
+    renderCompass();
+  }
+
+  // Right click = back one step.
+  function onCompassRightClick(){
+    const back = {
+      pickCenter:'choose',
+      askRadius:'pickCenter',
+      pickA:'choose',
+      pickB:'pickA',
+      pickOpen:'pickCenter',
+      hover:compass.mode === 'points' ? 'pickA' : 'pickCenter',
+      start:'hover',
+      planted:'start',
+    }[compass.state];
+    if(!back) return;
+    if(compass.state === 'planted') compass.theta = compass.theta0; // arc cancelled
+    if(compass.state === 'askRadius') hideRadiusInput();
+    if(back === 'hover' || back === 'pickCenter') compass.center = null;
+    if(back === 'pickA') compass.A = null;
+    if(back === 'choose'){ compass.mode = null; compass.A = null; }
+    compass.snap = null;
+    // Stays where it is, figé, until grabbed again.
+    if(POINTE_STATES.has(back)) compass.held = compass.lastPg;
+    compass.free = false;
+    setState(back);
+    renderCompass();
+  }
+
+  function layerPos(e){
+    const r = compassLayer.getBoundingClientRect();
+    return { x:e.clientX - r.left, y:e.clientY - r.top };
+  }
+  // Virtual mouse = real mouse + offset (offset ≠ 0 only after « Reprendre »,
+  // and it melts away as the mouse moves).
+  function virtualMouse(e, v){
+    const raw = layerPos(e);
+    if(compass.reanchor){
+      compass.offset = { x:compass.mouse.x - raw.x, y:compass.mouse.y - raw.y };
+      compass.reanchor = false;
+    }
+    const o = compass.offset || { x:0, y:0 };
+    const m = { x:raw.x + o.x, y:raw.y + o.y };
+    // Just planted, the real mouse sits on the centre: there a tiny move
+    // would swing the mine round (even to the other side). So while the
+    // mouse stays near the centre the mine only follows its movements, and
+    // it catches up with the real mouse once that is away from the centre.
+    if((compass.state === 'start' || compass.state === 'planted') && compass.center){
+      const c = toPx(compass.center.x, compass.center.y, v);
+      const M = toPx(compass.center.x + compass.radius, compass.center.y, v);
+      const near = Math.max(TRACE_MIN_PX*2, Math.abs(M.x - c.x)*0.6);
+      if(Math.hypot(raw.x - c.x, raw.y - c.y) < near) return m;
+    }
+    compass.offset = { x:o.x*0.9, y:o.y*0.9 };
+    if(Math.hypot(compass.offset.x, compass.offset.y) < 0.5) compass.offset = { x:0, y:0 };
+    return m;
+  }
+  compassLayer.addEventListener('pointermove', e=>{
+    const v = viewProps();
+    compass.mouse = compass.free ? virtualMouse(e, v) : layerPos(e);
+    if(compass.free){
+      if(compass.state === 'start') updateStart(v);
+      else if(compass.state === 'planted') updateTrace(v);
+    }
+    renderCompass();
+  });
+  // Leaving the figure (towards the buttons on the left) figes the compass:
+  // it is found again exactly where it was left.
+  compassLayer.addEventListener('pointerleave', ()=>{
+    if(compass.active && compass.free && FOLLOW_STATES.has(compass.state)) freezeCompass();
+  });
+  compassLayer.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    if(!compass.free) compass.mouse = layerPos(e); // free: keep the virtual mouse from the last move
+    if(e.button === 0) safe(onCompassClick, 'compas');
+    else if(e.button === 2) safe(onCompassRightClick, 'compas');
+  });
+  compassLayer.addEventListener('contextmenu', e=>e.preventDefault());
+  // Wheel adjusts the opening (1 mm per notch, 0.1 mm with Shift) instead
+  // of zooming, so the figure can't shift by accident mid-demo.
+  compassLayer.addEventListener('wheel', e=>{
+    e.preventDefault();
+    if(compass.state !== 'hover' && compass.state !== 'start') return;
+    // One step per mouse-wheel notch (~100 px of delta); a trackpad sends
+    // many tiny events, so accumulate instead of stepping on each one.
+    const delta = e.deltaY || e.deltaX; // Shift+wheel scrolls sideways in some browsers
+    compass.wheelAcc = (compass.wheelAcc || 0) + delta * (e.deltaMode === 1 ? 33 : 1);
+    const notches = Math.trunc(compass.wheelAcc / 100);
+    if(!notches) return;
+    compass.wheelAcc -= notches * 100;
+    const step = (e.shiftKey ? 0.01 : 0.1) * -notches;
+    compass.radius = Math.max(0.01, Math.round((compass.radius + step)*100)/100);
+    compass.radiusExpr = num(compass.radius); // no longer tied to the two points
+    if(compass.mode === 'points') compass.mode = 'radius'; // now a measured opening (libre stays libre)
+    compassRadiusInput.value = fmtLength(compass.radius);
+    setCompassButtons();
+    renderCompass();
+  }, { passive:false });
+
+  // --- Drawing ---
+  const COL = { leg:'#263238', hinge:'#90a4ae', needle:'#78909c', pencil:'#f9a825',
+                lead:'#212121', mark:'#d32f2f', snap:'#ff6d00', chosen:'#2e7d32',
+                label:'#0d47a1', arc:`rgb(${COMPASS_ARC_RGB})`, grip:'#00b8d4' };
+
+  function svgLine(a, b, color, w){
+    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+  }
+  function along(from, to, dist){
+    const d = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    return { x:from.x + (to.x - from.x)/d*dist, y:from.y + (to.y - from.y)/d*dist };
+  }
+
+  // P = pointe sèche, M = mine, both in px. Hinge on the left of P→M, so
+  // it sits on top when the mine is to the right and turns with the tool.
+  function drawCompassBody(P, M, label){
+    const d = Math.hypot(M.x - P.x, M.y - P.y);
+    const u = d > 0.5 ? { x:(M.x - P.x)/d, y:(M.y - P.y)/d } : { x:1, y:0 };
+    const n = { x:u.y, y:-u.x };
+    const L = Math.max(170, d*0.62);
+    const h = Math.sqrt(Math.max(L*L - d*d/4, 0));
+    const mid = { x:(P.x + M.x)/2, y:(P.y + M.y)/2 };
+    const H = { x:mid.x + n.x*h, y:mid.y + n.y*h };
+    const needleTop = along(P, H, 20);
+    const pencilTop = along(M, H, 38), leadTop = along(M, H, 10);
+    const handleTop = { x:H.x + n.x*36, y:H.y + n.y*36 };
+    let s = '';
+    s += svgLine(H, needleTop, COL.leg, 10);
+    s += svgLine(needleTop, P, COL.needle, 3);
+    s += svgLine(H, pencilTop, COL.leg, 10);
+    s += svgLine(pencilTop, leadTop, COL.pencil, 12);
+    s += svgLine(leadTop, M, COL.lead, 4);
+    s += svgLine(H, handleTop, COL.leg, 9);
+    s += `<circle cx="${H.x}" cy="${H.y}" r="12" fill="${COL.leg}" stroke="${COL.hinge}" stroke-width="3"/>`;
+    if(label){
+      const t = { x:mid.x - n.x*26, y:mid.y - n.y*26 };
+      s += `<text x="${t.x}" y="${t.y}" text-anchor="middle" dominant-baseline="middle" font-size="20" font-weight="700" fill="${COL.label}" stroke="#fff" stroke-width="5" paint-order="stroke" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${label}</text>`;
+    }
+    return s;
+  }
+  // A mouse pointer whose tip is on the part to move: solid while held,
+  // grey while the compass is figé (only a marker: a click anywhere takes it back).
+  function mousePointer(p, held){
+    const fill = held ? '#1565c0' : '#b0bec5';
+    return `<path transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(0.8)" d="M0 0 L0 22 L6 16.5 L10 25.5 L14 23.5 L10 15 L17.5 15 Z" fill="${fill}" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>`;
+  }
+  function ring(p, color, r){
+    return `<circle cx="${p.x}" cy="${p.y}" r="${r || 14}" fill="${color}" fill-opacity=".15" stroke="${color}" stroke-width="3"/>`;
+  }
+
+  // Where the compass appears (and goes back to when it is closed).
+  function cornerPx(){ return { x:compassLayer.getBoundingClientRect().width - 110, y:230 }; }
+
+  function renderCompass(){
+    if(!compass.active || !ggbApplet) return;
+    placeCompassLayer();
+    // Until an opening is chosen the compass waits, closed and still, in the
+    // top-right corner of the figure; the normal mouse pointer stays.
+    if(compass.state === 'choose' && !compass.closeAt){
+      const P = cornerPx();
+      compass.dispR = CLOSED_PX*viewProps().invXscale; // stays closed when it starts following
+      compass.theta = 0;
+      compassLayer.innerHTML = drawCompassBody(P, { x:P.x + CLOSED_PX, y:P.y }, null);
+      compass.lastPg = toGraph(P.x, P.y, viewProps());
+      return;
+    }
+    const v = viewProps();
+    const m = anchor(v);
+    let s = '';
+    let P, M, label = null, again = false;
+    // The displayed opening glides towards the real one (≈ ¼ s), so the
+    // class sees the compass open or close instead of a jump.
+    const glide = target=>{
+      compass.dispR += (target - compass.dispR)*0.22;
+      if(Math.abs(target - compass.dispR) > target*0.002 + 1e-4) again = true;
+      else compass.dispR = target;
+    };
+    const mineAt = (c, r, th)=>toPx(c.x + r*Math.cos(th), c.y + r*Math.sin(th), v);
+
+    if(compass.state === 'choose' || compass.state === 'ask'){
+      // « Refermer » : it closes while gliding back to where it appeared
+      // (top right). « ask » : still, opening kept.
+      const cl = compass.closeAt;
+      if(compass.state === 'choose'){
+        const home = toGraph(cornerPx().x, cornerPx().y, v);
+        cl.x += (home.x - cl.x)*0.12;
+        cl.y += (home.y - cl.y)*0.12;
+        compass.theta += wrapAngle(-compass.theta)*0.12;
+        const d = toPx(cl.x, cl.y, v), h = cornerPx();
+        if(Math.hypot(d.x - h.x, d.y - h.y) > 0.5 || Math.abs(compass.theta) > 0.002) again = true;
+        else { compass.closeAt = null; compass.theta = 0; again = true; } // home: drawn as at first
+      }
+      const c = compass.state === 'choose' ? cl : compass.lastCenter;
+      glide(compass.state === 'choose' ? CLOSED_PX*v.invXscale : compass.radius);
+      P = toPx(c.x, c.y, v);
+      M = mineAt(c, compass.dispR, compass.theta);
+      if(compass.mode === 'radius') label = fmtLength(compass.radius);
+    } else if(compass.state === 'pickA' || compass.state === 'pickCenter'){
+      const p = compass.state === 'pickCenter' ? snapCentre(m, v) : snapPoint(m.x, m.y, v);
+      const c = p || toGraph(m.x, m.y, v);
+      glide(CLOSED_PX*v.invXscale);
+      P = toPx(c.x, c.y, v);
+      M = mineAt(c, compass.dispR, compass.theta);
+    } else if(compass.state === 'pickB'){
+      const ax = ggbApplet.getXcoord(compass.A), ay = ggbApplet.getYcoord(compass.A);
+      P = toPx(ax, ay, v);
+      const p = snapPoint(m.x, m.y, v, compass.A);
+      M = p ? { x:p.px, y:p.py } : m;
+      const g = toGraph(M.x, M.y, v);
+      compass.dispR = Math.hypot(g.x - ax, g.y - ay);
+      compass.theta = Math.atan2(g.y - ay, g.x - ax);
+      label = fmtLength(compass.dispR);
+    } else if(compass.state === 'hover'){
+      const p = snapCentre(m, v);
+      const c = p || toGraph(m.x, m.y, v);
+      glide(compass.radius);
+      P = toPx(c.x, c.y, v);
+      M = mineAt(c, compass.dispR, compass.theta);
+      label = fmtLength(compass.radius);
+    } else if(compass.state === 'pickOpen'){
+      // Planted on the centre; the mine follows the mouse to open it by eye.
+      const c = compass.center;
+      P = toPx(c.x, c.y, v);
+      M = { x:m.x, y:m.y };
+      const g = toGraph(M.x, M.y, v);
+      compass.dispR = Math.hypot(g.x - c.x, g.y - c.y);
+      compass.theta = Math.atan2(g.y - c.y, g.x - c.x);
+      s += `<circle cx="${P.x}" cy="${P.y}" r="4" fill="${COL.mark}"/>`;
+    } else if(compass.state === 'askRadius'){
+      const c = compass.center;
+      glide(CLOSED_PX*v.invXscale);
+      P = toPx(c.x, c.y, v);
+      M = mineAt(c, compass.dispR, compass.theta);
+      s += `<circle cx="${P.x}" cy="${P.y}" r="4" fill="${COL.mark}"/>`;
+    } else if(compass.state === 'start' || compass.state === 'planted'){
+      const c = compass.center;
+      glide(compass.radius);
+      P = toPx(c.x, c.y, v);
+      M = mineAt(c, compass.dispR, compass.theta);
+      label = fmtLength(compass.radius);
+      // live preview of the arc being drawn
+      const sw = compass.state === 'planted' ? compass.sweep : 0;
+      if(Math.abs(sw) > 1e-3){
+        const steps = Math.max(8, Math.ceil(Math.abs(sw)/(Math.PI/90)));
+        let dPath = '';
+        for(let i=0;i<=steps;i++){
+          const q = mineAt(c, compass.radius, compass.theta0 + sw*i/steps);
+          dPath += (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+        }
+        s += `<path d="${dPath}" fill="none" stroke="${COL.arc}" stroke-width="3.5" stroke-linecap="round"/>`;
+      }
+      s += `<circle cx="${P.x}" cy="${P.y}" r="4" fill="${COL.mark}"/>`; // trou de la pointe
+    }
+    // The radius is only shown when it was typed: an opening taken between
+    // two points is a length the class reads on the figure, not a number.
+    if(compass.mode !== 'radius') label = null;
+    // Lifted (« dépiqué »): the drawing sits 2 mm higher than where the
+    // pointe will land; planting it, the drawing drops back onto the point.
+    // Going back to its corner it comes down to rest, as when it first appeared.
+    const LIFTED = { pickA:1, pickCenter:1, hover:1, ask:1 }[compass.state];
+    const target = LIFTED ? Math.max(8, Math.min(20, 0.2/v.invYscale)) : 0;
+    compass.lift += (target - compass.lift)*0.35;
+    if(Math.abs(target - compass.lift) > 0.3) again = true; else compass.lift = target;
+    if(P && M){
+      const body = drawCompassBody(P, M, label);
+      s += compass.lift ? `<g transform="translate(0,${(-compass.lift).toFixed(2)})">${body}</g>` : body;
+    }
+    // Ring on the part the mouse is holding: the pointe while choosing a
+    // point to plant it on, the mine while opening or drawing. Dashed = the
+    // mine is waiting to be grabbed.
+    const held = { pickA:'P', pickCenter:'P', hover:'P', pickB:'M', pickOpen:'M', planted:'M' }[compass.state]
+      || (compass.state === 'start' ? 'M' : null);
+    if(P && M){ compass.lastPg = toGraph(P.x, P.y, v); compass.lastMg = toGraph(M.x, M.y, v); }
+    if(held && P && M){
+      let g = held === 'P' ? P : M;
+      if(!compass.free){
+        const f = frameSize();
+        if(!insideFrame(g, f, FRAME_PX + 6)){
+          // Off the figure: the pointer waits on the edge, with a dotted line to the mine.
+          const e = clampToFrame(g, f, FRAME_PX + 6);
+          s += `<line x1="${e.x}" y1="${e.y}" x2="${g.x}" y2="${g.y}" stroke="${COL.grip}" stroke-width="3" stroke-dasharray="4 5"/>`;
+          g = e;
+        }
+      }
+      // The lifted pointe is drawn 2 mm higher: the pointer aims at the drawing.
+      if(held === 'P' && compass.free) g = { x:g.x, y:g.y - compass.lift };
+      s += mousePointer(g, compass.free);
+    }
+    // Held: the drawn pointer replaces the real one. Figé: the real pointer
+    // comes back so the pupil can go and fetch the compass.
+    compassLayer.classList.toggle('held', !!(held && P && M && compass.free));
+    compassLayer.innerHTML = s;
+    cancelAnimationFrame(compass.anim);
+    if(again) compass.anim = requestAnimationFrame(renderCompass);
+  }
+
+  // Picking a GeoGebra tool from its toolbar puts the compass down.
+  function registerCompassModeListener(){
+    safe(()=>ggbApplet.registerClientListener(evt=>{
+      if(!(compass.active || proto.active || aspect.active) || !evt || evt.type !== 'setMode') return;
+      const mode = Number(evt.mode !== undefined ? evt.mode : evt.argument);
+      if(mode !== 0 && !isNaN(mode)){ putDownCompass(); putDownProtractor(); putDownAspect(); }
+    }), 'écoute du compas');
+  }
+
+  function toggleCompass(){ if(compass.active) putDownCompass(); else showCompass(); }
+  document.getElementById('btn-compass').addEventListener('click', toggleCompass);
+  document.getElementById('btn-compass-points').addEventListener('click', ()=>chooseOpening('points'));
+  document.getElementById('btn-compass-radius').addEventListener('click', ()=>chooseOpening('radius'));
+  document.getElementById('btn-compass-libre').addEventListener('click', ()=>chooseOpening('libre'));
+  document.getElementById('btn-compass-free').addEventListener('click', ()=>freeCompass(true));
+  document.getElementById('btn-compass-keep').addEventListener('click', ()=>safe(keepOpening, 'compas'));
+  document.getElementById('btn-compass-close').addEventListener('click', ()=>safe(closeCompass, 'compas'));
+  document.getElementById('btn-compass-undo').addEventListener('click', ()=>safe(undoLastArc, 'annuler l\u2019arc'));
+  compassRadiusInput.addEventListener('keydown', e=>{
+    if(e.key === 'Enter'){ e.preventDefault(); submitRadius(); }
+  });
+  // A keyboard shortcut must not light up the sidebar button clicked last
+  // (the browser shows its focus ring as soon as a key is pressed).
+  function dropButtonFocus(){
+    const a = document.activeElement;
+    if(a && a.tagName === 'BUTTON') a.blur();
+  }
+  function isTyping(el){
+    return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+  }
+  window.addEventListener('keydown', e=>{
+    if(e.key === 'Escape' && compass.active){ putDownCompass(); return; }
+    if(e.key === 'Escape' && aspect.active){ putDownAspect(); return; }
+    if(proto.active && !isTyping(e.target)){
+      if(e.key === 'Escape'){ putDownProtractor(); return; }
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+        e.preventDefault(); e.stopPropagation();
+        dropButtonFocus();
+        safe(()=>protoStepKey(e.key === 'ArrowLeft' ? 1 : -1), 'rapporteur');
+        return;
+      }
+    }
+    if(e.key === ' ' && compass.active && (FOLLOW_STATES.has(compass.state) || compass.state === 'ask') && !isTyping(e.target)){
+      e.preventDefault();
+      e.stopPropagation();
+      dropButtonFocus();
+      // After an arc, Space = « Garder l'écartement »; otherwise it takes a
+      // posé compass back.
+      if(compass.state === 'ask') safe(keepOpening, 'compas');
+      else if(!compass.free) freeCompass(true);
+      return;
+    }
+    if((e.key === 'c' || e.key === 'C') && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e.target)){
+      e.preventDefault();
+      e.stopPropagation();
+      toggleCompass();
+    }
+  }, true);
+
+
+  // ======================================================================
+  // --- Rapporteur (sans instrument dessiné) ---
+  // Inspiré du plateau 1 de « Le crapaud et l'ibis » : la demi-droite de
+  // référence en pointillés, l'angle rempli par parts en deux tons séparées
+  // par un trait, la mesure au bout de l'arc.
+  // États : pickO (clic sur l'origine) → pickA (clic sur un point de la 1re
+  // demi-droite) → turn (la 2e demi-droite tourne au degré près, avec la
+  // souris ou ← →, de 0 à 180° de chaque côté ; un clic la crée). L'angle
+  // est rempli par parts de 10° en deux tons, pour qu'on puisse les compter.
+  // La demi-droite créée est liée : Ray(O, Rotate(A, n°, O)).
+  // ======================================================================
+  const proto = {
+    active:false, state:'idle', step:1, // au degré près
+    double:false,       // lecture double : on montre aussi le supplémentaire (le virage de Scratch)
+    O:null, A:null,     // {x, y, name|null} (name null = point à créer au clic final)
+    deg:0,              // angle signé, en degrés (sens trigo positif), multiple de step
+    mouseDeg:null,      // dernier angle donné par la souris (les flèches gardent la main tant qu'il ne change pas)
+    mouse:null,
+  };
+  const protoLayer = document.getElementById('proto-layer');
+  const PROTO_R = 80;          // rayon de l'arc, en px (lisible au projecteur)
+  const PROTO_STEPS = { pickO:1, pickA:2, turn:3 };
+
+  function placeProtoLayer(){
+    const c = graphCanvas();
+    if(!c) return;
+    const r = c.getBoundingClientRect();
+    const st = document.getElementById('stage').getBoundingClientRect();
+    Object.assign(protoLayer.style, {
+      left:(r.left - st.left) + 'px', top:(r.top - st.top) + 'px',
+      width:r.width + 'px', height:r.height + 'px'
+    });
+  }
+  function protoHintText(){
+    const n = PROTO_STEPS[proto.state];
+    const t = {
+      pickO: flyPointsOn ? 'Clique sur l’origine (le sommet de l’angle)' : 'Clique sur un point existant : l’origine (le sommet de l’angle)',
+      pickA: 'Clique sur un point de la 1re demi-droite',
+      turn: 'Tourne la 2e demi-droite (souris ou ← →), puis clique pour la tracer',
+    }[proto.state];
+    return n ? `Étape ${n} sur 3 — ${t}` : '';
+  }
+  function protoHint(text, warn){
+    compassHint.textContent = (text || protoHintText()) + (proto.state !== 'pickO' ? '  ·  clic droit : retour' : '');
+    compassHint.classList.toggle('warn', !!warn);
+    compassHint.classList.add('on');
+    clearTimeout(compassHint._t);
+    if(warn) compassHint._t = setTimeout(()=>{ if(proto.active) protoHint(); }, 1800);
+  }
+  function setProtoState(s){ proto.state = s; protoHint(); renderProtractor(); }
+
+  function showProtractor(){
+    if(!ggbApplet) return;
+    openMenu('menu-proto');
+    if(compass.active) putDownCompass();
+    if(aspect.active) putDownAspect();
+    proto.active = true;
+    proto.O = proto.A = null;
+    proto.deg = 0; proto.mouseDeg = null;
+    ggbApplet.setMode(0);
+    placeProtoLayer();
+    protoLayer.classList.add('on');
+    document.getElementById('btn-proto').classList.add('active');
+    setProtoState('pickO');
+  }
+  function putDownProtractor(){
+    if(!proto.active) return;
+    proto.active = false;
+    proto.state = 'idle';
+    protoLayer.classList.remove('on');
+    protoLayer.innerHTML = '';
+    compassHint.classList.remove('on');
+    document.getElementById('btn-proto').classList.remove('active');
+  }
+  function toggleProtractor(){ if(proto.active) putDownProtractor(); else showProtractor(); }
+
+  // Point under the mouse: an existing point (wide catch), or a free spot
+  // when on-the-fly creation is allowed, else null.
+  function protoPick(m, v, exclude){
+    const p = snapPoint(m.x, m.y, v, exclude);
+    if(p) return { x:p.x, y:p.y, name:p.name };
+    if(!flyPointsOn) return null;
+    const g = toGraph(m.x, m.y, v);
+    return { x:g.x, y:g.y, name:null };
+  }
+  function refAngle(){ return Math.atan2(proto.A.y - proto.O.y, proto.A.x - proto.O.x); }
+  // Mouse direction → signed angle from [OA), in steps, between −180° and 180°.
+  function protoMouseDeg(v){
+    const o = toPx(proto.O.x, proto.O.y, v);
+    if(Math.hypot(proto.mouse.x - o.x, proto.mouse.y - o.y) < TRACE_MIN_PX) return null;
+    const g = toGraph(proto.mouse.x, proto.mouse.y, v);
+    let d = (Math.atan2(g.y - proto.O.y, g.x - proto.O.x) - refAngle())*180/Math.PI;
+    d = ((d + 540) % 360) - 180;
+    const st = proto.step;
+    return Math.max(-180, Math.min(180, Math.round(d/st)*st));
+  }
+  function protoStepKey(dir){
+    if(proto.state !== 'turn') return;
+    proto.deg = Math.max(-180, Math.min(180, proto.deg + dir*proto.step));
+    renderProtractor();
+  }
+
+  function ensurePoint(P){
+    if(P.name) return P.name;
+    const n = ggbApplet.evalCommandGetLabels(`(${num(P.x)},${num(P.y)})`);
+    P.name = n || null;
+    return P.name;
+  }
+  // An angle with its measure (value only), big enough for a projector.
+  function showAngle(cmd, rgb){
+    const ang = ggbApplet.evalCommandGetLabels(cmd);
+    if(!ang) return null;
+    ggbApplet.setColor(ang, ...rgb);
+    ggbApplet.setLabelStyle(ang, 2);
+    ggbApplet.setLabelVisible(ang, true);
+    safe(()=>ggbApplet.evalXML(ggbApplet.getXML(ang)
+      .replace(/<arcSize val="\d+"\/>/, '<arcSize val="60"/>')
+      .replace(/alpha="[\d.]+"/, 'alpha="0.25"')), 'taille de l\u2019angle');
+    ggbApplet.setLineThickness(ang, 7);
+    return ang;
+  }
+  function toggleProtoDouble(){
+    proto.double = !proto.double;
+    document.getElementById('btn-proto-double').classList.toggle('active', proto.double);
+    renderProtractor();
+  }
+  function createProtoRay(){
+    if(!proto.deg) return protoHint('Tourne d’abord la 2e demi-droite', true);
+    const o = ensurePoint(proto.O), a = ensurePoint(proto.A);
+    if(!o || !a) return toast('Points impossibles à créer');
+    const ray = ggbApplet.evalCommandGetLabels(`Ray(${o},Rotate(${a},${proto.deg}°,${o}))`);
+    if(!ray) return toast('Demi-droite impossible à créer');
+    ggbApplet.setLabelVisible(ray, false);
+    // The angle and its measure, shown straight away. Points in the order
+    // that gives the angle below 180° (GeoGebra turns counterclockwise).
+    const b = `Rotate(${a},${proto.deg}°,${o})`;
+    const n = Math.abs(proto.deg);
+    if(!proto.double){
+      showAngle(proto.deg > 0 ? `Angle(${a},${o},${b})` : `Angle(${b},${o},${a})`, [230, 81, 0]);
+      toast(`Demi-droite tracée : ${n}°`);
+    } else {
+      // Lecture double: the supplementary angle (the turn of a Scratch
+      // sprite arriving from A). Only the ray and the angular sector are
+      // created: [OA) and its extension stay the pupil's business.
+      const c = `Rotate(${a},180°,${o})`;
+      if(n < 180) showAngle(proto.deg > 0 ? `Angle(${b},${o},${c})` : `Angle(${c},${o},${b})`, [21, 101, 192]);
+      toast(`Demi-droite tracée : supplémentaire ${180 - n}°`);
+    }
+    ggbApplet.setUndoPoint();
+    proto.O = proto.A = null; proto.deg = 0; proto.mouseDeg = null;
+    setProtoState('pickO'); // ready for another angle
+  }
+
+  function onProtoClick(){
+    const v = viewProps(), m = proto.mouse;
+    if(proto.state === 'pickO'){
+      const p = protoPick(m, v);
+      if(!p) return protoHint('Clique sur un point existant', true);
+      proto.O = p;
+      setProtoState('pickA');
+    } else if(proto.state === 'pickA'){
+      const p = protoPick(m, v, proto.O.name);
+      if(!p) return protoHint('Clique sur un point existant', true);
+      const a = toPx(p.x, p.y, v), o = toPx(proto.O.x, proto.O.y, v);
+      if(Math.hypot(a.x - o.x, a.y - o.y) < TRACE_MIN_PX) return protoHint('Choisis un point plus loin de l’origine', true);
+      proto.A = p;
+      proto.deg = 0; proto.mouseDeg = null;
+      setProtoState('turn');
+    } else if(proto.state === 'turn'){
+      safe(createProtoRay, 'tracer la demi-droite');
+    }
+  }
+  function onProtoRightClick(){
+    if(proto.state === 'turn'){ proto.A = null; setProtoState('pickA'); }
+    else if(proto.state === 'pickA'){ proto.O = null; setProtoState('pickO'); }
+  }
+
+  protoLayer.addEventListener('pointermove', e=>{
+    const r = protoLayer.getBoundingClientRect();
+    proto.mouse = { x:e.clientX - r.left, y:e.clientY - r.top };
+    if(proto.state === 'turn'){
+      const d = protoMouseDeg(viewProps());
+      // The arrows keep the last word until the mouse really turns.
+      if(d !== null && d !== proto.mouseDeg){ proto.mouseDeg = d; proto.deg = d; }
+    }
+    renderProtractor();
+  });
+  protoLayer.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    const r = protoLayer.getBoundingClientRect();
+    proto.mouse = { x:e.clientX - r.left, y:e.clientY - r.top };
+    if(e.button === 0) safe(onProtoClick, 'rapporteur');
+    else if(e.button === 2) safe(onProtoRightClick, 'rapporteur');
+  });
+  protoLayer.addEventListener('contextmenu', e=>e.preventDefault());
+
+  // --- Drawing ---
+  const PCOL = { ref:'#37474f', ray:'#0d47a1', fillA:'rgba(255,160,0,.55)', fillB:'rgba(255,200,60,.3)',
+                 sep:'#e65100', tick:'#78909c', text:'#bf360c', snap:'#ff6d00', origin:'#d32f2f',
+                 sup:'#1565c0', supFill:'rgba(66,165,245,.3)' };
+  // Far point of a half-line from (px) o in px direction u, past the edge of the figure.
+  function farPx(o, u){ return { x:o.x + u.x*5000, y:o.y + u.y*5000 }; }
+  function protoDirPx(v, angle){ // unit px vector for a graph direction
+    const o = toPx(proto.O.x, proto.O.y, v);
+    const q = toPx(proto.O.x + Math.cos(angle), proto.O.y + Math.sin(angle), v);
+    const d = Math.hypot(q.x - o.x, q.y - o.y) || 1;
+    return { x:(q.x - o.x)/d, y:(q.y - o.y)/d };
+  }
+  function renderProtractor(){
+    if(!proto.active || !ggbApplet) return;
+    placeProtoLayer();
+    const v = viewProps();
+    let s = '';
+    const m = proto.mouse;
+    // Catch ring on the point the click would take.
+    if(m && (proto.state === 'pickO' || proto.state === 'pickA')){
+      const p = snapPoint(m.x, m.y, v, proto.O && proto.O.name);
+      if(p) s += `<circle cx="${p.px}" cy="${p.py}" r="13" fill="none" stroke="${PCOL.snap}" stroke-width="3"/>`;
+    }
+    if(proto.O){
+      const o = toPx(proto.O.x, proto.O.y, v);
+      // Reference half-line [OA), shown once A has been clicked (a guide
+      // only, never created): dashed in simple reading; in double reading
+      // solid, and the other half-line (its extension beyond O) dashed.
+      const refA = proto.A ? refAngle() : null;
+      if(refA !== null){
+        const u = protoDirPx(v, refA), f = farPx(o, u);
+        s += `<line x1="${o.x}" y1="${o.y}" x2="${f.x}" y2="${f.y}" stroke="${PCOL.ref}" stroke-width="3"${proto.double ? '' : ' stroke-dasharray="10 8"'}/>`;
+      }
+      if(proto.state === 'turn'){
+        const sg = Math.sign(proto.deg) || 1, n = Math.abs(proto.deg);
+        const at = deg=>{ const u = protoDirPx(v, refA + sg*deg*Math.PI/180); return u; };
+        const pt = (deg, r)=>{ const u = at(deg); return { x:o.x + u.x*r, y:o.y + u.y*r }; };
+        // Ticks every 10° (longer every 30°) on the half-circle of this side.
+        for(let k = 0; k <= 180; k += 10){
+          const a = pt(k, PROTO_R - (k % 30 ? 5 : 9)), b = pt(k, PROTO_R + (k % 30 ? 5 : 9));
+          s += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${PCOL.tick}" stroke-width="${k % 30 ? 1.5 : 2.5}"/>`;
+        }
+        let arc = '';
+        for(let k = 0; k <= 36; k++){ const q = pt(k*5, PROTO_R); arc += (k ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); }
+        s += `<path d="${arc}" fill="none" stroke="${PCOL.tick}" stroke-width="1.5" stroke-opacity=".6"/>`;
+        // Parts of 10°, in two tones, so the class can count them.
+        const part = 10;
+        for(let a0 = 0, k = 0; a0 < n; a0 += part, k++){
+          const a1 = Math.min(n, a0 + part);
+          let d = `M${o.x.toFixed(1)} ${o.y.toFixed(1)}`;
+          const sub = Math.max(2, Math.ceil((a1 - a0)/2));
+          for(let i = 0; i <= sub; i++){ const q = pt(a0 + (a1 - a0)*i/sub, PROTO_R - 1); d += `L${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }
+          s += `<path d="${d}Z" fill="${k % 2 ? PCOL.fillB : PCOL.fillA}"/>`;
+          const e = pt(a1, PROTO_R - 1);
+          s += `<line x1="${o.x}" y1="${o.y}" x2="${e.x}" y2="${e.y}" stroke="${PCOL.sep}" stroke-width="1.5"/>`;
+        }
+        if(n){
+          let d = '';
+          const sub = Math.max(2, Math.ceil(n/3));
+          for(let i = 0; i <= sub; i++){ const q = pt(n*i/sub, PROTO_R - 1); d += (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1); }
+          s += `<path d="${d}" fill="none" stroke="${PCOL.sep}" stroke-width="3"/>`;
+        }
+        // Lecture double: the extension of [OA) beyond O and the
+        // supplementary angle, in blue, with its measure.
+        if(proto.double){
+          const ue = protoDirPx(v, refA + Math.PI), fe = farPx(o, ue);
+          s += `<line x1="${o.x}" y1="${o.y}" x2="${fe.x}" y2="${fe.y}" stroke="${PCOL.ref}" stroke-width="3" stroke-dasharray="10 8"/>`;
+          const sup = 180 - n;
+          if(sup > 0){
+            let d = `M${o.x.toFixed(1)} ${o.y.toFixed(1)}`, edge = '';
+            const sub = Math.max(2, Math.ceil(sup/3));
+            for(let i = 0; i <= sub; i++){
+              const q = pt(n + sup*i/sub, PROTO_R - 1);
+              d += `L${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+              edge += (i ? 'L' : 'M') + q.x.toFixed(1) + ' ' + q.y.toFixed(1);
+            }
+            s += `<path d="${d}Z" fill="${PCOL.supFill}"/>`;
+            s += `<path d="${edge}" fill="none" stroke="${PCOL.sup}" stroke-width="3"/>`;
+          }
+          const ts = pt(n + sup/2, PROTO_R + 30);
+          s += `<text x="${ts.x}" y="${ts.y}" text-anchor="middle" dominant-baseline="middle" font-size="26" font-weight="700" fill="${PCOL.sup}" stroke="#fff" stroke-width="6" paint-order="stroke" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${sup}°</text>`;
+        }
+        // The turning half-line.
+        const u = at(n), f = farPx(o, u);
+        s += `<line x1="${o.x}" y1="${o.y}" x2="${f.x}" y2="${f.y}" stroke="${PCOL.ray}" stroke-width="4" stroke-linecap="round"/>`;
+        // The measure, at the end of the arc.
+        const t = pt(n ? n/2 : 0, PROTO_R + 30);
+        s += `<text x="${t.x}" y="${t.y}" text-anchor="middle" dominant-baseline="middle" font-size="26" font-weight="700" fill="${PCOL.text}" stroke="#fff" stroke-width="6" paint-order="stroke" font-family="-apple-system,Segoe UI,Roboto,sans-serif">${n}°</text>`;
+      }
+      s += `<circle cx="${o.x}" cy="${o.y}" r="5" fill="${PCOL.origin}" stroke="#fff" stroke-width="2"/>`;
+    }
+    protoLayer.innerHTML = s;
+  }
+
+  document.getElementById('btn-proto').addEventListener('click', ()=>safe(toggleProtractor, 'rapporteur'));
+  document.getElementById('btn-proto-double').addEventListener('click', ()=>safe(toggleProtoDouble, 'lecture double'));
+
+  // ------------------------------------------------------------------
+  // Aspect des points. L'outil regarde les lignes qui partent du point
+  // (segments, demi-droites, droites, cercles) et en déduit sa situation :
+  // isolé, extrémité, sur une ligne, sommet ou intersection. Le 1er clic
+  // donne l'aspect conseillé, les suivants font défiler les autres.
+  // ------------------------------------------------------------------
+  const aspectLayer = document.getElementById('aspect-layer');
+  // Ticks and segment ends are read back from the construction itself, so
+  // GeoGebra's undo can never leave them out of step with the tool.
+  const aspect = { active:false, mouse:null, over:null, kind:{}, bubble:null };
+  const ASPECT_TICK_PX = 7;          // demi-longueur du petit trait, en pixels
+  const ASPECT_PX = 'aspectPx';      // nombre caché : unités de la figure par pixel
+  const ASPECT_NAMES = { cross:'croix ×', plus:'croix +', dot:'point •', tick:'trait', none:'rien (nom seul)' };
+  const ASPECT_CYCLES = {
+    isole:  ['cross','dot','plus'],
+    bout:   ['tick','cross','dot'],
+    ligne:  ['tick','dot','cross'],
+    sommet: ['none','dot','cross'],
+    inter:  ['none','dot','cross']
+  };
+  const ASPECT_KIND_TEXT = { isole:'point isolé', bout:'extrémité', ligne:'point sur une ligne', sommet:'sommet', inter:'intersection' };
+
+  function splitArgs(str){
+    const out = []; let depth = 0, cur = '';
+    for(const ch of str){
+      if(ch === '[' || ch === '(') depth++;
+      if(ch === ']' || ch === ')') depth--;
+      if(ch === ',' && depth === 0){ out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    if(cur.trim()) out.push(cur.trim());
+    return out;
+  }
+  function cmdArgs(n){
+    const cs = String(ggbApplet.getCommandString(n, false) || '');
+    const m = cs.match(/^(\w+)\[(.*)\]$/);
+    return m ? { cmd:m[1], args:splitArgs(m[2]) } : null;
+  }
+  function pointXY(n){
+    try{
+      if(n && ggbApplet.exists(n) && ggbApplet.getObjectType(n) === 'point')
+        return { x:ggbApplet.getXcoord(n), y:ggbApplet.getYcoord(n) };
+    }catch(e){}
+    return null;
+  }
+  function lineCoords(n){
+    const m = ggbApplet.getXML(n).match(/<coords x="([^"]+)" y="([^"]+)" z="([^"]+)"/);
+    return m ? [+m[1], +m[2], +m[3]] : null;
+  }
+  function conicCircle(n){
+    const m = ggbApplet.getXML(n).match(/<matrix A0="([^"]+)" A1="([^"]+)" A2="([^"]+)" A3="([^"]+)" A4="([^"]+)" A5="([^"]+)"/);
+    if(!m) return null;
+    const [A0, A1, A2, A3, A4, A5] = m.slice(1).map(Number);
+    if(Math.abs(A0) < 1e-12 || Math.abs(A0 - A1) > 1e-9 || Math.abs(A3) > 1e-9) return null;
+    const cx = -A4/A0, cy = -A5/A0, r2 = cx*cx + cy*cy - A2/A0;
+    return r2 > 0 ? { cx, cy, r:Math.sqrt(r2) } : null;
+  }
+
+  // Directions in which the figure's lines leave the point, merged when
+  // they overlap: each one keeps the objects that draw it.
+  const t0 = n=>{ try{ return ggbApplet.getObjectType(n) === 'segment' && !!tickOwner(n); }catch(e){ return false; } };
+  function aspectInfo(p){
+    const v = viewProps(), tol = 3 * v.invXscale;
+    const X = ggbApplet.getXcoord(p), Y = ggbApplet.getYcoord(p);
+    const raw = [];
+    const add = (a, src)=>raw.push({ a:(a % (2*Math.PI) + 2*Math.PI) % (2*Math.PI), src });
+    safeNames(()=>ggbApplet.getAllObjectNames()).forEach(n=>{
+      if(t0(n)) return;
+      let t;
+      try{ if(!ggbApplet.getVisible(n)) return; t = ggbApplet.getObjectType(n); }catch(e){ return; }
+      if(t === 'segment' || t === 'ray' || t === 'line'){
+        const L = lineCoords(n); if(!L) return;
+        const norm = Math.hypot(L[0], L[1]); if(!norm) return;
+        if(Math.abs(L[0]*X + L[1]*Y + L[2]) / norm > tol) return;
+        let dir = Math.atan2(-L[0], L[1]);
+        const ca = cmdArgs(n);
+        const S = ca && pointXY(ca.args[0]);
+        const E = ca && pointXY(ca.args[1]);
+        if(t === 'line' || !S || (t === 'segment' && !E)){
+          add(dir, { n, type:t, how:'through' }); add(dir + Math.PI, { n, type:t, how:'through' });
+          return;
+        }
+        if(E) dir = Math.atan2(E.y - S.y, E.x - S.x);
+        else { // ray given by a vector: keep the line's sense
+          const tdir = ca.args[1];
+          try{ const vx = ggbApplet.getXcoord(tdir), vy = ggbApplet.getYcoord(tdir); if(vx || vy) dir = Math.atan2(vy, vx); }catch(e){}
+        }
+        const len = t === 'segment' ? Math.hypot(E.x - S.x, E.y - S.y) : Infinity;
+        const along = (X - S.x)*Math.cos(dir) + (Y - S.y)*Math.sin(dir);
+        if(Math.abs(along) <= tol) add(dir, { n, type:t, how:'end', end:'start' });
+        else if(t === 'segment' && Math.abs(along - len) <= tol) add(dir + Math.PI, { n, type:t, how:'end', end:'end' });
+        else if(along > 0 && along < len){ add(dir, { n, type:t, how:'through' }); add(dir + Math.PI, { n, type:t, how:'through' }); }
+      } else if(t === 'circle' || t === 'arc' || t === 'conic' || t === 'conicpart'){
+        const C = conicCircle(n); if(!C) return;
+        if(Math.abs(Math.hypot(X - C.cx, Y - C.cy) - C.r) > tol) return;
+        const tg = Math.atan2(Y - C.cy, X - C.cx) + Math.PI/2;
+        add(tg, { n, type:'circle', how:'through' }); add(tg + Math.PI, { n, type:'circle', how:'through' });
+      }
+    });
+    raw.sort((a, b)=>a.a - b.a);
+    const EPS = 3 * Math.PI/180;
+    const branches = [];
+    raw.forEach(r=>{
+      const b = branches.find(b=>{ const d = Math.abs(b.a - r.a); return Math.min(d, 2*Math.PI - d) < EPS; });
+      if(b) b.srcs.push(r.src); else branches.push({ a:r.a, srcs:[r.src] });
+    });
+    let kind;
+    if(branches.length === 0) kind = 'isole';
+    else if(branches.length === 1) kind = 'bout';
+    else if(branches.length === 2){
+      const d = Math.abs(branches[0].a - branches[1].a);
+      kind = Math.abs(Math.min(d, 2*Math.PI - d) - Math.PI) < EPS ? 'ligne' : 'sommet';
+    } else kind = branches.some(b=>b.srcs.some(s=>s.how === 'end')) ? 'sommet' : 'inter';
+    return { kind, branches };
+  }
+
+  function tickOwner(n){
+    const m = String(ggbApplet.getCommandString(n, false) || '').match(/^Segment\[(.+?) \+ \d+aspectPx /);
+    return m ? m[1] : null;
+  }
+  function ticksOf(p){
+    return safeNames(()=>ggbApplet.getAllObjectNames('segment')).filter(n=>tickOwner(n) === p);
+  }
+  // Segment ends at p that wear the small perpendicular line.
+  function endsOf(p, onlyLine){
+    const out = [];
+    safeNames(()=>ggbApplet.getAllObjectNames('segment')).forEach(n=>{
+      if(tickOwner(n)) return;
+      const ca = cmdArgs(n); if(!ca || ca.cmd !== 'Segment') return;
+      ['start', 'end'].forEach((end, k)=>{
+        if(ca.args[k] !== p) return;
+        const tag = end === 'start' ? 'startStyle' : 'endStyle';
+        const m = ggbApplet.getXML(n).match(new RegExp('<' + tag + ' val="([^"]+)"'));
+        if(!onlyLine || (m && m[1] === 'line')) out.push({ n, end });
+      });
+    });
+    return out;
+  }
+  function setSegEnd(n, end, val){
+    if(!ggbApplet.exists(n)) return;
+    const tag = end === 'start' ? 'startStyle' : 'endStyle';
+    const x = ggbApplet.getXML(n);
+    const re = new RegExp('<' + tag + '[^>]*/>');
+    ggbApplet.evalXML(re.test(x) ? x.replace(re, `<${tag} val="${val}"/>`)
+                                 : x.replace('</element>', `\t<${tag} val="${val}"/>\n</element>`));
+  }
+  function ensureAspectPx(){
+    if(ggbApplet.exists(ASPECT_PX)) return;
+    ggbApplet.evalCommand(`${ASPECT_PX}=(x(Corner(3))-x(Corner(1)))/x(Corner(5))`);
+    ggbApplet.setVisible(ASPECT_PX, false);
+    ggbApplet.setAuxiliary(ASPECT_PX, true);
+  }
+  // A short tick across the line at the point, the same length on screen
+  // whatever the zoom, and dragged along with the point.
+  function makeTick(p, src){
+    ensureAspectPx();
+    const dir = src.type === 'circle' ? `UnitVector(${p}-Center(${src.n}))` : `UnitOrthogonalVector(${src.n})`;
+    const k = `${ASPECT_TICK_PX}*${ASPECT_PX}*${dir}`;
+    const name = ggbApplet.evalCommandGetLabels(`Segment(${p}+${k},${p}-${k})`);
+    if(!name) return;
+    const hex = String(ggbApplet.getColor(src.n) || '#000000').replace('#', '');
+    ggbApplet.setColor(name, parseInt(hex.slice(0,2),16) || 0, parseInt(hex.slice(2,4),16) || 0, parseInt(hex.slice(4,6),16) || 0);
+    ggbApplet.setLineThickness(name, ggbApplet.getLineThickness(src.n));
+    ggbApplet.setLabelVisible(name, false);
+    ggbApplet.setAuxiliary(name, true);
+    ggbApplet.setFixed(name, true, false);
+  }
+  function aspectClear(p){
+    ticksOf(p).forEach(t=>{ try{ ggbApplet.deleteObject(t); }catch(e){} });
+    endsOf(p, true).forEach(s=>{ try{ setSegEnd(s.n, s.end, 'default'); }catch(e){} });
+  }
+  // The aspect the point wears right now, read from the figure.
+  function currentAspect(p){
+    if(ticksOf(p).length || endsOf(p, true).length) return 'tick';
+    if(ggbApplet.getPointSize(p) <= 1) return 'none';
+    return { 1:'cross', 3:'plus', 0:'dot' }[ggbApplet.getPointStyle(p)] || null;
+  }
+  function aspectApply(p, a, info){
+    aspectClear(p);
+    const size = parseInt(pointSizeInput.value, 10) || 5;
+    const mark = (style, sz)=>{ ggbApplet.setPointStyle(p, style); ggbApplet.setPointSize(p, sz); };
+    if(a === 'cross') mark(1, size);
+    else if(a === 'plus') mark(3, size);
+    else if(a === 'dot') mark(0, size);
+    else if(a === 'none') mark(0, 1);     // the point fades under the lines, its name stays
+    else if(a === 'tick'){
+      mark(0, 1);
+      const b = info.branches[0];
+      const ends = info.kind === 'bout' ? b.srcs.filter(s=>s.how === 'end' && s.type === 'segment') : [];
+      if(ends.length) ends.forEach(s=>setSegEnd(s.n, s.end, 'line'));
+      else makeTick(p, b.srcs[0]);
+    }
+  }
+
+  function placeAspectLayer(){
+    const c = graphCanvas();
+    if(!c) return;
+    const r = c.getBoundingClientRect();
+    const st = document.getElementById('stage').getBoundingClientRect();
+    Object.assign(aspectLayer.style, {
+      left:(r.left - st.left) + 'px', top:(r.top - st.top) + 'px',
+      width:r.width + 'px', height:r.height + 'px'
+    });
+  }
+  function aspectHint(text, warn){
+    compassHint.textContent = text || 'Clique sur un point pour changer son aspect  ·  Échap : ranger';
+    compassHint.classList.toggle('warn', !!warn);
+    compassHint.classList.add('on');
+    clearTimeout(compassHint._t);
+    if(warn) compassHint._t = setTimeout(()=>{ if(aspect.active) aspectHint(); }, 1800);
+  }
+  function stepAspect(p, dir){
+    const info = aspectInfo(p), cyc = ASPECT_CYCLES[info.kind];
+    const cur = cyc.indexOf(currentAspect(p));
+    const fresh = aspect.kind[p] !== info.kind || cur < 0;
+    const i = fresh ? (dir > 0 ? 0 : cyc.length - 1) : (cur + dir + cyc.length) % cyc.length;
+    return { info, cyc, i };
+  }
+  function aspectHover(){
+    const m = aspect.mouse; if(!m) return;
+    const p = snapPoint(m.x, m.y, viewProps());
+    const name = p ? p.name : null;
+    aspectLayer.classList.toggle('over', !!p);
+    if(name === aspect.over) return;
+    aspect.over = name;
+    if(!name){ aspectHint(); return; }
+    const { info, cyc, i } = stepAspect(name, 1);
+    aspectHint(`${name} : ${ASPECT_KIND_TEXT[info.kind]}  ·  clic : ${ASPECT_NAMES[cyc[i]]}${i === 0 ? ' (conseillé)' : ''}`);
+  }
+  function aspectClick(dir){
+    const m = aspect.mouse; if(!m) return;
+    const p = snapPoint(m.x, m.y, viewProps());
+    if(!p){ aspectHint('Clique sur un point', true); return; }
+    const { info, cyc, i } = stepAspect(p.name, dir);
+    aspectApply(p.name, cyc[i], info);
+    aspect.kind[p.name] = info.kind;
+    ggbApplet.setUndoPoint();
+    aspect.bubble = { name:p.name, text:ASPECT_NAMES[cyc[i]] + (i === 0 ? ' (conseillé)' : '') };
+    clearTimeout(aspect.bubbleT);
+    aspect.bubbleT = setTimeout(()=>{ aspect.bubble = null; renderAspect(); }, 1600);
+    aspect.over = null; aspectHover();
+    renderAspect();
+  }
+  function renderAspect(){
+    if(!aspect.active) return;
+    placeAspectLayer();
+    let s = '';
+    const b = aspect.bubble;
+    if(b && ggbApplet.exists(b.name)){
+      const v = viewProps();
+      const q = toPx(ggbApplet.getXcoord(b.name), ggbApplet.getYcoord(b.name), v);
+      const w = 12 + b.text.length * 9.5, x = q.x + 14, y = q.y - 44;
+      s += `<rect x="${x}" y="${y}" width="${w}" height="30" rx="8" fill="#fffde7" stroke="#f9a825" stroke-width="2"/>`
+         + `<text x="${x + w/2}" y="${y + 21}" text-anchor="middle" font-size="17" font-weight="700" fill="#212121" font-family="system-ui,sans-serif">${b.text}</text>`;
+    }
+    aspectLayer.innerHTML = s;
+  }
+
+  function showAspect(){
+    if(!ggbApplet) return;
+    document.getElementById('menu-aspect').open = true;
+    if(compass.active) putDownCompass();
+    if(proto.active) putDownProtractor();
+    aspect.active = true;
+    aspect.over = null; aspect.bubble = null;
+    ggbApplet.setMode(0);
+    placeAspectLayer();
+    aspectLayer.classList.add('on');
+    document.getElementById('btn-aspect').classList.add('active');
+    aspectHint();
+    renderAspect();
+  }
+  function putDownAspect(){
+    if(!aspect.active) return;
+    aspect.active = false;
+    aspectLayer.classList.remove('on', 'over');
+    aspectLayer.innerHTML = '';
+    compassHint.classList.remove('on');
+    document.getElementById('btn-aspect').classList.remove('active');
+  }
+  function toggleAspect(){ if(aspect.active) putDownAspect(); else showAspect(); }
+  function aspectAll(){
+    if(!ggbApplet) return;
+    let n = 0;
+    allPointNames().forEach(p=>{
+      try{
+        if(!ggbApplet.getVisible(p)) return;
+        const info = aspectInfo(p), cyc = ASPECT_CYCLES[info.kind];
+        aspectApply(p, cyc[0], info);
+        aspect.kind[p] = info.kind;
+        n++;
+      }catch(e){}
+    });
+    ggbApplet.setUndoPoint();
+    toast(`Aspect conseillé appliqué à ${n} point${n > 1 ? 's' : ''}`);
+  }
+
+  aspectLayer.addEventListener('pointermove', e=>{
+    const r = aspectLayer.getBoundingClientRect();
+    aspect.mouse = { x:e.clientX - r.left, y:e.clientY - r.top };
+    safe(aspectHover, 'aspect');
+  });
+  aspectLayer.addEventListener('pointerdown', e=>{
+    e.preventDefault();
+    const r = aspectLayer.getBoundingClientRect();
+    aspect.mouse = { x:e.clientX - r.left, y:e.clientY - r.top };
+    if(e.button === 0) safe(()=>aspectClick(1), 'aspect');
+    else if(e.button === 2) safe(()=>aspectClick(-1), 'aspect');
+  });
+  aspectLayer.addEventListener('contextmenu', e=>e.preventDefault());
+  document.getElementById('btn-aspect').addEventListener('click', ()=>safe(toggleAspect, 'aspect'));
+  document.getElementById('btn-aspect-all').addEventListener('click', ()=>safe(aspectAll, 'aspect'));
+
   document.getElementById('btn-fullscreen').addEventListener('click', ()=>{
     const stage = document.getElementById('stage');
     if(!document.fullscreenElement){
