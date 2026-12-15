@@ -1,0 +1,169 @@
+ÉTIEZ|Vous existiez.
+PAYE|Salaire, ou il règle.
+FASSE|Qu'il réalise.
+PRÊTE|Parée, ou il avance de l'argent.
+NOIRS|Pas blancs.
+JOLI|Beau.
+AMENÉ|Conduit jusqu'ici.
+GORGE|Elle se serre, ou vallée étroite.
+AGENT|De police, ou secret.
+SABLE|Il coule dans le sablier.
+HERBE|Verte, au pré.
+VÉCU|Existé.
+BAR|Poisson, ou comptoir.
+CRIE|Il hurle.
+NULLE|Ni gagnante ni perdante.
+SOI|Chacun pour ___.
+TENTE|De camping, ou il essaie.
+GÊNE|Il dérange.
+GÈNE|Porteur de l'hérédité.
+ADIEU|Au revoir pour toujours.
+RENDS|Je redonne.
+NEUF|Pas usé, ou après huit.
+VENUS|Arrivés.
+CRIS|De joie ou de peur.
+NOMS|Prénom et ___.
+DEMI|La moitié.
+FAITS|Événements.
+DIRAI|Je prononcerai.
+ÉTAGE|Au-dessus du rez-de-chaussée.
+RICHE|Fortuné.
+CENTS|Deux ___ ans.
+BREF|En résumé.
+VIVE|Rapide, ou ___ les vacances !
+RENDU|Redonné.
+LORS|À ce moment-là.
+SOMME|Résultat de l'addition, ou petite sieste.
+PRÊTS|Parés.
+FORTE|Solide.
+VERRA|Il apercevra.
+CLÉ|Elle ouvre, ou de sol.
+MIDI|Douze heures.
+VINT|Il arriva.
+CHÈRE|Coûteuse.
+FOLIE|Démence.
+SEC|Pas mouillé.
+FINIT|Il termine.
+LANCE|Il jette, ou arme du chevalier.
+CROIX|Elle marque l'endroit.
+TAXI|Voiture avec chauffeur.
+SOIN|Attention.
+IRAI|Je me rendrai.
+VAGUE|Flou, ou dans la mer.
+PUT|Il fut capable.
+SEREZ|Vous existerez.
+BU|Avalé.
+SAUTE|Il bondit.
+SERRE|Il presse, ou abri des plantes.
+EXACT|Juste.
+JAMBE|Elle a son genou.
+AUREZ|Vous posséderez.
+GAMIN|Gosse.
+BRÛLE|Il flambe.
+MINE|De crayon, ou d'or.
+TAIS|Garde le silence !
+NUITS|Elles sont noires.
+OBJET|Chose.
+VOLER|Planer, ou dérober.
+LAMPE|Elle éclaire.
+QUELS|Interrogatif pluriel.
+BAIN|On s'y plonge.
+ARRÊT|De bus.
+TOILE|D'araignée, ou de peintre.
+LOURD|Pas léger.
+SUIVI|Accompagné.
+TYPES|Genres.
+MIEN|À moi.
+LÉGER|Pas lourd.
+MINCE|Pas épais.
+FALLU|Été nécessaire.
+BÊTES|Animaux.
+BASE|D'un triangle.
+VESTE|Elle a des manches.
+TRACE|Empreinte, ou il dessine.
+FIXE|Immobile.
+FICHE|Feuille d'exercices.
+QUEUE|Du chat, ou file d'attente.
+AISE|Confort.
+CUIR|Peau tannée.
+CHAMP|De blé.
+PRÉVU|Planifié.
+FIER|Orgueilleux.
+JETTE|Il lance.
+TENU|Gardé.
+LISTE|Énumération.
+TITRE|Il coiffe la page.
+BASSE|Pas haute.
+PASSA|Il traversa.
+REINE|Pièce d'échecs.
+SENTI|Flairé.
+AUBE|Le jour se lève.
+VIEIL|___ homme.
+REPOS|Pause.
+NU|Sans vêtement.
+LONGS|Pas courts.
+TÊTES|Elles ont leurs idées.
+SYMPA|Aimable, familièrement.
+JETÉ|Lancé.
+CRÂNE|Boîte à idées.
+AMUSE|Il divertit.
+TAPIS|Il couvre le sol.
+PÂLE|Blême.
+LIEUX|Endroits.
+FILMS|Ils se projettent.
+FUMÉE|Il n'y en a pas sans feu.
+GÉNIE|Il sort de la lampe.
+ZONE|Région.
+CRISE|De nerfs.
+SACHE|Qu'il connaisse.
+DORT|Il fait la sieste.
+AIMEZ|Vous adorez.
+CLUB|Association.
+ROULE|Il avance sur roues.
+COÛTE|Il vaut.
+PENSA|Il réfléchit, au passé.
+DATE|Jour, mois et année.
+SERVI|Utile, ou à table.
+DISE|Qu'il prononce.
+CRIER|Hurler.
+PISTE|De ski, ou indice.
+UNS|Les ___ et les autres.
+VUS|Aperçus.
+STYLE|Manière d'écrire.
+LYCÉE|Après le collège.
+QUART|Un sur quatre.
+MODE|Elle passe, ou valeur la plus fréquente.
+COMTE|Noble.
+PARUT|Il sembla.
+CURE|Traitement.
+DAMES|Jeu de pions.
+ROMAN|Long récit.
+JEUX|De société.
+ROSES|Fleurs.
+LUTTE|Combat.
+SAINT|Fêté au calendrier.
+ACTE|Partie d'une pièce.
+PIS|Tant ___ !
+BLEUE|Couleur du ciel, au féminin.
+PAIE|Salaire.
+ROND|Cercle.
+PAGES|Elles se tournent.
+MENÉ|Conduit.
+ABRI|Refuge.
+NUE|Dévêtue, ou nuage.
+COLLE|Il fixe, ou question difficile.
+PARIE|Il mise.
+SIÈGE|Chaise.
+USINE|Fabrique.
+VACHE|Elle rumine.
+BARBE|Poils du menton.
+MALIN|Rusé.
+SUCRE|Il adoucit.
+SOUPE|Potage.
+AYEZ|Possédez !
+RATE|Il manque, ou organe.
+CHOC|Collision.
+POIL|On le coupe en quatre.
+DOUZE|Une douzaine.
+HÂTE|Empressement.
+PARC|Jardin public.

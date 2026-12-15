@@ -1,0 +1,140 @@
+UT|Ancien nom du do.
+US|Les ___ et coutumes.
+RU|Petit ruisseau.
+RI|Il a ___ aux éclats.
+CI|___-dessous.
+GO|Jeu de pions venu d'Asie.
+CM|Centimètre, en abrégé.
+MM|Millimètre, en abrégé.
+BI|Deux fois, en préfixe.
+IF|Arbre toujours vert.
+PI|3,14 et des poussières.
+MÛ|Mis en mouvement.
+EUE|Possédée.
+HA|Hectare, en abrégé.
+FA|Note avant sol.
+ORS|Métaux précieux.
+MUA|Il changea de peau.
+SOC|Lame de charrue.
+SPA|Bain bouillonnant.
+BÉE|Bouche ___ : ébahie.
+BOA|Serpent, ou écharpe de plumes.
+DRU|Épais et serré.
+SOT|Idiot.
+SUS|En ___ : en plus.
+USA|Il employa jusqu'à l'usure.
+NÉS|Venus au monde.
+COR|Instrument à vent, ou durillon.
+EURO|Monnaie européenne.
+SUE|Elle transpire.
+RAS|À ___ bord.
+RUA|Il se précipita.
+ARE|Cent mètres carrés.
+LAS|Fatigué.
+GAG|Situation comique.
+AGI|Passé à l'action.
+PIN|Arbre à aiguilles.
+GÎT|Ci-___.
+RÉGNA|Il fut roi.
+OLA|Vague dans les tribunes.
+IRE|Colère, en langage soutenu.
+EUES|Possédées.
+YEN|Monnaie japonaise.
+PLI|Le papier en garde la marque.
+ANIS|Il parfume les bonbons.
+LIN|Tissu, ou fleur bleue.
+ROC|Rocher.
+ÉDEN|Paradis.
+UNES|Premières pages des journaux.
+RAP|Musique parlée.
+LUE|Parcourue des yeux.
+EGO|Le moi.
+ADO|Collégien, familièrement.
+DOC|Docteur, familièrement.
+ÂNES|Ils braient.
+RUMBA|Danse cubaine.
+PORC|Queue en tire-bouchon.
+TAG|Graffiti signé.
+MAT|Échec et ___, ou pas brillant.
+BUE|Avalée.
+ACE|Service gagnant.
+CALE|Il bloque, ou fond du bateau.
+SAX|Saxophone, en bref.
+TOP|Signal de départ.
+MIEL|Œuvre d'abeille.
+BUG|Erreur informatique.
+REZ|___-de-chaussée.
+COI|Muet de surprise.
+ODE|Poème lyrique.
+GAI|Joyeux.
+GUI|On s'embrasse dessous au Nouvel An.
+POP|Musique populaire.
+DÉNI|Refus d'admettre.
+DUC|Noble, ou hibou.
+VEAU|Petit de la vache.
+ÉCU|Ancienne pièce, ou bouclier.
+RELU|Lu une deuxième fois.
+TARI|À sec.
+ALU|Aluminium, en bref.
+FUI|Échappé.
+NUÉE|Grand nuage.
+POU|Il gratte la tête.
+PIEU|Piquet.
+TIC|Mouvement involontaire.
+DEMIE|Une heure et ___.
+BIO|Sans pesticide.
+TRAM|Il roule sur rails en ville.
+TAU|Lettre grecque.
+SUER|Transpirer.
+ÉCUEIL|Rocher dangereux, ou obstacle.
+DINDON|Il fait la roue.
+SET|Manche de tennis.
+ARTS|Plastiques, au collège.
+GYM|Sport en salle.
+ÉCUS|Anciennes pièces.
+UNIR|Rassembler.
+GRÉ|De bon ___.
+STAR|Vedette.
+VEINE|Chance, ou vaisseau sanguin.
+SÈVE|Sang des plantes.
+PUB|Réclame.
+MOTO|Deux roues à moteur.
+MUE|Changement de voix.
+LUS|Parcourus des yeux.
+PIC|Sommet pointu, ou oiseau.
+FÉES|Elles ont des baguettes.
+THÉS|Infusions.
+POLO|Chemise, ou sport à cheval.
+AUTO|Voiture.
+SONO|Haut-parleurs.
+TACT|Délicatesse.
+ROCS|Rochers.
+LAÏC|Pas religieux.
+CITA|Il mentionna.
+NIES|Tu contestes.
+ETC|Et ainsi de suite.
+LET|Balle à rejouer, au tennis.
+SIS|Situé.
+DUS|Que l'on doit.
+DURCI|Rendu dur.
+RAI|Rayon de lumière.
+TORDUE|Pas droite.
+FOC|Voile triangulaire.
+ACCROC|Déchirure, ou incident.
+SIED|Il convient.
+NÉES|Venues au monde.
+BUES|Avalées.
+USÉES|Abîmées à force.
+TIEN|À toi.
+BAI|Cheval brun-rouge.
+DÉPOSA|Il posa.
+REBUT|Déchet.
+LANÇA|Il jeta.
+POLIES|Lisses, ou bien élevées.
+ÔTERA|Il retirera.
+ANIMÉE|Vivante.
+DARD|Aiguillon de guêpe.
+PLUT|Il fut agréable, ou il tomba de l'eau.
+NACRÉE|Irisée comme une perle.
+ÉVITA|Il esquiva.
+RUENT|Ils se précipitent.

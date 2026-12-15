@@ -1,0 +1,18 @@
+# Titre de la grille (première ligne commençant par « titre : »)
+titre : Les angles
+# Une ligne par mot :  MOT : définition   (les accents du mot sont retirés dans la grille)
+ANGLE : Figure formée par deux demi-droites de même origine.
+SOMMET : Origine commune des deux côtés d'un angle.
+CÔTÉ : Chacune des deux demi-droites qui forment un angle.
+RAPPORTEUR : Instrument qui sert à mesurer un angle.
+DEGRÉ : Unité de mesure des angles.
+AIGU : Se dit d'un angle dont la mesure est comprise entre 0° et 90°.
+OBTUS : Se dit d'un angle dont la mesure est comprise entre 90° et 180°.
+DROIT : Se dit d'un angle qui mesure 90°.
+PLAT : Se dit d'un angle qui mesure 180°.
+ÉQUERRE : Instrument qui permet de tracer ou de vérifier un angle droit.
+BISSECTRICE : Demi-droite qui partage un angle en deux angles de même mesure.
+CENTRE : Point du rapporteur que l'on place sur le sommet de l'angle.
+GRADUATION : Chacun des traits du rapporteur repérés par un nombre.
+ORIGINE : Point de départ d'une demi-droite.
+MESURE : Nombre de degrés d'un angle.

@@ -1,0 +1,3468 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mots croisés</title>
+<style>
+  :root { --t: 52px; --ap: 30px; --cm: 0.8cm; --bleu: #1a5fb4; --jaune: #fff3b0; --jaune-fort: #ffd84d; --sable: #f6f0e4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #222; background: var(--sable); }
+  button { font-family: inherit; }
+  .cache { display: none !important; }
+
+  /* ---------- accueil ---------- */
+  #accueil { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  #accueil h1 { font-size: 2.6em; margin: 0 0 6px; }
+  #accueil .sous { font-size: 1.15em; margin-bottom: 34px; }
+  .portes { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+  .porte { width: 300px; padding: 34px 20px; border-radius: 18px; border: 3px solid var(--bleu); background: #fff; cursor: pointer;
+           display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: inherit; color: #222;
+           box-shadow: 0 4px 14px rgba(0,0,0,.08); transition: transform .1s; }
+  .porte:hover { transform: translateY(-3px); background: #f3f7fd; }
+  .porte .ico { font-size: 3.4em; line-height: 1; }
+  .porte b { font-size: 1.8em; color: var(--bleu); }
+  .porte span:last-child { font-size: 1.05em; color: #555; }
+  .porte.prof { border-color: #8a5a2b; } .porte.prof b { color: #8a5a2b; } .porte.prof:hover { background: #fbf6f0; }
+  #cadenas { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  #cadenas .panneau { width: 340px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+  #cadenas h2 { margin-top: 2px; }
+  .erreur-mdp { color: #a01010; min-height: 1.2em; margin: 6px 0 0; }
+  .mode { font-size: .6em; vertical-align: middle; padding: 3px 10px; border-radius: 12px; background: var(--bleu); color: #fff; }
+  .mode.prof { background: #8a5a2b; }
+
+  /* ---------- mode élève ---------- */
+  #eleve { padding: 14px 22px 30px; }
+  .choix-eleve { max-width: 860px; margin: 0 auto; padding: 18px 26px 24px; }
+  .choix-eleve h2 { font-size: 1.25em; margin: 18px 0 8px; }
+  .choix-eleve h2:first-child { margin-top: 4px; }
+  .puces { display: flex; flex-wrap: wrap; gap: 9px; }
+  .puces button { font-size: 1.12em; padding: 11px 18px; border-radius: 26px; border: 2px solid #bbb; background: #fff; cursor: pointer; font-family: inherit; }
+  .puces button:hover { border-color: var(--bleu); }
+  .puces button.oui { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+  .selecteurs { display: flex; gap: 16px; flex-wrap: wrap; }
+  .selecteurs > div { flex: 1 1 200px; }
+  .puces button.sel { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .puces button.sel.oui { background: #eef4fd; color: #1a5fb4; }
+  .puces button.sel .x { font-weight: normal; color: #888; padding: 0 4px; }
+  #voile { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 14px; }
+  .fenetre-choix { width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+  .fc-tete { display: flex; justify-content: space-between; align-items: center; }
+  .fc-tete h2 { margin: 0; }
+  #fcListe { overflow: auto; margin-top: 12px; }
+  #fcListe h3 { margin: 12px 0 6px; font-size: 1em; color: #555; }
+  #fcListe .puces button small { color: #888; font-weight: normal; }
+  #fcListe .puces button.oui small { color: #dfe9f7; }
+  .code-prof { max-width: 820px; margin: 0 auto; }
+  .code-prof .ligne { margin-bottom: 10px; }
+  .code-boite { display: flex; align-items: center; gap: 14px; margin: 16px 0 6px; padding: 14px 18px; background: #fff8e1; border: 2px dashed #e0a800; border-radius: 12px; font-size: 1.2em; }
+  .code-boite b { font-size: 1.9em; letter-spacing: 4px; font-family: "Courier New", monospace; }
+  .avec-code h2 { margin-top: 4px; }
+  .code-saisie { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #eleve .code-saisie input#elCode { flex: none; width: 300px; font-size: 1.7em; letter-spacing: 4px; font-family: "Courier New", monospace; text-transform: uppercase; width: 290px; padding: 8px 12px; }
+  .code-saisie .gros { margin-top: 0; }
+  .el-portes { min-height: 60vh; align-items: center; }
+  .retour-choix { float: right; }
+  .choix-eleve h2.petit { font-size: 1.1em; }
+  .mode-saisie { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 8px 12px; border-radius: 8px; font-size: 1.02em;
+                 background: #eef4fd; border: 2px solid #9bb8e3; }
+  .mode-saisie.def { background: #eaf6ec; border-color: #7cc08a; }
+  .mode-saisie.mot { background: #f4ecfb; border-color: #b393d8; }
+  .mode-saisie.edit { background: #fff4e0; border-color: #e0a800; }
+  .mode-saisie .txt { flex: 1; }
+  .mode-saisie button { flex: none; border: 1px solid #999; background: #fff; border-radius: 6px; cursor: pointer; padding: 3px 9px; }
+  .style-devinette { background: #fff8e1; border-left: 4px solid #e0a800; padding: 8px 12px; margin: 6px 0 12px; }
+  .ouv { font-size: .8em; letter-spacing: -1px; color: #b0b0b0; margin-left: 4px; white-space: nowrap; }
+  .ouv.o2 { color: #d08a00; } .ouv.o3 { color: #c01c28; }
+  .credit { font-size: .75em; color: #8a8170; text-align: center; margin-top: 18px; }
+  .credit a { color: inherit; }
+  .regle-txt { background: #f4f7fb; border-left: 4px solid var(--bleu); padding: 8px 12px; margin: 10px 0 0; line-height: 1.4; }
+  .regle-badge { font-size: .95em; padding: 4px 11px; border-radius: 14px; background: #eef4fd; border: 1px solid #bcd3f3; white-space: nowrap; }
+  button.gros { margin-top: 16px; font-size: 1.5em; padding: 14px 40px; border-radius: 14px; border: none; background: #2e8b3a; color: #fff;
+                font-weight: bold; cursor: pointer; font-family: inherit; }
+  button.gros:hover { background: #24702e; }
+  button.gros:disabled { background: #aaa; cursor: default; }
+
+  /* ---------- en-tête et onglets ---------- */
+  #entete { display: flex; align-items: center; gap: 22px; padding: 14px 22px 0; flex-wrap: wrap; }
+  #entete h1 { margin: 0; font-size: 1.6em; }
+  #onglets { display: flex; gap: 6px; }
+  #onglets button { font-size: 1.05em; padding: 9px 16px; border: 2px solid #bbb; border-radius: 9px; background: #fff; cursor: pointer; }
+  #onglets button.actif { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+
+  /* ---------- éditeur ---------- */
+  #editeur, #prof { padding: 14px 22px 30px; }
+  .sous { color: #666; margin: 0 0 14px; }
+  .cols { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .panneau { background: #fff; border-radius: 10px; padding: 14px 18px; }
+  .panneau h2 { font-size: 1.2em; margin: 2px 0 8px; }
+  #pioche { flex: 1 1 400px; max-width: 560px; }
+  #saisie { flex: 1 1 380px; max-width: 560px; }
+  #apercu { flex: 1 1 380px; }
+
+  /* ---------- banque : étiquettes de matière, listes ---------- */
+  .mat { display: inline-block; font-size: .78em; font-weight: bold; padding: 2px 7px; border-radius: 10px; color: #fff; background: #777; white-space: nowrap; vertical-align: 1px; }
+  .niv { display: inline-block; font-size: .78em; padding: 1px 6px; border-radius: 10px; border: 1px solid #aaa; color: #555; white-space: nowrap; }
+  .theme { color: #777; font-size: .85em; font-style: italic; }
+  .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .filtres select, .filtres input { width: auto; flex: 1 1 120px; font-size: .95em; padding: 6px 8px; }
+  .liste-mots { max-height: 520px; overflow: auto; border: 1px solid #e3e3e3; border-radius: 8px; }
+  .mot-bloc { padding: 8px 10px; border-bottom: 1px solid #eee; }
+  .mot-bloc:last-child { border-bottom: none; }
+  .mot-bloc .m { font-weight: bold; font-size: 1.05em; letter-spacing: .5px; }
+  .def-ligne { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0 2px 4px; line-height: 1.35; }
+  .def-ligne input[type=checkbox] { width: 20px; height: 20px; margin: 1px 0 0; flex: none; cursor: pointer; }
+  .def-ligne label { font-weight: normal; margin: 0; display: inline; cursor: pointer; }
+  .def-ligne.moi { background: #fff8e0; border-radius: 6px; }
+  .compte { color: #555; font-size: .92em; margin: 6px 0; }
+  .petit { font-size: .85em; padding: 4px 9px !important; }
+  #prof .cols > .panneau { flex: 1 1 440px; max-width: 860px; margin: 0 auto; }
+  .banque-repli { max-width: 860px; margin: 18px auto 0; }
+  .banque-repli summary { cursor: pointer; list-style: none; }
+  .banque-repli summary::-webkit-details-marker { display: none; }
+  .banque-repli summary h2 { display: inline; margin: 0; }
+  .banque-repli summary::before { content: "▸ "; font-size: 1.2em; }
+  .banque-repli[open] summary::before { content: "▾ "; }
+  .banque-repli[open] summary { margin-bottom: 10px; }
+  #mesAjouts .actions-mini { flex-wrap: wrap; justify-content: flex-end; max-width: 300px; }
+  #prof textarea { height: 110px; font-family: inherit; font-size: 1em; }
+  .ligne2 { display: flex; gap: 10px; }
+  .ligne2 > div { flex: 1; }
+  #dejaLa { margin-top: 8px; }
+  #blocFormes { margin-top: 10px; background: #f7f7f7; border-radius: 8px; padding: 6px 10px; }
+  #blocFormes summary { cursor: pointer; font-weight: bold; }
+  #tabFormes { margin: 6px 0; }
+  .forme-bloc { background: #fff; border: 1px solid #ddd; border-radius: 7px; padding: 5px 6px; margin-bottom: 5px; }
+  .forme-ligne { display: flex; gap: 5px; align-items: center; }
+  .forme-bloc input { font-size: .95em; padding: 4px 7px; border-width: 1.5px; }
+  .forme-ligne input[data-k=f] { flex: 1 1 45%; font-weight: bold; letter-spacing: .5px; }
+  .forme-ligne input[data-k=t] { flex: 1 1 45%; color: #555; }
+  .forme-bloc input[data-k=d] { margin-top: 4px; }
+  .forme-bloc button { flex: none; border: 1px solid #aaa; background: #fff; border-radius: 6px; cursor: pointer; padding: 3px 8px; }
+  select.forme { width: auto; font-size: .85em; padding: 2px 4px; border-width: 1.5px; flex: none; max-width: 190px; }
+  #dejaLa .boite { background: #eef4fd; border: 1px solid #bcd3f3; border-radius: 8px; padding: 8px 11px; }
+  #mesAjouts .def-ligne { justify-content: space-between; }
+  .actions-mini { display: flex; gap: 4px; flex: none; }
+  .actions-mini button { font-size: .85em; padding: 3px 8px; border: 1px solid #aaa; border-radius: 6px; background: #fff; cursor: pointer; }
+  .vide-msg { color: #888; font-style: italic; padding: 10px; }
+  .mot-bloc .tete { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nbdef { font-size: .8em; color: #7a4b00; background: #fdecc8; border-radius: 10px; padding: 1px 8px; }
+  button.plus { margin-left: auto; font-size: .8em; padding: 2px 8px; border: 1px solid #9bb8e3; color: var(--bleu); background: #fff; border-radius: 6px; cursor: pointer; }
+  button.plus:hover { background: #eef4fd; }
+  .def-ligne button.plus { flex: none; }
+  .def-ligne button.autre-mot { opacity: .55; }
+  .def-ligne:hover button.autre-mot { opacity: 1; }
+  .pl-on { color: #7a4b00; font-size: .85em; }
+  label { font-weight: bold; display: block; margin: 8px 0 4px; }
+  input[type=text], select { font-size: 1.05em; padding: 7px 9px; border: 2px solid #bbb; border-radius: 7px; width: 100%; }
+  textarea { width: 100%; height: 380px; font-family: Menlo, Consolas, monospace; font-size: .95em; line-height: 1.45;
+             padding: 9px; border: 2px solid #bbb; border-radius: 7px; resize: vertical; }
+  .aide { color: #666; font-size: .9em; margin: 4px 0; }
+  .barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .barre button, .bt { font-size: 1em; padding: 8px 13px; border-radius: 8px; border: 2px solid #888; background: #fff; cursor: pointer; }
+  .barre button:hover, .bt:hover { background: #eee; }
+  .barre button.principal, .bt.principal { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+  .barre button.principal:hover { background: #154c91; }
+  .mesgrilles { display: flex; gap: 8px; align-items: center; }
+  .mesgrilles select { flex: 1; }
+  #messages p, .msg p { margin: 8px 0 0; padding: 8px 11px; border-radius: 7px; }
+  #messages .ok, .msg .ok { background: #e8f6ea; color: #1f6b2a; }
+  #messages .attention, .msg .attention { background: #fdecc8; color: #7a4b00; }
+  #messages .erreur, .msg .erreur { background: #fde2e2; color: #a01010; }
+  #grilleApercu { display: grid; grid-template-columns: repeat(var(--C), var(--ap)); grid-auto-rows: var(--ap); margin: 10px 0; overflow: auto; }
+  #grilleApercu .case { font-size: calc(var(--ap) * .55); cursor: default; }
+  #grilleApercu { --s: calc(var(--ap) * .17); }
+  #grilleApercu .fleche { font-size: calc(var(--ap) * .42); }
+  #grilleApercu .deux .fleche { font-size: calc(var(--ap) * .3); }
+
+  /* ---------- éléments de grille communs : toutes les cases ont la même taille ---------- */
+  .case, .fleches, .noire { border: 2px solid #222; margin: -1px 0 0 -1px; }
+  .case { background: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; position: relative; }
+  .noire { background: #000; }
+  /* case fléchée : couleur vive, numéro blanc, pointe qui sort par le bord et entre dans le mot */
+  .fleches { display: flex; flex-direction: column; position: relative; z-index: 2; background: #222; }
+  .fleche { --fc: #1a5fb4; flex: 1; width: 100%; min-height: 0; border: none; border-radius: 0; background: var(--fc); color: #fff;
+            padding: 0; font-weight: bold; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+  .fleches.deux .fleche + .fleche { border-top: 2px solid #fff; }
+  .pointe { position: absolute; width: 0; height: 0; border-style: solid; border-color: transparent; pointer-events: none; }
+  .pointe.h { left: 100%; top: calc(50% - var(--s)); border-width: var(--s) 0 var(--s) var(--s); border-left-color: var(--fc); }
+  .pointe.v { top: 100%; left: calc(50% - var(--s)); border-width: var(--s) var(--s) 0 var(--s); border-top-color: var(--fc); }
+  .fleches.deux .pointe.h { top: calc(25% - var(--s)); }
+
+  /* ---------- jeu ---------- */
+  #joueur header { padding: 14px 22px 0; display: flex; align-items: center; gap: 16px; }
+  #joueur h1 { margin: 0; font-size: 1.7em; }
+  #bandeau { margin: 12px 22px; min-height: 3.6em; padding: 12px 18px; background: #fff; border-radius: 10px;
+             border: 3px solid #ddd; font-size: 1.35em; line-height: 1.35; display: flex; align-items: center; gap: 14px;
+             position: sticky; top: 8px; z-index: 5; }
+  #bandeau.actif { border-color: var(--bleu); }
+  #bandeau .fl { font-size: 1.6em; color: var(--bleu); font-weight: bold; min-width: 1.2em; text-align: center; }
+  #bandeau .lg { color: #777; font-size: .8em; white-space: nowrap; }
+  #bandeau.bravo { border-color: #2e8b3a; background: #e8f6ea; font-weight: bold; }
+  #joueur main { display: flex; gap: 26px; padding: 4px 22px 22px; align-items: flex-start; flex-wrap: wrap; }
+  #grilleJeu { display: grid; grid-template-columns: repeat(var(--C), var(--t)); grid-auto-rows: var(--t); user-select: none; }
+  #grilleJeu .case { font-size: calc(var(--t) * .55); cursor: pointer; }
+  #grilleJeu .case.mot { background: var(--jaune); }
+  #grilleJeu .case.ici { background: var(--jaune-fort); box-shadow: inset 0 0 0 3px var(--bleu); }
+  #grilleJeu .case.faux { color: #c01c28; background: #fde2e2; }
+  #grilleJeu .case.faux.ici { background: #f9c6c6; }
+  #grilleJeu .case.donnee { color: var(--bleu); }
+  #grilleJeu { --s: calc(var(--t) * .17); }
+  #grilleJeu .fleche { cursor: pointer; font-size: calc(var(--t) * .42); }
+  #grilleJeu .deux .fleche { font-size: calc(var(--t) * .3); }
+  #grilleJeu .fleche:hover { --fc: #2f78d6; }
+  #grilleJeu .fleche.juste { --fc: #2e8b3a; }
+  #grilleJeu .fleche.choisie { --fc: #f5b800; color: #222; }
+  #grilleJeu .fleche.exemple { --fc: #c01c28; }
+  #grilleJeu .fleche.exemple.choisie { --fc: #c01c28; color: #fff; box-shadow: inset 0 0 0 3px #f5b800; }
+  #grilleJeu .fleche.juste.choisie { --fc: #2e8b3a; color: #fff; box-shadow: inset 0 0 0 3px #f5b800; }
+  #outils { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  #outils button { font-size: 1.05em; padding: 9px 14px; border-radius: 8px; border: 2px solid #888; background: #fff; cursor: pointer; }
+  #outils button:hover { background: #eee; }
+  #outils button.principal { border-color: var(--bleu); color: var(--bleu); font-weight: bold; }
+  #clavier { margin-top: 14px; display: none; }
+  #clavier.ouvert { display: block; }
+  #clavier div { display: flex; gap: 6px; margin-bottom: 6px; }
+  #clavier button { width: 46px; height: 50px; font-size: 1.3em; font-weight: bold; border-radius: 8px; border: 2px solid #999; background: #fff; cursor: pointer; }
+  #clavier button.large { width: 96px; }
+  #joueur aside { flex: 1 1 300px; max-width: 520px; background: #fff; border-radius: 10px; padding: 6px 18px 14px; }
+  #joueur aside h2 { font-size: 1.15em; margin: 14px 0 6px; }
+  #joueur aside ul { list-style: none; margin: 0; padding: 0; }
+  #joueur aside li { padding: 7px 8px; border-radius: 6px; cursor: pointer; line-height: 1.35; font-size: 1.05em; }
+  #joueur aside li:hover { background: #f1f1f1; }
+  #joueur aside li.choisie { background: var(--jaune); }
+  #joueur aside li.cachee .d { color: #aaa; font-style: italic; }
+  #joueur aside li.juste .d { color: #2e8b3a; }
+  #joueur aside li b { color: var(--bleu); margin-right: 4px; }
+  #joueur aside .aide { margin: 10px 0 0; }
+
+  /* ---------- fiche imprimée ---------- */
+  #fiche { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 1.3cm; }
+    body { background: #fff; }
+    body.impression > *:not(#fiche) { display: none !important; }
+    body.impression #fiche { display: block; font-family: "Latin Modern Roman", "Times New Roman", serif; color: #000; }
+    #fiche h1 { font-size: 15pt; margin: 0 0 .4cm; border-bottom: 1.5px solid #000; padding-bottom: .15cm; }
+    #fiche .nom { float: right; font-size: 11pt; font-weight: normal; }
+    #grilleFiche { display: grid; grid-template-columns: repeat(var(--C), var(--cm)); grid-auto-rows: var(--cm); margin: .3cm auto .6cm; width: max-content; }
+    /* papier (imprimante noir et blanc) : case fléchée noire, case vide gris clair */
+    #grilleFiche { --s: calc(var(--cm) * .17); }
+    #grilleFiche * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #grilleFiche .case, #grilleFiche .fleches, #grilleFiche .noire { border: 1.5px solid #000; }
+    #grilleFiche .case { font-size: calc(var(--cm) * .55); color: #c00; font-family: Arial, sans-serif; }
+    #grilleFiche .noire { background: #c4c4c4; }
+    #grilleFiche .fleche { --fc: #000; font-size: calc(var(--cm) * .42); font-family: Arial, sans-serif; }
+    #grilleFiche .deux .fleche { font-size: calc(var(--cm) * .3); }
+    #fiche .defs { display: flex; gap: .8cm; font-size: 11pt; line-height: 1.3; }
+    #fiche .defs > div { flex: 1; }
+    #fiche h2 { font-size: 12pt; margin: 0 0 .2cm; }
+    #fiche p { margin: 0 0 .17cm; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================= ACCUEIL : deux portes ======================= -->
+<section id="accueil">
+  <h1>Mots croisés</h1>
+  <p class="sous">Le dictionnaire de toutes les matières, en mots croisés.</p>
+  <div class="portes">
+    <button class="porte" id="porteEleve"><span class="ico">🎒</span><b>Élève</b><span>Je joue aux mots croisés</span></button>
+    <button class="porte prof" id="porteProf"><span class="ico">👩‍🏫</span><b>Prof</b><span>J'enrichis le dictionnaire, je prépare des fiches</span></button>
+  </div>
+  <p class="credit">Petits mots de remplissage choisis avec <a href="http://www.lexique.org" target="_blank" rel="noopener">Lexique</a> (New, Pallier et al.), licence CC BY-SA 4.0.</p>
+  <div id="cadenas" class="cache">
+    <div class="panneau">
+      <h2>🔒 Mode prof</h2>
+      <label for="mdp">Mot de passe</label>
+      <input type="password" id="mdp" autocomplete="off">
+      <p id="mdpErreur" class="erreur-mdp"></p>
+      <div class="barre"><button class="principal" id="bMdpOk">Entrer</button><button id="bMdpAnnuler">Annuler</button></div>
+    </div>
+  </div>
+</section>
+
+<header id="entete" class="cache">
+  <button class="bt" id="bAccueil" title="Revenir à l'accueil">⌂ Accueil</button>
+  <h1>Mots croisés <span id="modeNom" class="mode"></span></h1>
+  <nav id="onglets">
+    <button data-onglet="prof">📚 Enrichir le dictionnaire</button>
+    <button data-onglet="editeur">🧩 Créer une fiche</button>
+    <button data-onglet="code">🎟 Code pour la classe</button>
+  </nav>
+</header>
+
+<!-- ======================= MODE PROF : banque commune ======================= -->
+<section id="prof" class="cache">
+  <p class="sous">Chaque prof ajoute le vocabulaire de sa matière, voit celui des collègues, puis exporte sa contribution.</p>
+  <p class="aide style-devinette">✍ <b>Écrivez des définitions de mots croisés, pas de cours</b> : juste, mais qui fait chercher.
+    Les lettres croisées aident l'élève à trouver. Par exemple, PYTHAGORE : « Un incontournable du triangle rectangle ».
+    Évitez seulement ce qui est faux ou ce qui donne la réponse.</p>
+  <div class="cols">
+    <div class="panneau">
+      <h2>Mes mots</h2>
+      <div class="ligne2">
+        <div>
+          <label for="pMatiere">Ma matière</label>
+          <select id="pMatiere"></select>
+          <input type="text" id="pAutre" class="cache" placeholder="Nom de la matière" style="margin-top:6px">
+        </div>
+        <div>
+          <label for="pNomListe">Mon nom</label>
+          <select id="pNomListe"></select>
+          <input type="text" id="pNom" class="cache" placeholder="ex. M. Durand" style="margin-top:6px">
+        </div>
+      </div>
+      <div id="modeSaisie" class="mode-saisie"></div>
+      <div class="ligne2">
+        <div style="flex:2"><label for="fMot">Mot <span class="theme">(verbe : à l'infinitif)</span></label>
+          <input type="text" id="fMot" placeholder="ex. RAYON" autocomplete="off"></div>
+        <div><label for="fNature">Nature</label>
+          <select id="fNature"><option value="nom">Nom</option><option value="nom propre">Nom propre</option><option value="adjectif">Adjectif</option>
+            <option value="verbe">Verbe</option><option value="autre">Autre / invariable</option></select></div>
+      </div>
+      <div id="dejaLa"></div>
+      <label for="fDef" id="lDef">Définition</label>
+      <textarea id="fDef" placeholder="Une devinette juste, qui fait chercher (façon mots croisés)."></textarea>
+      <details id="blocFormes" hidden><!-- formes : gérées à l'intégration, pas par les profs -->
+        <summary>Autres formes du mot <span class="theme" id="resumeFormes"></span></summary>
+        <p class="aide">Proposées automatiquement selon la nature du mot : vérifiez-les, corrigez-les, supprimez celles qui ne vont pas.
+          La définition d'une forme est facultative : sinon, celle du mot est reprise avec la forme entre parenthèses.</p>
+        <div id="tabFormes"></div>
+        <button class="bt petit" id="bFormeAjout">＋ une autre forme</button>
+      </details>
+      <div class="ligne2">
+        <div>
+          <label for="fNiveau">Niveau</label>
+          <select id="fNiveau"><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
+        </div>
+        <div>
+          <label for="fThemeListe">Thème / chapitre <span class="theme" id="fThemeMat"></span></label>
+          <select id="fThemeListe"></select>
+          <input type="text" id="fTheme" class="cache" placeholder="ex. Le cercle" style="margin-top:6px">
+        </div>
+      </div>
+      <div class="barre">
+        <button class="principal" id="bAjouter">＋ Ajouter ce mot</button>
+        <button id="bAnnulerEdit" class="cache">Annuler la modification</button>
+      </div>
+      <div id="msgProf"></div>
+      <h2 style="margin-top:18px">Mes ajouts <span id="nbAjouts" class="theme"></span></h2>
+      <div id="mesAjouts" class="liste-mots"></div>
+      <div class="barre">
+        <button class="principal" id="bExporter">⬆ Exporter ma contribution</button>
+      </div>
+      <p class="aide">L'export copie le texte et enregistre un fichier <b>.txt</b> : envoyez-le par la messagerie de l’ENT au collègue qui centralise le dictionnaire.
+        Vos ajouts restent dans ce navigateur, même après l'export.</p>
+    </div>
+  </div>
+  <details id="blocBanque" class="panneau banque-repli">
+      <summary><h2>📚 Toute la banque commune <span id="bqResume" class="theme"></span></h2></summary>
+      <div class="filtres">
+        <select id="bqMatiere"></select>
+        <select id="bqNiveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
+        <input type="text" id="bqCherche" placeholder="Chercher un mot…">
+      </div>
+      <div id="bqCompte" class="compte"></div>
+      <div id="bqListe" class="liste-mots"></div>
+      <p class="aide"><b>＋ définition</b> : une autre définition pour ce mot · <b>＋ mot</b> : un autre mot pour cette définition.<br>
+        Sur fond jaune : vos ajouts, pas encore intégrés à la banque commune.</p>
+  </details>
+</section>
+
+<!-- ======================= CODE POUR LA CLASSE ======================= -->
+<section id="code" class="cache">
+  <div class="panneau code-prof">
+    <h2>Code pour la classe</h2>
+    <p class="aide">Choisissez les réglages : l'appli donne un code. Les élèves le tapent dans « J'ai un code » et jouent avec ces réglages,
+      sans pouvoir les changer. Chaque grille est tirée au hasard dans ce cadre.</p>
+    <div class="ligne">
+      <div><label for="cdMatiere">Matière</label><select id="cdMatiere"></select></div>
+      <div><label for="cdNiveau">Niveau</label><select id="cdNiveau"></select></div>
+      <div style="flex:2"><label for="cdTheme">Thème</label><select id="cdTheme"></select></div>
+    </div>
+    <div class="ligne">
+      <div><label for="cdTaille">Taille</label><select id="cdTaille"></select></div>
+      <div><label for="cdDiff">Difficulté</label><select id="cdDiff"></select></div>
+      <div><label for="cdRegle">Règle</label><select id="cdRegle"></select></div>
+      <div><label for="cdCache">Thème</label><select id="cdCache"></select></div>
+    </div>
+    <p id="cdRegleTxt" class="regle-txt"></p>
+    <div class="code-boite"><span>Code :</span><b id="cdCode"></b><button class="bt" id="cdCopier">Copier</button></div>
+    <p id="cdDispo" class="compte"></p>
+    <p class="aide">Le code reste valable tant que le thème existe dans le dictionnaire.</p>
+  </div>
+</section>
+
+<!-- ======================= CRÉER UNE GRILLE ======================= -->
+<section id="editeur" class="cache">
+  <p class="sous">Cochez des mots dans la banque (ou tapez-les), puis créez la grille : les mots se croisent entre eux.</p>
+  <div class="cols">
+    <div id="pioche" class="panneau">
+      <h2>Choisir dans la banque</h2>
+      <div class="filtres">
+        <select id="piMatiere"></select>
+        <select id="piNiveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
+        <select id="piTheme"></select>
+        <input type="text" id="piCherche" placeholder="Chercher…">
+      </div>
+      <label style="font-weight:normal;display:flex;gap:7px;align-items:center;margin:4px 0">
+        <input type="checkbox" id="piPrefixe"> Indiquer la matière dans les définitions, ex. « (SVT) … »</label>
+      <div class="barre" style="margin:6px 0 8px">
+        <select id="piDiff" title="Difficulté : quelle devinette prendre pour chaque mot"></select>
+        <button class="petit" id="piTout">Cocher tout ce qui est affiché</button>
+        <button class="petit" id="piRechoisir" title="Rechoisir une devinette pour chaque mot coché, selon la difficulté">↻ Rechoisir les devinettes</button>
+        <button class="petit" id="piVider">Vider la liste</button>
+      </div>
+      <div id="piListe" class="liste-mots"></div>
+      <p class="aide">Si un mot a plusieurs définitions, cochez celle que vous voulez : une seule par mot.
+        <span class="ouv o1">●○○</span> précise · <span class="ouv o2">●●○</span> ouverte · <span class="ouv o3">●●●</span> très ouverte.
+        « Cocher tout » et « Rechoisir » prennent les devinettes selon la difficulté choisie.</p>
+    </div>
+    <div id="saisie" class="panneau">
+      <label>Mes grilles</label>
+      <div class="mesgrilles">
+        <select id="choixGrille"></select>
+        <button class="bt" id="bNouvelle">Nouvelle</button>
+        <button class="bt" id="bSupprimer">Supprimer</button>
+      </div>
+      <label for="titre">Titre</label>
+      <input type="text" id="titre">
+      <label for="liste">Mots et définitions</label>
+      <textarea id="liste" spellcheck="false"></textarea>
+      <p class="aide">Une ligne par mot : <b>MOT : définition</b>. Les accents et les espaces du mot sont retirés dans la grille.
+        Les lignes qui commencent par # sont ignorées.</p>
+      <div class="barre">
+        <button class="principal" id="bCreer">Créer la grille</button>
+        <button id="bAutre">↻ Autre disposition</button>
+      </div>
+      <div id="messages"></div>
+    </div>
+    <div id="apercu" class="panneau">
+      <label>Aperçu (corrigé)</label>
+      <div id="grilleApercu"></div>
+      <div class="barre">
+        <button class="principal" id="bJouer">▶ Faire la grille</button>
+        <button id="bFiche">🖨 Imprimer la fiche</button>
+        <button id="bCorrige">🖨 Imprimer le corrigé</button>
+        <button id="bEleve">⬇ Fichier élève</button>
+        <button id="bLatex">Copier le LaTeX</button>
+      </div>
+      <p class="aide"><b>Fichier élève</b> : une page HTML seule, avec uniquement la grille à remplir, à déposer sur l'ENT ou à copier sur les postes.<br>
+        <b>Copier le LaTeX</b> : la fiche au format modeleb (corrigé avec \corrigetrue).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= MODE ÉLÈVE : choisir puis jouer ======================= -->
+<section id="eleve" class="cache">
+  <div id="elPortes" class="portes el-portes">
+    <button class="porte" id="porteCode"><span class="ico">🎟</span><b>J'ai un code</b><span>Mon professeur m'a donné un code</span></button>
+    <button class="porte" id="porteReglages"><span class="ico">⚙</span><b>Je choisis</b><span>Je règle moi-même ma grille</span></button>
+  </div>
+  <div id="elPanCode" class="panneau choix-eleve avec-code cache">
+    <button class="bt retour-choix">← Retour</button>
+    <h2>🎟 Tape ton code</h2>
+    <div class="code-saisie">
+      <input type="text" id="elCode" placeholder="ex. K7QD-M2XA" autocomplete="off" spellcheck="false" maxlength="12">
+      <button class="gros" id="bCodeOk">▶ Jouer</button>
+    </div>
+    <p id="elCodeMsg" class="erreur-mdp"></p>
+  </div>
+  <div id="elPanReglages" class="panneau choix-eleve cache">
+    <button class="bt retour-choix">← Retour</button>
+    <h2>⚙ Je choisis mes réglages</h2>
+    <div class="selecteurs">
+      <div><h2 class="petit">1. Matière</h2><div id="elMatieres" class="puces"></div></div>
+      <div><h2 class="petit">2. Niveau</h2><div id="elNiveaux" class="puces"></div></div>
+      <div><h2 class="petit">3. Thème</h2><div id="elThemes" class="puces"></div></div>
+    </div>
+    <h2>4. Taille de la grille</h2><div id="elTaille" class="puces"></div>
+    <h2>5. Difficulté</h2><div id="elDiff" class="puces"></div>
+    <h2>6. Règles du jeu</h2><div id="elRegle" class="puces"></div>
+    <h2>7. Thème et matière</h2><div id="elCache" class="puces"></div>
+    <p id="elRegleTxt" class="regle-txt"></p>
+    <p id="elDispo" class="compte"></p>
+    <button class="gros" id="bJouerEleve">▶ Jouer</button>
+  </div>
+  <div id="voile" class="cache">
+    <div class="panneau fenetre-choix">
+      <div class="fc-tete"><h2 id="fcTitre"></h2><button class="bt" id="fcFermer" title="Fermer">✕</button></div>
+      <div id="fcListe"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= JEU ======================= -->
+<section id="joueur" class="cache">
+  <header>
+    <button class="bt" id="bRetour">← Retour</button>
+    <h1 id="titreJeu"></h1>
+    <span id="regleJeu" class="regle-badge"></span>
+    <button class="bt principal" id="bRejouer">↻ Nouvelle grille</button>
+  </header>
+  <div id="bandeau"></div>
+  <main>
+    <div>
+      <div id="grilleJeu"></div>
+      <div id="outils">
+        <button id="bEffMot">Effacer le mot</button>
+        <button id="bClavier">⌨ Clavier à l'écran</button>
+        <button id="bTout">Tout effacer</button>
+      </div>
+      <div id="clavier"></div>
+    </div>
+    <aside>
+      <h2>Horizontalement →</h2><ul id="listeH"></ul>
+      <h2>Verticalement ↓</h2><ul id="listeV"></ul>
+      <p class="aide">Tape les lettres au clavier. Les accents ne comptent pas (É = E).<br>
+        Flèches du clavier : se déplacer · Effacement arrière : effacer · Entrée : mot suivant.<br>
+        Clique deux fois sur une case de croisement pour changer de sens.</p>
+    </aside>
+  </main>
+</section>
+
+<!-- ======================= FICHE (impression) ======================= -->
+<section id="fiche">
+  <h1><span id="titreFiche"></span><span class="nom">Nom : ……………………………</span></h1>
+  <div id="grilleFiche"></div>
+  <div class="defs">
+    <div><h2>Horizontalement →</h2><div id="defsH"></div></div>
+    <div><h2>Verticalement ↓</h2><div id="defsV"></div></div>
+  </div>
+</section>
+
+<script>
+// La page se recopie elle-même pour fabriquer le fichier élève : on garde son code d'origine.
+const SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+const $ = id => document.getElementById(id);
+const echap = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const normaliser = m => m.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z]/g, "").toUpperCase();
+
+// =====================================================================
+//  Placement des mots (en arbre : chaque mot croise un mot déjà posé)
+// =====================================================================
+function peutPlacer(g, mot, r, c, sens) {
+  const dr = sens === "V" ? 1 : 0, dc = sens === "H" ? 1 : 0;
+  if (g.has((r - dr) + "," + (c - dc)) || g.has((r + dr * mot.length) + "," + (c + dc * mot.length))) return -1;
+  let x = 0;
+  for (let j = 0; j < mot.length; j++) {
+    const pr = r + dr * j, pc = c + dc * j, id = pr + "," + pc;
+    if (g.has(id)) {
+      const cs = g.get(id);
+      if (cs.l !== mot[j] || cs.s.includes(sens)) return -1;
+      x++;
+    } else if (g.has((pr + dc) + "," + (pc + dr)) || g.has((pr - dc) + "," + (pc - dr))) return -1;
+  }
+  return x;
+}
+function poser(g, mot, r, c, sens) {
+  const dr = sens === "V" ? 1 : 0, dc = sens === "H" ? 1 : 0;
+  for (let j = 0; j < mot.length; j++) {
+    const id = (r + dr * j) + "," + (c + dc * j);
+    const cs = g.get(id) || { l: mot[j], s: "" };
+    cs.s += sens;
+    g.set(id, cs);
+  }
+}
+function boite(g) {
+  let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity;
+  for (const id of g.keys()) { const [r, c] = id.split(",").map(Number); r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
+  return { r0, c0, h: r1 - r0 + 1, w: c1 - c0 + 1 };
+}
+function essai(mots) {
+  const ordre = mots.map(m => [m, -m.length + Math.random() * 3]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const g = new Map(), places = [];
+  poser(g, ordre[0], 0, 0, "H"); places.push({ mot: ordre[0], r: 0, c: 0, sens: "H" });
+  let attente = ordre.slice(1);
+  for (let passe = 0; passe < 3 && attente.length; passe++) {
+    const restants = [];
+    for (const mot of attente) {
+      let best = null;
+      const b0 = boite(g);
+      for (const [id, cs] of g) {
+        const [pr, pc] = id.split(",").map(Number);
+        for (let j = 0; j < mot.length; j++) {
+          if (mot[j] !== cs.l) continue;
+          for (const sens of "HV") {
+            const r = sens === "H" ? pr : pr - j, c = sens === "H" ? pc - j : pc;
+            const x = peutPlacer(g, mot, r, c, sens);
+            if (x <= 0) continue;
+            const r1 = Math.max(b0.r0 + b0.h - 1, sens === "V" ? r + mot.length - 1 : r), rr0 = Math.min(b0.r0, r);
+            const c1 = Math.max(b0.c0 + b0.w - 1, sens === "H" ? c + mot.length - 1 : c), cc0 = Math.min(b0.c0, c);
+            const h = r1 - rr0 + 1, w = c1 - cc0 + 1;
+            const score = x * 40 - h * w - Math.max(0, w - h) * 6 + Math.random() * 8;
+            if (!best || score > best.score) best = { score, r, c, sens };
+          }
+        }
+      }
+      if (best) { poser(g, mot, best.r, best.c, best.sens); places.push({ mot, r: best.r, c: best.c, sens: best.sens }); }
+      else restants.push(mot);
+    }
+    attente = restants;
+  }
+  return { g, places, oublies: attente };
+}
+// Placement « serré » (comme les mots fléchés) : un mot peut toucher d'autres lettres sur ses côtés,
+// à condition que chaque suite perpendiculaire ainsi formée soit un mot connu (dico), pas encore utilisé.
+// Ces suites deviennent des mots de la grille, avec leur flèche et leur devinette.
+function essaiDense(g, mot, r, c, sens, dico, utilises) {
+  const dr = sens === "V" ? 1 : 0, dc = sens === "H" ? 1 : 0, autre = sens === "H" ? "V" : "H";
+  if (g.has((r - dr) + "," + (c - dc)) || g.has((r + dr * mot.length) + "," + (c + dc * mot.length))) return null;
+  let x = 0; const implicites = [];
+  for (let j = 0; j < mot.length; j++) {
+    const pr = r + dr * j, pc = c + dc * j, id = pr + "," + pc;
+    if (g.has(id)) { const cs = g.get(id); if (cs.l !== mot[j] || cs.s.includes(sens)) return null; x++; continue; }
+    let a = 0; while (g.has((pr - dc * (a + 1)) + "," + (pc - dr * (a + 1)))) a++;
+    let b = 0; while (g.has((pr + dc * (b + 1)) + "," + (pc + dr * (b + 1)))) b++;
+    if (a + b === 0) continue;
+    if (!dico) return null;
+    let w = "";
+    for (let k = -a; k <= b; k++) {
+      if (k === 0) { w += mot[j]; continue; }
+      const cs = g.get((pr + dc * k) + "," + (pc + dr * k));
+      if (cs.s.includes(autre)) return null;   // on ne prolonge jamais un mot déjà posé
+      w += cs.l;
+    }
+    if (!dico.has(w) || utilises.has(w) || w === mot || implicites.some(i => i.mot === w)) return null;
+    implicites.push({ mot: w, r: pr - dc * a, c: pc - dr * a, sens: autre });
+    x += a + b;
+  }
+  return { x, implicites };
+}
+function poserDense(g, places, mot, r, c, sens, implicites) {
+  poser(g, mot, r, c, sens); places.push({ mot, r, c, sens });
+  implicites.forEach(i => { const dr = i.sens === "V" ? 1 : 0, dc = i.sens === "H" ? 1 : 0;
+    for (let j = 0; j < i.mot.length; j++) g.get((i.r + dr * j) + "," + (i.c + dc * j)).s += i.sens;
+    places.push(i); });
+}
+// Remplissage : glisse dans la grille finie d'autres mots (extras), seulement s'ils croisent la grille
+// et tiennent dans son rectangle (la grille ne grandit pas). Avec un dico, placement serré autorisé.
+function remplir(g, places, extras, b, minX = 1, dico = null) {
+  const ajoutes = [];
+  for (let passe = 0; passe < 2; passe++) {
+    for (const mot of extras) {
+      const utilises = new Set(places.map(p => p.mot));
+      if (utilises.has(mot)) continue;   // jamais deux fois le même mot
+      let best = null;
+      for (const [id, cs] of g) {
+        const [pr, pc] = id.split(",").map(Number);
+        for (let j = 0; j < mot.length; j++) {
+          if (mot[j] !== cs.l) continue;
+          for (const sens of "HV") {
+            const r = sens === "H" ? pr : pr - j, c = sens === "H" ? pc - j : pc;
+            const rf = sens === "V" ? r + mot.length - 1 : r, cf = sens === "H" ? c + mot.length - 1 : c;
+            if (r < b.r0 || c < b.c0 || rf > b.r0 + b.h - 1 || cf > b.c0 + b.w - 1) continue;
+            const t = essaiDense(g, mot, r, c, sens, dico, utilises);
+            if (!t || t.x < Math.max(1, minX)) continue;
+            const score = t.x * 10 + mot.length + Math.random();
+            if (!best || score > best.score) best = { score, r, c, sens, t };
+          }
+        }
+      }
+      if (best) { poserDense(g, places, mot, best.r, best.c, best.sens, best.t.implicites); ajoutes.push(mot, ...best.t.implicites.map(i => i.mot)); }
+    }
+  }
+  return ajoutes;
+}
+// part des lettres des mots principaux qui sont à un croisement
+function lettresAidees(g, places, principaux) {
+  let n = 0, x = 0;
+  places.forEach(p => { if (!principaux.has(p.mot)) return;
+    for (let j = 0; j < p.mot.length; j++) { const id = (p.sens === "V" ? p.r + j : p.r) + "," + (p.sens === "H" ? p.c + j : p.c); n++; if (g.get(id).s.length === 2) x++; } });
+  return n ? x / n : 0;
+}
+function disposer(mots, n = 300, extras = null, petits = null, dico = null) {
+  let meilleur = null;
+  for (let i = 0; i < n; i++) {
+    const e = essai(mots), b = boite(e.g);
+    let crois = 0; for (const cs of e.g.values()) if (cs.s.length === 2) crois++;
+    const score = -e.oublies.length * 100000 + crois * 6 - b.h * b.w - Math.max(0, b.w - b.h) * 6;
+    if (!meilleur || score > meilleur.score) meilleur = { score, e, b };
+  }
+  let { e, b } = meilleur;
+  let ajoutes = [];
+  if ((extras && extras.length) || (petits && petits.length)) {
+    // on remplit plusieurs des meilleurs essais : d'abord les mots du choix, puis les petits mots,
+    // et on garde la grille où les mots principaux ont le plus de lettres aidées
+    let top = null;
+    for (let k = 0; k < 40; k++) {
+      const e2 = k === 0 ? e : essai(mots);
+      if (e2.oublies.length > e.oublies.length) continue;
+      const b2 = boite(e2.g);
+      if (b2.h * b2.w > b.h * b.w * 1.15) continue;
+      const g = new Map([...e2.g].map(([id, cs]) => [id, { ...cs }])), pl = e2.places.slice();
+      const melange = t => (t || []).slice().sort(() => Math.random() - .5);
+      const aj = remplir(g, pl, melange(extras), b2, 1, dico);
+      const principaux = new Set(pl.map(p => p.mot));
+      const pt = petits && petits.length ? [...remplir(g, pl, melange(petits), b2, 2, dico), ...remplir(g, pl, melange(petits), b2, 1, dico)] : [];
+      const sc = lettresAidees(g, pl, principaux) * 1000 + aj.length * 30 - pt.length * 4 - b2.h * b2.w * 0.5;
+      if (!top || sc > top.sc) top = { sc, e: { ...e2, g, places: pl }, b: b2, aj: [...aj, ...pt] };
+    }
+    ({ e, b, aj: ajoutes } = top);
+  }
+  return { places: e.places.map(p => ({ ...p, r: p.r - b.r0, c: p.c - b.c0 })), oublies: e.oublies, ajoutes };
+}
+
+// Numéros (case de départ, de haut en bas puis de gauche à droite) et dimensions
+function completer(titre, places, defs) {
+  const departs = [...new Set(places.map(p => p.r * 1000 + p.c))].sort((a, b) => a - b);
+  const mots = places.map(p => ({ ...p, def: defs[p.mot] || "", n: departs.indexOf(p.r * 1000 + p.c) + 1 }));
+  const R = Math.max(...mots.map(p => p.r + (p.sens === "V" ? p.mot.length : 1)));
+  const C = Math.max(...mots.map(p => p.c + (p.sens === "H" ? p.mot.length : 1)));
+  return { titre, R, C, mots };
+}
+
+// =====================================================================
+//  Construction d'une grille à l'écran (aperçu, jeu, fiche)
+//  Une ligne et une colonne de marge : la flèche est dans la case vide avant chaque mot.
+// =====================================================================
+function modele(data) {
+  const R = data.R + 1, C = data.C + 1;
+  const mots = data.mots.map((m, i) => ({ ...m, i, r: m.r + 1, c: m.c + 1, L: m.mot.length }))
+    .sort((a, b) => a.n - b.n || (a.sens === "H" ? -1 : 1));
+  const cases = {}, fleches = {};
+  mots.forEach(m => {
+    m.cells = [];
+    for (let j = 0; j < m.L; j++) {
+      const r = m.r + (m.sens === "V" ? j : 0), c = m.c + (m.sens === "H" ? j : 0), id = r + "," + c;
+      cases[id] = cases[id] || { r, c, sol: m.mot[j], val: "", mots: [], faux: false, donnee: false };
+      cases[id].mots.push(m);
+      m.cells.push(id);
+    }
+    m.depart = m.sens === "H" ? m.r + "," + (m.c - 1) : (m.r - 1) + "," + m.c;
+    (fleches[m.depart] = fleches[m.depart] || []).push(m);
+  });
+  return { R, C, mots, cases, fleches, titre: data.titre };
+}
+function construire(md, conteneur, { lettres, boutons }) {
+  conteneur.innerHTML = "";
+  conteneur.style.setProperty("--C", md.C);
+  for (let r = 0; r < md.R; r++) for (let c = 0; c < md.C; c++) {
+    const id = r + "," + c, d = document.createElement("div");
+    if (md.cases[id]) {
+      d.className = "case";
+      if (lettres) d.textContent = md.cases[id].sol;
+      md.cases[id].el = d;
+    } else if (md.fleches[id]) {
+      d.className = "fleches" + (md.fleches[id].length > 1 ? " deux" : "");
+      md.fleches[id].forEach(m => {
+        const b = document.createElement(boutons ? "button" : "span");
+        b.className = "fleche";
+        b.title = (m.sens === "H" ? "Horizontalement " : "Verticalement ") + m.n;
+        b.innerHTML = `<span>${m.n}</span><span class="pointe ${m.sens === "H" ? "h" : "v"}"></span>`;
+        m.bouton = b;
+        d.appendChild(b);
+      });
+    } else d.className = "noire";
+    conteneur.appendChild(d);
+  }
+}
+
+// =====================================================================
+//  Jeu
+// =====================================================================
+let jeu = null;   // { md, sel, ici, vus, cle }
+
+// Règles du jeu, choisies au départ par l'élève
+const REGLES = {
+  entrainement: { nom: "🟢 Entraînement", txt: "Chaque mot est validé pendant que tu l'écris : sa flèche devient verte dès qu'il est juste." },
+  libre:        { nom: "🔵 Libre",        txt: "Aucune validation pendant que tu écris. Quand la grille est pleine, si elle contient des erreurs, on te montre un mot faux, pas plus." },
+};
+let origineJeu = null, relancer = null;
+function lancerJeu(data, origine, rejouer, regle) {
+  origineJeu = origine; relancer = rejouer || null;
+  const md = modele(data);
+  regle = REGLES[regle] ? regle : REGLES[data.regle] ? data.regle : "entrainement";
+  jeu = { md, sel: null, ici: null, vus: new Set(), regle,
+          cle: "motscroises:" + data.titre + ":" + md.mots.map(m => m.mot).join("") };
+  $("regleJeu").textContent = REGLES[regle].nom;
+  $("regleJeu").title = REGLES[regle].txt;
+  $("titreJeu").textContent = data.titre;
+  document.title = data.titre;
+  $("bRetour").classList.toggle("cache", !origine);
+  $("bRejouer").classList.toggle("cache", !relancer);
+  construire(md, $("grilleJeu"), { lettres: false, boutons: true });
+  for (const id in md.cases) md.cases[id].el.addEventListener("click", () => clicCase(id));
+  md.mots.forEach(m => m.bouton.addEventListener("click", e => { e.stopPropagation(); choisir(m, m.cells[premiereVide(m)]); }));
+  $("listeH").innerHTML = ""; $("listeV").innerHTML = "";
+  md.mots.forEach(m => {
+    const li = document.createElement("li");
+    li.addEventListener("click", () => choisir(m, m.cells[premiereVide(m)]));
+    m.li = li;
+    $(m.sens === "H" ? "listeH" : "listeV").appendChild(li);
+  });
+  try {
+    const s = JSON.parse(localStorage.getItem(jeu.cle));
+    if (s) { for (const id in s.v) if (md.cases[id]) { md.cases[id].val = s.v[id][0]; md.cases[id].donnee = s.v[id][1]; } s.vus.forEach(i => jeu.vus.add(i)); }
+  } catch (e) {}
+  bandeauAccueil();
+  ["accueil", "editeur", "prof", "code", "eleve", "entete"].forEach(id => $(id) && $(id).classList.add("cache"));
+  $("joueur").classList.remove("cache");
+  window.scrollTo(0, 0);
+  taille();
+  dessiner();
+}
+function bandeauAccueil() {
+  $("bandeau").className = "";
+  $("bandeau").innerHTML = `<span class="fl">→</span><span>Clique sur une <b>flèche</b> de la grille pour lire la définition du mot.<br>
+    <small><b>Règle ${REGLES[jeu.regle].nom.replace(/^\S+ /, "")} :</b> ${REGLES[jeu.regle].txt}</small></span>`;
+}
+function taille() {
+  if (!jeu) return;
+  const { R, C } = jeu.md;
+  const dispo = window.innerWidth > 1100 ? window.innerWidth - 600 : window.innerWidth - 50;
+  const t = Math.max(40, Math.min(56, Math.floor(dispo / C), Math.floor((window.innerHeight - 200) / R)));
+  document.documentElement.style.setProperty("--t", t + "px");
+}
+const premiereVide = m => { const j = m.cells.findIndex(id => !jeu.md.cases[id].val); return j < 0 ? 0 : j; };
+const complet = m => m.cells.every(id => jeu.md.cases[id].val);
+const juste = m => m.cells.every(id => jeu.md.cases[id].val === jeu.md.cases[id].sol);
+
+function clicCase(id) {
+  const cs = jeu.md.cases[id];
+  let m = cs.mots.find(x => x === jeu.sel);
+  if (m && id === jeu.ici && cs.mots.length > 1) m = cs.mots.find(x => x !== jeu.sel);
+  choisir(m || cs.mots[0], id);
+}
+function choisir(m, id) { jeu.sel = m; jeu.ici = id; jeu.vus.add(m.i); dessiner(); }
+
+function dessiner() {
+  const { md, sel, ici, vus } = jeu;
+  // Libre : rien n'est validé pendant la saisie. Grille pleine : on signale UN mot faux en exemple, pas plus.
+  const plein = Object.values(md.cases).every(x => x.val);
+  const libre = jeu.regle === "libre";
+  const exemple = libre && plein ? md.mots.find(m => !juste(m)) || null : null;
+  for (const id in md.cases) {
+    const cs = md.cases[id];
+    cs.faux = false;
+    cs.el.textContent = cs.val;
+    cs.el.className = "case" + (sel && sel.cells.includes(id) ? " mot" : "") + (id === ici ? " ici" : "")
+      + (cs.faux ? " faux" : "") + (cs.donnee ? " donnee" : "");
+  }
+  let tous = true;
+  md.mots.forEach(m => {
+    // Entraînement : le mot est validé à la saisie (flèche verte). Libre : aucune validation.
+    const ok = !libre && complet(m) && juste(m);
+    if (!(complet(m) && juste(m))) tous = false;
+    m.bouton.className = "fleche" + (m === sel ? " choisie" : "") + (ok ? " juste" : "") + (m === exemple ? " exemple" : "");
+    const vu = vus.has(m.i);
+    m.li.className = (m === sel ? "choisie" : "") + (vu ? "" : " cachee") + (ok ? " juste" : "");
+    m.li.innerHTML = `<b>${m.n}</b><span class="d">${vu ? echap(m.def) : "Clique pour voir la définition"}</span>` + (ok ? " ✓" : "");
+  });
+  const ban = $("bandeau");
+  if (tous && (!libre || plein)) {
+    ban.className = "bravo";
+    ban.innerHTML = `<span class="fl">🎉</span><span>Bravo ! La grille est entièrement juste.</span>`;
+  } else if (sel || exemple) {
+    ban.className = "actif";
+    ban.innerHTML = (exemple ? `<span class="fl">✔</span><span><b>La grille contient des erreurs.</b> Par exemple, le mot <b>${exemple.n}</b> est faux (flèche rouge).`
+        + (sel ? `<br>` : "") : `<span class="fl">${sel.sens === "H" ? "→" : "↓"}</span><span>`)
+      + (sel ? `<b>${sel.n}.</b> ${echap(sel.def)} <span class="lg">(${sel.L} lettres)</span>` : "") + `</span>`;
+  }
+  const v = {}; for (const id in md.cases) if (md.cases[id].val) v[id] = [md.cases[id].val, md.cases[id].donnee];
+  if (!relancer) try { localStorage.setItem(jeu.cle, JSON.stringify({ v, vus: [...vus] })); } catch (e) {}
+}
+function taper(lettre) {
+  if (!jeu || !jeu.sel) return;
+  const cs = jeu.md.cases[jeu.ici];
+  if (!cs.donnee) { cs.val = lettre; cs.faux = false; }
+  jeu.sel.verifie = false;
+  const j = jeu.sel.cells.indexOf(jeu.ici);
+  if (j < jeu.sel.L - 1) jeu.ici = jeu.sel.cells[j + 1];
+  dessiner();
+}
+function effacer() {
+  if (!jeu || !jeu.sel) return;
+  const cs = jeu.md.cases[jeu.ici];
+  if (cs.val && !cs.donnee) { cs.val = ""; cs.faux = false; }
+  else {
+    const j = jeu.sel.cells.indexOf(jeu.ici);
+    if (j > 0) { jeu.ici = jeu.sel.cells[j - 1]; const p = jeu.md.cases[jeu.ici]; if (!p.donnee) { p.val = ""; p.faux = false; } }
+  }
+  dessiner();
+}
+function deplacer(dr, dc) {
+  if (!jeu || !jeu.ici) return;
+  const cs = jeu.md.cases[jeu.ici], sens = dc ? "H" : "V";
+  if (jeu.sel.sens !== sens) { const m = cs.mots.find(x => x.sens === sens); if (m) { jeu.sel = m; jeu.vus.add(m.i); dessiner(); return; } }
+  const id = (cs.r + dr) + "," + (cs.c + dc), cible = jeu.md.cases[id];
+  if (cible) { jeu.ici = id; const m = cible.mots.find(x => x.sens === sens) || cible.mots[0]; jeu.sel = m; jeu.vus.add(m.i); dessiner(); }
+}
+function motSuivant(pas) {
+  const ms = jeu.md.mots, j = jeu.sel ? ms.indexOf(jeu.sel) : -1;
+  const m = ms[(j + pas + ms.length) % ms.length];
+  choisir(m, m.cells[premiereVide(m)]);
+}
+document.addEventListener("keydown", e => {
+  if (!jeu || $("joueur").classList.contains("cache") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const l = normaliser(e.key);
+  if (e.key.length === 1 && /^[A-Z]$/.test(l)) { taper(l); e.preventDefault(); }
+  else if (e.key === "Backspace" || e.key === "Delete") { effacer(); e.preventDefault(); }
+  else if (e.key === "ArrowRight") { deplacer(0, 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { deplacer(0, -1); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { deplacer(1, 0); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { deplacer(-1, 0); e.preventDefault(); }
+  else if (e.key === "Enter" || e.key === "Tab") { motSuivant(e.shiftKey ? -1 : 1); e.preventDefault(); }
+});
+$("bEffMot").onclick = () => {
+  if (!jeu.sel) return;
+  jeu.sel.cells.forEach(id => { const cs = jeu.md.cases[id]; if (!cs.donnee) { cs.val = ""; cs.faux = false; } });
+  jeu.ici = jeu.sel.cells[0]; dessiner();
+};
+$("bTout").onclick = () => {
+  if (!confirm("Effacer toute la grille ?")) return;
+  for (const id in jeu.md.cases) Object.assign(jeu.md.cases[id], { val: "", faux: false, donnee: false });
+  jeu.vus.clear(); jeu.sel = null; jeu.ici = null;
+  dessiner(); bandeauAccueil();
+};
+["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN⌫"].forEach(rangee => {
+  const d = document.createElement("div");
+  [...rangee].forEach(t => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    if (t === "⌫") { b.className = "large"; b.onclick = effacer; } else b.onclick = () => taper(t);
+    d.appendChild(b);
+  });
+  $("clavier").appendChild(d);
+});
+$("bClavier").onclick = () => $("clavier").classList.toggle("ouvert");
+window.addEventListener("resize", taille);
+
+// =====================================================================
+//  Éditeur
+// =====================================================================
+// =====================================================================
+//  BANQUE COMMUNE — c'est ici qu'on intègre les contributions des collègues.
+//  Une ligne par définition : [MOT, matière, niveau, thème, définition, nature?, formes?]
+//  Les définitions sont des DEVINETTES de mots croisés (double sens bienvenu), pas des définitions de cours.
+//  Intégration : python3 integrer.py contribution.txt   (voir integrer.py)
+// =====================================================================
+const BANQUE = [
+  ["ANGLE", "Maths", "6e", "Angles", "À préciser pour tourner.", "nom", [["ANGLES", "pluriel", "À préciser pour tourner."]]],
+  ["ANGLE", "Maths", "6e", "Angles", "Partie du plan pointue.", "nom", [["ANGLES", "pluriel", "Parties du plan pointues."]]],
+  ["ANGLE", "Maths", "6e", "Angles", "En degrés ?", "nom", [["ANGLES", "pluriel", "En degrés ?"]]],
+  ["ANGLE", "Maths", "6e", "Angles", "Plus ou moins ouvert.", "nom", [["ANGLES", "pluriel", "Plus ou moins ouverts."]]],
+  ["SOMMET", "Vie courante", "6e", "", "Tout en haut.", "nom", [["SOMMETS", "pluriel", "Tout en haut."]]],
+  ["SOMMET", "Vie courante", "6e", "", "À la pointe.", "nom", [["SOMMETS", "pluriel", "À la pointe."]]],
+  ["SOMMET", "Maths", "6e", "Angles", "D'un angle ?", "nom", [["SOMMETS", "pluriel", "Des angles ?"]]],
+  ["SOMMET", "Maths", "6e", "Angles", "D'un cône ?", "nom", [["SOMMETS", "pluriel", "De cônes ?"]]],
+  ["SOMMET", "Vie courante", "6e", "", "D'une colline ?", "nom", [["SOMMETS", "pluriel", "Des collines ?"]]],
+  ["CÔTÉ", "Maths", "6e", "Angles", "D'un angle ?", "nom", [["COTES", "pluriel", "D'un angle ?"]]],
+  ["CÔTÉ", "Maths", "6e", "Angles", "D'un carré ?", "nom", [["COTES", "pluriel", "D'un carré ?"]]],
+  ["CÔTÉ", "Maths", "6e", "Angles", "Segment d'un polygone.", "nom", [["COTES", "pluriel", "Segments d'un polygone."]]],
+  ["CÔTÉ", "Vie courante", "6e", "", "Le flanc.", "nom", [["COTES", "pluriel", "Les flancs."]]],
+  ["TÊTU", "Vie courante", "6e", "", "Borné.", "adjectif", [["TETUE", "féminin", "Bornée."], ["TETUS", "masculin pluriel", "Bornés."], ["TETUES", "féminin pluriel", "Bornées."]]],
+  ["RAPPORTEUR", "Maths", "6e", "Angles", "Instrument de mesure.", "nom", [["RAPPORTEURS", "pluriel", "Instruments de mesure."]]],
+  ["RAPPORTEUR", "Vie courante", "6e", "", "Il témoigne des propos tenus.", "nom", [["RAPPORTEURS", "pluriel", "Ils témoignent des propos tenus."]]],
+  ["RAPPORTEUR", "Maths", "6e", "Angles", "Il permet de mesurer un angle.", "nom", [["RAPPORTEURS", "pluriel", "Ils permettent de mesurer des angles."]]],
+  ["DEGRÉ", "Maths", "6e", "Angles", "Unité d'angle.", "nom", [["DEGRES", "pluriel", "Unités d'angle."]]],
+  ["DEGRÉ", "Vie courante", "6e", "", "Du second pour un prof de collège.", "nom", [["DEGRES", "pluriel", "Nombreux en été."]]],
+  ["DEGRÉ", "Vie courante", "6e", "", "Aucun quand il gèle.", "nom", [["DEGRES", "pluriel", "Nombreux en été."]]],
+  ["AIGU", "Maths", "6e", "Angles", "Plus petit que droit.", "adjectif", [["AIGUE", "féminin", "Plus petite que droite."], ["AIGUS", "masculin pluriel", "Plus petits que droits."], ["AIGUES", "féminin pluriel", "Plus petites que droites."]]],
+  ["AIGU", "Maths", "6e", "Angles", "Se dit d'un angle.", "adjectif", [["AIGUS", "masculin pluriel", "Se dit d'angles."]]],
+  ["AIGU", "Maths", "6e", "Angles", "Pas obtus.", "adjectif", [["AIGUE", "féminin", "Pas obtuse."], ["AIGUS", "masculin pluriel", "Pas obtus."], ["AIGUES", "féminin pluriel", "Pas obtuses."]]],
+  ["OBTUS", "Maths", "6e", "Angles", "Pas aigu.", "adjectif", [["OBTUSE", "féminin", "Pas aiguë."], ["OBTUS", "masculin pluriel", "Pas aigus."], ["OBTUSES", "féminin pluriel", "Pas aiguës."]]],
+  ["OBTUS", "Vie courante", "6e", "", "Borné.", "adjectif", [["OBTUSE", "féminin", "Bornée."], ["OBTUS", "masculin pluriel", "Bornés."], ["OBTUSES", "féminin pluriel", "Bornées."]]],
+  ["OBTUS", "Maths", "6e", "Angles", "Peu ouvert ou très ouvert.", "adjectif", [["OBTUSE", "féminin", "Peu ouverte ou très ouverte."], ["OBTUS", "masculin pluriel", "Peu ouverts ou très ouverts."], ["OBTUSES", "féminin pluriel", "Peu ouvertes ou très ouvertes."]]],
+  ["DROIT", "Maths", "6e", "Angles", "Pas penché.", "adjectif", [["DROITE", "féminin", "Pas penchée."], ["DROITS", "masculin pluriel", "Pas penchés."], ["DROITES", "féminin pluriel", "Pas penchées."]]],
+  ["DROIT", "Maths", "6e", "Angles", "Pile à 90.", "adjectif", [["DROITS", "masculin pluriel", "Pile à 90."]]],
+  ["DROIT", "Vie courante", "6e", "", "Honnête.", "adjectif", [["DROITE", "féminin", "Honnête."], ["DROITS", "masculin pluriel", "Honnêtes."], ["DROITES", "féminin pluriel", "Honnêtes."]]],
+  ["DROIT", "Vie courante", "6e", "", "L'avocat le prend à cœur.", "nom", [["DROITS", "pluriel", "Défendus par l'avocat."]]],
+  ["PLAT", "Vie courante", "6e", "", "À mettre à table.", "nom", [["PLATS", "pluriel", "À mettre à table."]]],
+  ["PLAT", "Maths", "6e", "Angles", "Pile à 180.", "adjectif", [["PLATS", "masculin pluriel", "Pile à 180."]]],
+  ["NUL", "Maths", "6e", "Angles", "Angle fermé ?", "adjectif", [["NULS", "masculin pluriel", "Angles fermés ?"]]],
+  ["NUL", "Maths", "6e", "Angles", "S'il n'est pas zéro, il est non…", "adjectif", [["NULLE", "féminin", "Si elle n'est pas zéro, elle est non…"], ["NULS", "masculin pluriel", "S'ils ne sont pas zéro, ils sont non…"], ["NULLES", "féminin pluriel", "Si elles ne sont pas zéro, elles sont non…"]]],
+  ["NUL", "Maths", "6e", "Angles", "Un vrai zéro.", "nom", [["NULS", "pluriel", "De vrais zéros."]]],
+  ["PAIR", "Maths", "6e", "Nombres", "S'il est double.", "adjectif", [["PAIRE", "féminin", "Si elle est double."], ["PAIRS", "masculin pluriel", "S'ils sont doubles."], ["PAIRES", "féminin pluriel", "Si elles sont doubles."]]],
+  ["PAIR", "Maths", "6e", "Nombres", "S'il est le double d'un entier.", "adjectif", [["PAIRS", "masculin pluriel", "S'ils sont les doubles d'entiers."]]],
+  ["PAIR", "Maths", "6e", "Nombres", "Qui finit par 2.", "adjectif", [["PAIRS", "masculin pluriel", "Qui finissent par 2."]]],
+  ["UN", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["DEUX", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["TROIS", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["QUATRE", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["CINQ", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["SIX", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["SEPT", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["HUIT", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["NEUF", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["ZÉRO", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
+  ["DIVISIBLE", "Maths", "6e", "Nombres", "Qui reste entier malgré le partage.", "adjectif", [["DIVISIBLES", "pluriel", "Qui restent entiers malgré le partage."]]],
+  ["MULTIPLE", "Maths", "6e", "Nombres", "Plusieurs fois le nombre.", "nom", [["MULTIPLES", "pluriel", "Plusieurs fois les nombres."]]],
+  ["MILIEU", "Maths", "6e", "Symétrie axiale", "Pas le centre.", "nom", [["MILIEUX", "pluriel", "Pas les centres."]]],
+  ["DISTANCE", "Maths", "6e", "Symétrie axiale", "Longueur du plus court chemin.", "nom", [["DISTANCES", "pluriel", "Longueurs des plus courts chemins."]]],
+  ["DISTANCE", "Maths", "6e", "Symétrie axiale", "Mesurée en km.", "nom", [["DISTANCES", "pluriel", "Mesurées en km."]]],
+  ["SÉCANTES", "Maths", "6e", "Droites", "Non parallèles.", "adjectif", [["SECANTS", "masculin pluriel", "Non parallèles."]]],
+  ["SÉCANTES", "Maths", "6e", "Droites", "Perpendiculaires ?", "adjectif", [["SECANTS", "masculin pluriel", "Perpendiculaires ?"]]],
+  ["PARALLÈLES", "Maths", "6e", "Droites", "Non sécantes.", "adjectif", []],
+  ["DIAMÈTRE", "Maths", "6e", "Cercle", "D'un cylindre ?", "nom", [["DIAMETRES", "pluriel", "De cylindres ?"]]],
+  ["DIAMÈTRE", "Maths", "6e", "Cercle", "D'un cercle ?", "nom", [["DIAMETRES", "pluriel", "D'un cercle ?"]]],
+  ["DISTANCE", "Vie courante", "6e", "", "À parcourir.", "nom", [["DISTANCES", "pluriel", "À parcourir."]]],
+  ["TRAJET", "Vie courante", "6e", "", "À parcourir.", "nom", [["TRAJETS", "pluriel", "À parcourir."]]],
+  ["CHEMIN", "Vie courante", "6e", "", "À parcourir.", "nom", [["CHEMINS", "pluriel", "À parcourir."]]],
+  ["ROUTE", "Vie courante", "6e", "", "À parcourir.", "nom", [["ROUTES", "pluriel", "À parcourir."]]],
+  ["LIVRE", "Vie courante", "6e", "", "À parcourir.", "nom", [["LIVRES", "pluriel", "À parcourir."]]],
+  ["ITINÉRAIRE", "Vie courante", "6e", "", "À parcourir.", "nom", [["ITINERAIRES", "pluriel", "À parcourir."]]],
+  ["PLAT", "Vie courante", "6e", "", "Sans dénivelé.", "adjectif", [["PLATE", "féminin", "Sans dénivelé."], ["PLATS", "masculin pluriel", "Sans dénivelé."], ["PLATES", "féminin pluriel", "Sans dénivelé."]]],
+  ["ÉQUERRE", "Vie courante", "6e", "", "Elle soutient l'étagère.", "nom", [["EQUERRES", "pluriel", "Elles soutiennent l'étagère."]]],
+  ["ÉQUERRE", "Maths", "6e", "Angles", "Pour mettre droit.", "nom", [["EQUERRES", "pluriel", "Pour mettre droit."]]],
+  ["ÉQUERRE", "Maths", "6e", "Angles", "Toujours dans le cartable ?", "nom", [["EQUERRES", "pluriel", "Toujours dans le cartable ?"]]],
+  ["BISSECTRICE", "Maths", "6e", "Angles", "Elle partage l'angle sans faire de jaloux.", "nom", [["BISSECTRICES", "pluriel", "Elles partagent les angles sans faire de jaloux."]]],
+  ["CENTRE", "Maths", "6e", "Angles", "De symétrie ?", "nom", [["CENTRES", "pluriel", "De symétrie ?"]]],
+  ["CENTRE", "Maths", "6e", "Angles", "Au cœur du cercle.", "nom", [["CENTRES", "pluriel", "Au cœur des cercles."]]],
+  ["CENTRE", "Vie courante", "6e", "", "De soin ?", "nom", [["CENTRES", "pluriel", "De soins ?"]]],
+  ["CENTRÉ", "Vie courante", "6e", "", "Bien ajusté.", "adjectif", [["CENTREE", "féminin", "Bien ajustée."], ["CENTRES", "masculin pluriel", "Bien ajustés."], ["CENTREES", "féminin pluriel", "Bien ajustées."]]],
+  ["ORIGINE", "Maths", "6e", "Angles", "D'une demi-droite ou du monde.", "nom", [["ORIGINES", "pluriel", "Des demi-droites ou du monde."]]],
+  ["ORIGINE", "Vie courante", "6e", "", "À la source.", "nom", [["ORIGINES", "pluriel", "À la source."]]],
+  ["MESURE", "Maths", "6e", "Angles", "Prise avec un instrument.", "nom", [["MESURES", "pluriel", "Prises avec un instrument."]]],
+  ["MESURÉ", "Maths", "6e", "Angles", "Pris avec un instrument.", "adjectif", [["MESUREE", "féminin", "Prise avec un instrument."], ["MESURES", "masculin pluriel", "Pris avec des instruments."], ["MESUREES", "féminin pluriel", "Prises avec des instruments."]]],
+  // contribution de G. Cantrelle — intégrée le 13/12/2026
+  ["HYPOTENUSE", "Maths", "4e", "Théorème de Pythagore", "Côté opposé à l'angle droit.", "nom", []],
+  ["PYTHAGORE", "Maths", "4e", "Théorème de Pythagore", "Un incontournable du triangle rectangle.", "nom propre", []],
+  ["MEDIATRICE", "Vie courante", "6e", "", "Ne prend pas parti.", "nom", [["MEDIATRICES", "pluriel", "Ne prennent pas parti."]]],
+  ["MEDIATRICE", "Vie courante", "6e", "", "Cherche à régler les différends.", "nom", [["MEDIATRICES", "pluriel", "Cherchent à régler les différends."]]],
+  ["MEDIATEUR", "Vie courante", "6e", "", "Ne prend pas parti.", "nom", [["MEDIATEURS", "pluriel", "Ne prennent pas parti."]]],
+  ["MEDIATEUR", "Vie courante", "6e", "", "Cherche à régler les différends.", "nom", [["MEDIATEURS", "pluriel", "Cherchent à régler les différends."]]],
+  ["ARBITRE", "Vie courante", "6e", "", "Ne prend pas parti.", "nom", [["ARBITRES", "pluriel", "Ne prennent pas parti."]]],
+  ["ARBITRE", "Vie courante", "6e", "", "Cherche à régler les différends.", "nom", [["ARBITRES", "pluriel", "Cherchent à régler les différends."]]],
+  ["MEDIATRICE", "Maths", "6e", "Symétrie axiale", "Une droite remarquable.", "nom", [["MEDIATRICES", "pluriel", "Des droites remarquables."]]],
+  ["MEDIATRICE", "Maths", "6e", "Symétrie axiale", "Droite et impartiale.", "nom", [["MEDIATRICES", "pluriel", "Droites et impartiales."]]],
+  // contribution de G. Cantrelle — intégrée le 13/12/2026
+  ["TEMPERATURE", "Vie courante", "6e", "Mesures", "En degrés ?", "nom", [["TEMPERATURES", "pluriel", "En degrés ?"]]],
+  ["TEMPERATURE", "Vie courante", "6e", "Mesures", "D'une couleur plus ou moins chaude.", "nom", [["TEMPERATURES", "pluriel", "De couleurs plus ou moins chaudes."]]],
+  ["TEMPERATURE", "Vie courante", "6e", "Mesures", "On la prend pour savoir si ça va chauffer.", "nom", []],
+  ["TEMPERATURE", "Vie courante", "6e", "Mesures", "Indique la fièvre.", "nom", [["TEMPERATURES", "pluriel", "Indiquent la fièvre."]]],
+  ["THERMOMÈTRE", "Vie courante", "6e", "Mesures", "Indique la fièvre.", "nom", [["THERMOMETRES", "pluriel", "Indiquent la fièvre."]]],
+  ["THERMOMÈTRE", "Vie courante", "6e", "Mesures", "Pour prendre la température.", "nom", [["THERMOMETRES", "pluriel", "Pour prendre la température."]]],
+  // contribution de G. Cantrelle — intégrée le 13/12/2026
+  ["RAPPORTEUR", "Maths", "6e", "Angles", "Toujours dans le cartable ?", "nom", [["RAPPORTEURS", "pluriel", "Toujours dans le cartable ?"]]],
+  ["RAPPORTEUR", "Maths", "6e", "Angles", "Instrument gradué.", "nom", [["RAPPORTEURS", "pluriel", "Instruments gradués."]]],
+  ["RAPPORTEUR", "Maths", "6e", "Angles", "Peut remplacer l'équerre.", "nom", [["RAPPORTEURS", "pluriel", "Peuvent remplacer l'équerre."]]],
+  ["REGLE", "Maths", "6e", "Instruments de géométrie", "Toujours dans le cartable ?", "nom", [["REGLES", "pluriel", "Toujours dans le cartable ?"]]],
+  ["RÈGLE", "Maths", "6e", "Instruments de géométrie", "Pour tracer droit.", "nom", [["REGLES", "pluriel", "Pour tracer droit."]]],
+  ["RÈGLE", "Maths", "6e", "Instruments de géométrie", "Instrument gradué.", "nom", [["REGLES", "pluriel", "Instruments gradués."]]],
+  ["RÈGLE", "Vie courante", "6e", "", "Elle est à respecter.", "nom", [["REGLES", "pluriel", "Elles sont à respecter."]]],
+  ["LOI", "Vie courante", "6e", "", "Elle est à respecter.", "nom", [["LOIS", "pluriel", "Elles sont à respecter."]]],
+  ["PAIRS", "Vie courante", "6e", "", "Pas forcément ses pères.", "nom", []],
+  ["PAIRE", "Vie courante", "6e", "", "De chaussettes ?", "nom", [["PAIRES", "pluriel", "De chaussettes ?"]]],
+  ["PAIRE", "Vie courante", "6e", "", "De lunettes ?", "nom", [["PAIRES", "pluriel", "De lunettes ?"]]],
+  ["NUL", "Vie courante", "6e", "", "Se dit d'un match non résolu.", "adjectif", [["NULS", "masculin pluriel", "Se dit de matchs non résolus."]]],
+  ["TUTEUR", "Vie courante", "6e", "", "Pour mettre droit.", "nom", [["TUTEURS", "pluriel", "Pour mettre droit."]]],
+  ["TUTEUR", "Vie courante", "6e", "", "Met l'élève sur le droit chemin.", "nom", [["TUTEURS", "pluriel", "Mettent les élèves sur le droit chemin."]]],
+  ["COMPAS", "Maths", "6e", "Instruments de géométrie", "Toujours dans le cartable ?", "nom", []],
+  ["COMPAS", "Maths", "6e", "Instruments de géométrie", "A deux branches.", "nom", [["COMPAS", "pluriel", "Ont deux branches."]]],
+  ["COMPAS", "Maths", "6e", "Instruments de géométrie", "Reporte une longueur.", "nom", [["COMPAS", "pluriel", "Reportent une longueur."]]],
+  ["COMPAS", "Maths", "6e", "Instruments de géométrie", "Traceur de cercle.", "nom", [["COMPAS", "pluriel", "Traceurs de cercles."]]],
+  ["COMPAS", "Maths", "6e", "Instruments de géométrie", "Si on le referme, on perd la longueur.", "nom", [["COMPAS", "pluriel", "Si on les referme, on perd les longueurs."]]],
+  ["COMPAS", "Maths", "6e", "Instruments de géométrie", "Souvent associé à la règle non graduée.", "nom", [["COMPAS", "pluriel", "Souvent associés à la règle non graduée."]]],
+  ["COMPAS", "Vie courante", "6e", "", "Instrument de la marine.", "nom", [["COMPAS", "pluriel", "Instruments de la marine."]]],
+  ["CRAYON", "Vie courante", "6e", "L'école", "Toujours dans le cartable ?", "nom", [["CRAYONS", "pluriel", "Toujours dans le cartable ?"]]],
+  ["GOMME", "Vie courante", "6e", "L'école", "Toujours dans le cartable ?", "nom", [["GOMMES", "pluriel", "Toujours dans le cartable ?"]]],
+  ["TROUSSE", "Vie courante", "6e", "L'école", "Toujours dans le cartable ?", "nom", [["TROUSSES", "pluriel", "Toujours dans le cartable ?"]]],
+  ["CAHIER", "Vie courante", "6e", "L'école", "Toujours dans le cartable ?", "nom", [["CAHIERS", "pluriel", "Toujours dans le cartable ?"]]],
+  ["AGENDA", "Vie courante", "6e", "L'école", "Toujours dans le cartable ?", "nom", [["AGENDAS", "pluriel", "Toujours dans le cartable ?"]]],
+  ["AIGUË", "Vie courante", "6e", "", "Se dit d'une appendicite ou d'une voix.", "adjectif", []],
+  // contribution de G. Cantrelle — intégrée le 13/12/2026
+  ["DUREE", "Maths", "6e", "Grandeurs et mesures", "Grandeur.", "nom", [["DUREES", "pluriel", "Grandeurs."]]],
+  ["AIRE", "Maths", "6e", "Grandeurs et mesures", "Grandeur.", "nom", [["AIRES", "pluriel", "Grandeurs."]]],
+  ["PERIMETRE", "Maths", "6e", "Grandeurs et mesures", "Grandeur.", "nom", [["PERIMETRES", "pluriel", "Grandeurs."]]],
+  ["VOLUME", "Maths", "6e", "Grandeurs et mesures", "Grandeur.", "nom", [["VOLUMES", "pluriel", "Grandeurs."]]],
+  ["MASSE", "Maths", "6e", "Grandeurs et mesures", "Grandeur.", "nom", [["MASSES", "pluriel", "Grandeurs."]]],
+];
+// Petits mots de remplissage, comme dans les vraies grilles : ils viennent croiser les mots du thème
+// pour donner des lettres. Devinettes écrites pour l'appli. Utilisés seulement dans les grilles élèves.
+const REMPLISSAGE = [
+  ["ÂGE", "Il avance avec les années."],
+  ["AIL", "Éloigne les vampires."],
+  ["AIR", "On le brasse sans le voir."],
+  ["AMI", "Pour la vie, parfois."],
+  ["ÂME", "Elle a ses états."],
+  ["ÂNE", "Son bonnet punit les cancres."],
+  ["ARC", "De cercle ou de flèche."],
+  ["ART", "Le septième est au cinéma."],
+  ["BAC", "À passer, ou à laver."],
+  ["BAL", "On y va danser."],
+  ["BAS", "Pas haut."],
+  ["BEC", "Bouche d'oiseau."],
+  ["BIS", "On le crie pour en redemander."],
+  ["BOL", "Avoir du ___ : avoir de la chance."],
+  ["BUT", "Pas forcément atteint."],
+  ["CAP", "À franchir ou à garder."],
+  ["CIL", "Il veille sur l'œil."],
+  ["COL", "De montagne ou de chemise."],
+  ["COU", "Entre tête et épaules."],
+  ["CRI", "Il sort du cœur, ou de la gorge."],
+  ["DÉ", "Il roule pour le hasard."],
+  ["DOS", "Il se voûte."],
+  ["DUO", "Deux qui s'accordent."],
+  ["EAU", "Elle coule de source."],
+  ["ÉLU", "Choisi par les urnes."],
+  ["ÉMU", "Les larmes aux yeux."],
+  ["ÉPI", "De blé ou de cheveux."],
+  ["ÈRE", "Une époque."],
+  ["ÉTÉ", "Saison où l'on sue."],
+  ["FÉE", "Elle a une baguette."],
+  ["FER", "À repasser ou à cheval."],
+  ["FIL", "De l'histoire, on le perd."],
+  ["FIN", "Le mot de la ___."],
+  ["GEL", "Pour les cheveux, ou pour les routes."],
+  ["GÎTE", "Pour la nuit."],
+  ["HÉROS", "Il sauve la mise."],
+  ["ÎLE", "Entourée de tous côtés."],
+  ["IDÉE", "Elle passe par la tête."],
+  ["JEU", "Il a ses règles."],
+  ["JUS", "Pressé."],
+  ["LAC", "Eau dormante."],
+  ["LIT", "Où l'on fait ses nuits."],
+  ["LUNE", "On y est parfois, dans la tête."],
+  ["MAI", "Mois du muguet."],
+  ["MER", "Elle a ses vagues."],
+  ["MIE", "Le cœur du pain."],
+  ["MOT", "Il se croise ici."],
+  ["MUR", "Il a des oreilles."],
+  ["NEZ", "Au milieu de la figure."],
+  ["NID", "Douillet, pour les oisillons."],
+  ["NUIT", "On y voit des étoiles."],
+  ["ŒIL", "Il est à l'affût."],
+  ["OIE", "Jeu à cases."],
+  ["OR", "Le silence en est."],
+  ["ORAL", "Pas écrit."],
+  ["OS", "À ronger."],
+  ["OURS", "Brun ou blanc."],
+  ["PAIN", "Il a sa croûte."],
+  ["PAS", "Le premier coûte."],
+  ["PEU", "Pas beaucoup."],
+  ["PIE", "Elle jacasse."],
+  ["PNEU", "Il crève parfois."],
+  ["PRÉ", "Herbe à vaches."],
+  ["PUR", "Sans mélange."],
+  ["RAT", "De bibliothèque."],
+  ["RÊVE", "Il vient en dormant."],
+  ["RIRE", "Fou ou jaune."],
+  ["RIZ", "Grain d'Asie."],
+  ["ROI", "Il n'est pas toujours en échec."],
+  ["RUE", "Elle a ses numéros."],
+  ["SAC", "De nœuds ou d'école."],
+  ["SEL", "Il pique la langue."],
+  ["SKI", "Sport de pente."],
+  ["SOL", "Note ou terre."],
+  ["SOU", "Il n'en a pas un."],
+  ["SUD", "Pôle de la boussole."],
+  ["TÊTE", "Elle a ses idées."],
+  ["THÉ", "Infusé."],
+  ["TOIT", "Au-dessus de la tête."],
+  ["TRI", "Sélectif, pour les déchets."],
+  ["UNI", "Sans motif."],
+  ["VER", "De terre, ou à soie."],
+  ["VIE", "À croquer à pleines dents."],
+  ["VIN", "Rouge ou blanc."],
+  ["VOL", "À voile ou à l'étalage."],
+  ["ZOO", "Cage à ciel ouvert."],
+  ["ÉCOLE", "Elle a ses cours."],
+  ["ÉLÈVE", "Il apprend."],
+  ["CLASSE", "Salle de cours."],
+  ["NOTE", "De musique ou de prof."],
+  ["ÉTUDE", "Faite après les cours."],
+  ["COURS", "D'eau ou de maths."],
+  ["PAGE", "À tourner."],
+  ["STYLO", "Il écrit à l'encre."],
+  ["LIRE", "Se fait parfois en diagonale."],
+  ["DIRE", "Plus facile que faire."],
+  ["FAIRE", "Plus difficile que dire."],
+  ["NOM", "Il a son prénom."],
+  ["AN", "Douze mois."],
+  ["UN", "Le premier."],
+  ["IL", "Pronom masculin."],
+  ["OU", "Pas forcément exclusif."],
+  ["NI", "Ni oui ___ non."],
+  ["ET", "Pour additionner."],
+  ["SI", "Avec des ___, on mettrait Paris en bouteille."],
+  ["LA", "Note qui donne le ton."],
+  ["DO", "Première note."],
+  ["RÉ", "Deuxième note."],
+  ["MI", "Note entre ré et fa."],
+  ["TU", "Pas vous."],
+  ["ÉTAT", "Il a ses services."],
+  ["ÉTAU", "Il serre fort."],
+  ["AIDE", "Coup de main."],
+  ["AVION", "Il prend l'air."],
+  ["BATEAU", "Il a ses ponts."],
+  ["TRAIN", "Mené à grande vitesse."],
+  ["CHAT", "Il a neuf vies."],
+  ["CHIEN", "Meilleur ami de l'homme."],
+  ["LOUP", "Il hurle à la lune."],
+  ["RENARD", "Rusé."],
+  ["CORBEAU", "Il perd son fromage."],
+  ["POIRE", "Pour la soif, ou pour les naïfs."],
+  ["POMME", "Pas forcément de discorde."],
+  ["ORANGE", "Couleur et fruit."],
+  ["ROSE", "Elle a ses épines."],
+  ["LILAS", "Fleur ou couleur."],
+  ["NEIGE", "Blanche, tombée du ciel."],
+  ["PLUIE", "Elle mouille."],
+  ["VENT", "Il souffle."],
+  ["ORAGE", "Il gronde."],
+  ["SOLEIL", "Il brille de jour."],
+  ["ÉTOILE", "Elle file parfois."],
+  ["TERRE", "Planète bleue."],
+  ["MARS", "Planète rouge."],
+  ["OCÉAN", "Grande eau salée."],
+  ["RIVE", "Bord d'eau."],
+  ["PORT", "D'attache."],
+  ["GARE", "Où l'on attend le train."],
+  ["SENS", "Interdit ou unique."],
+  ["TOUR", "De magie ou de garde."],
+  ["TEMPS", "Il passe."],
+  ["HEURE", "Elle tourne."],
+  ["MINUTE", "De silence."],
+  ["SECONDE", "Unité de temps, ou de classe."],
+  ["JOUR", "Contraire de nuit."],
+  ["SOIR", "Fin de journée."],
+  ["MATIN", "Petit, il commence tôt."],
+  ["ANNÉE", "Bissextile parfois."],
+  ["SAISON", "Il y en a quatre."],
+  // formes conjuguées courtes : la devinette est conjuguée comme le mot
+  ["HUER", "Conspuer."],
+  ["HUE", "Il conspue."],
+  ["HUA", "Il conspua."],
+  ["HUÉ", "Sifflé par la foule."],
+  ["IRA", "Il partira."],
+  ["VA", "Il se rend."],
+  ["VAS", "Tu te rends."],
+  ["ALLA", "Il se rendit."],
+  ["ALLÉ", "Parti."],
+  ["EUT", "Il posséda."],
+  ["EU", "Possédé, ou attrapé."],
+  ["AS", "Tu possèdes, ou carte maîtresse."],
+  ["AI", "Je possède."],
+  ["EST", "Il existe, ou point cardinal."],
+  ["ES", "Tu existes."],
+  ["FUT", "Il exista."],
+  ["FUS", "Tu existas."],
+  ["SERA", "Il existera."],
+  ["AURA", "Il possédera, ou halo."],
+  ["SUT", "Il apprit."],
+  ["SU", "Connu."],
+  ["SAIS", "Je connais."],
+  ["VU", "Aperçu."],
+  ["VIT", "Il aperçut, ou il existe."],
+  ["VOIT", "Il aperçoit."],
+  ["LU", "Parcouru des yeux."],
+  ["LIS", "Parcours des yeux, ou fleur royale."],
+  ["LUT", "Il parcourut des yeux."],
+  ["LIT", "Il parcourt des yeux."],
+  ["RIT", "Il s'amuse."],
+  ["RIS", "Tu t'amuses."],
+  ["RIRA", "Il s'amusera."],
+  ["DIT", "Prononcé."],
+  ["DIS", "Prononce !"],
+  ["DIRA", "Il prononcera."],
+  ["FIT", "Il réalisa."],
+  ["FAIT", "Réalisé."],
+  ["FERA", "Il réalisera."],
+  ["MIT", "Il posa."],
+  ["MIS", "Posé."],
+  ["MET", "Il pose, ou plat cuisiné."],
+  ["PRIT", "Il saisit."],
+  ["PRIS", "Saisi."],
+  ["NIA", "Il contesta."],
+  ["NIE", "Il conteste."],
+  ["NIER", "Contester."],
+  ["OSA", "Il eut le courage."],
+  ["OSE", "Il a le courage."],
+  ["OSER", "Avoir l'audace."],
+  ["LIA", "Il attacha."],
+  ["LIE", "Il attache, ou dépôt au fond de la bouteille."],
+  ["LIER", "Attacher."],
+  ["CRÉA", "Il inventa."],
+  ["CRÉE", "Il invente."],
+  ["CRÉER", "Inventer."],
+  ["ÔTA", "Il retira."],
+  ["ÔTE", "Il retire."],
+  ["ÔTER", "Retirer."],
+  ["USE", "Il abîme à force."],
+  ["USÉ", "Abîmé à force."],
+  ["USER", "Abîmer à force."],
+  ["NOUA", "Il fit un nœud."],
+  ["NOUE", "Il fait un nœud."],
+  ["JOUA", "Il s'amusa."],
+  ["JOUE", "Il s'amuse, ou partie du visage."],
+  ["JOUER", "S'amuser."],
+  ["AIMA", "Il adora."],
+  ["AIME", "Il adore."],
+  ["NAGE", "Il fait la brasse."],
+  ["NAGEA", "Il fit la brasse."],
+  ["RAME", "Il fait avancer la barque, ou train de métro."],
+  ["SALE", "Il assaisonne, ou pas propre."],
+  ["SÈME", "Il met des graines en terre."],
+  ["SEMA", "Il mit des graines en terre."],
+  ["GELA", "Il fit un froid de canard."],
+  ["GÈLE", "Il fait un froid de canard."],
+  ["LAVA", "Il nettoya."],
+  ["LAVE", "Il nettoie, ou elle coule du volcan."],
+  ["ERRA", "Il vagabonda."],
+  ["ERRE", "Il vagabonde."],
+  ["ERRER", "Vagabonder."],
+  ["TIRA", "Il traça un trait, ou il attira."],
+  ["TIRE", "Il trace un trait, ou il attire."],
+  ["ORNA", "Il décora."],
+  ["ORNE", "Il décore."],
+  ["ARA", "Perroquet coloré."],
+  ["ÉLUT", "Il choisit par un vote."],
+  ["ÉLIT", "Il choisit par un vote."],
+  ["LÈVE", "Il hausse, ou fait gonfler la pâte."],
+  ["LEVA", "Il haussa."],
+  ["RASA", "Il coupa ras."],
+  ["RASE", "Il coupe ras."],
+  ["SONNA", "Il fit tinter."],
+  ["SONNE", "Il fait tinter."],
+  ["TAIRE", "Ne rien dire."],
+  ["TAIT", "Il garde le silence."],
+  ["TUT", "Il garda le silence."],
+  ["TU", "Gardé sous silence."],
+  ["ÉTAIS", "Tu existais."],
+  ["EUS", "Tu possédas."],
+  ["AIT", "Qu'il possède."],
+  ["AIE", "Cri de douleur."],
+  ["SOIT", "Qu'il existe, ou d'accord."],
+  ["SOIS", "Existe, à l'impératif."],
+  ["RÔDE", "Il traîne avec de mauvaises intentions."],
+  ["ROSIT", "Il rougit un peu."],
+  // paquet 1 : mots courts les plus fréquents, choisis avec la base Lexique (lexique.org, licence CC BY-SA 4.0)
+  ["LE", "Article masculin."],
+  ["JE", "Premier de la conjugaison."],
+  ["LES", "Article pluriel."],
+  ["NE", "Il va avec pas."],
+  ["EN", "Dedans, ou pronom."],
+  ["UNE", "À la ___ du journal."],
+  ["DES", "Lancés au jeu de l'oie."],
+  ["VOUS", "Politesse au singulier."],
+  ["QUI", "___ va à la chasse perd sa place."],
+  ["ON", "Pronom pour tout le monde."],
+  ["CE", "Démonstratif."],
+  ["POUR", "Contraire de contre."],
+  ["DANS", "À l'intérieur."],
+  ["DU", "Un peu ___ pain."],
+  ["ELLE", "Pronom féminin."],
+  ["ÇA", "Cela, familièrement."],
+  ["MAIS", "Conjonction qui s'oppose."],
+  ["SE", "Pronom réfléchi."],
+  ["ME", "Je ___ lève."],
+  ["PLUS", "Signe de l'addition."],
+  ["AU", "À le, contracté."],
+  ["SUR", "Au-dessus."],
+  ["NOUS", "Toi et moi."],
+  ["ÉTAIT", "Il existait."],
+  ["TOUT", "Plus que la somme des parties ?"],
+  ["AVEC", "En compagnie de."],
+  ["QUE", "___ sera, sera."],
+  ["BIEN", "Contraire de mal."],
+  ["COMME", "À la manière de."],
+  ["LUI", "Il, mis en relief."],
+  ["SON", "Bruit, ou enveloppe du blé."],
+  ["MON", "À moi."],
+  ["ILS", "Eux, sujets."],
+  ["AVAIT", "Il possédait."],
+  ["MOI", "Pas toi."],
+  ["PAR", "Divisé ___ deux."],
+  ["NON", "Refus."],
+  ["SA", "À lui ou à elle."],
+  ["SUIS", "J'existe, ou j'emboîte le pas."],
+  ["TE", "Je ___ vois."],
+  ["CETTE", "Démonstratif féminin."],
+  ["MA", "À moi, au féminin."],
+  ["RIEN", "Pas une seule chose."],
+  ["SES", "À lui, en nombre."],
+  ["OUI", "Accord."],
+  ["QUAND", "À quel moment ?"],
+  ["SANS", "Privé de."],
+  ["ÊTRE", "Exister."],
+  ["QUOI", "___ de neuf ?"],
+  ["SONT", "Ils existent."],
+  ["TOI", "Pas moi."],
+  ["ICI", "Pas là-bas."],
+  ["VEUX", "Je désire."],
+  ["ALORS", "Donc."],
+  ["CES", "Démonstratif pluriel."],
+  ["AUSSI", "Également."],
+  ["AUX", "À les, contracté."],
+  ["TRÈS", "Fort, devant un adjectif."],
+  ["DEUX", "Le seul nombre premier pair."],
+  ["AUTRE", "Pas le même."],
+  ["TOUS", "Sans exception."],
+  ["VOTRE", "À vous."],
+  ["ONT", "Ils possèdent."],
+  ["TON", "À toi, ou manière de parler."],
+  ["MES", "À moi, en nombre."],
+  ["AVEZ", "Vous possédez."],
+  ["VOIR", "Apercevoir."],
+  ["BON", "Contraire de mauvais."],
+  ["FOIS", "Trois ___ quatre font douze."],
+  ["CHOSE", "Objet indéterminé."],
+  ["PEUX", "Je suis capable."],
+  ["FAUT", "Il est nécessaire."],
+  ["VAIS", "Je me rends."],
+  ["AVOIR", "Posséder."],
+  ["APRÈS", "Plus tard."],
+  ["NOTRE", "À nous."],
+  ["PEUT", "Il est capable."],
+  ["AVAIS", "Tu possédais."],
+  ["PUIS", "Ensuite."],
+  ["TROP", "Plus qu'assez."],
+  ["FAIS", "Je réalise."],
+  ["PÈRE", "Parent masculin."],
+  ["ALLEZ", "Vous vous rendez."],
+  ["MONDE", "Tout le ___."],
+  ["PASSE", "Il traverse, ou ballon donné."],
+  ["AVANT", "Plus tôt."],
+  ["CHEZ", "À la maison de."],
+  ["TA", "À toi, au féminin."],
+  ["PETIT", "Pas grand."],
+  ["ENTRE", "Au milieu de, ou il passe la porte."],
+  ["MERCI", "Mot de politesse."],
+  ["MÈRE", "Parent féminin."],
+  ["SOUS", "Au-dessous."],
+  ["DÉJÀ", "Plus tôt que prévu."],
+  ["MAL", "Contraire de bien."],
+  ["ANS", "Années."],
+  ["YEUX", "Ils ont leurs paupières."],
+  ["VERS", "En direction de, ou lignes de poème."],
+  ["MOINS", "Signe de la soustraction."],
+  ["ALLER", "Contraire de venir."],
+  ["CROIS", "Je pense."],
+  ["JUSTE", "Exact, ou équitable."],
+  ["MIEUX", "Plus bien."],
+  ["NOS", "À nous, en nombre."],
+  ["MAIN", "Elle a cinq doigts."],
+  ["VIENS", "Approche !"],
+  ["DONC", "Par conséquent."],
+  ["VRAI", "Pas faux."],
+  ["PORTE", "On la ferme, ou il soulève."],
+  ["GRAND", "Pas petit."],
+  ["SEUL", "Sans personne."],
+  ["TROIS", "Côtés du triangle."],
+  ["COUP", "De main ou de pied."],
+  ["GENS", "Personnes."],
+  // paquet 2 (Lexique)
+  ["HOMME", "Il marche debout."],
+  ["FEMME", "Le 8 mars est sa journée."],
+  ["TOUTE", "Sans exception, au féminin."],
+  ["CELA", "Ça, en plus soigné."],
+  ["DONT", "Pronom relatif qui remplace « de qui »."],
+  ["LEURS", "À eux, en nombre."],
+  ["FILLE", "Pas garçon."],
+  ["ELLES", "Elle et elle."],
+  ["CET", "Démonstratif devant une voyelle."],
+  ["DOIS", "Je suis obligé."],
+  ["PARLE", "Il prend la parole."],
+  ["DONNE", "Il offre, ou il distribue les cartes."],
+  ["BONNE", "Pas mauvaise."],
+  ["PENSE", "Il réfléchit, ou petite fleur."],
+  ["VOIS", "Tu aperçois."],
+  ["JOURS", "Ils se suivent sans se ressembler."],
+  ["RESTE", "Il complète la division euclidienne."],
+  ["QUEL", "Interrogatif masculin."],
+  ["VEUT", "Il désire."],
+  ["DOIT", "Il est obligé."],
+  ["PEUR", "Elle donne des frissons."],
+  ["VITE", "Rapidement."],
+  ["TES", "À toi, en nombre."],
+  ["VOS", "À vous, en nombre."],
+  ["ASSEZ", "Suffisamment."],
+  ["AMOUR", "Il rend aveugle, dit-on."],
+  ["TANT", "___ pis !"],
+  ["EUX", "Ils, mis en relief."],
+  ["PLACE", "Assise, ou de village."],
+  ["AVONS", "Nous possédons."],
+  ["FILS", "Enfant masculin, ou brins de laine."],
+  ["TARD", "Mieux vaut ___ que jamais."],
+  ["VOIX", "Elle porte, ou elle vote."],
+  ["CAR", "Conjonction, ou autobus."],
+  ["CORPS", "Il a ses membres."],
+  ["SEULE", "Sans personne, au féminin."],
+  ["PU", "Été capable."],
+  ["LEUR", "À eux."],
+  ["JEUNE", "Pas vieux."],
+  ["VIEUX", "Pas jeune."],
+  ["ENFIN", "Après tout ce temps !"],
+  ["LOIN", "À grande distance."],
+  ["PART", "D'un gâteau ou d'une fraction."],
+  ["PRÈS", "À faible distance."],
+  ["MAMAN", "Premier mot, souvent."],
+  ["AINSI", "De cette façon."],
+  ["MAINS", "Elles ont dix doigts."],
+  ["SAIT", "Il connaît."],
+  ["BRAS", "Il a son coude."],
+  ["MOIS", "Le douzième de l'année."],
+  ["BEAU", "Pas laid."],
+  ["CŒUR", "Il bat."],
+  ["PEINE", "Elle est purgée, ou on s'en donne."],
+  ["VILLE", "Pas campagne."],
+  ["POINT", "Il n'a pas de dimension."],
+  ["CELUI", "Démonstratif masculin."],
+  ["BELLE", "Pas laide."],
+  ["VENIR", "Contraire d'aller."],
+  ["VIENT", "Il arrive."],
+  ["PLAÎT", "S'il vous ___."],
+  ["SALUT", "Bonjour, entre copains."],
+  ["SUITE", "Ce qui vient après, ou chambre d'hôtel."],
+  ["SAVEZ", "Vous connaissez."],
+  ["CEUX", "Démonstratif pluriel."],
+  ["SANG", "Il circule dans les veines."],
+  ["BOUT", "Extrémité."],
+  ["DOUTE", "Il précède la certitude."],
+  ["CAS", "Il peut être particulier."],
+  ["FOND", "Le bas, ou il ramollit."],
+  ["ENVIE", "Désir, ou jalousie."],
+  ["TIENS", "Prends !"],
+  ["AUCUN", "Pas un seul."],
+  ["FORT", "Solide."],
+  ["FINI", "Terminé, ou contraire d'infini."],
+  ["FAÇON", "Manière."],
+  ["BOIS", "Matière d'arbre, ou je me désaltère."],
+  ["CAUSE", "Elle précède l'effet."],
+  ["TABLE", "De multiplication, ou de repas."],
+  ["FRÈRE", "Fils des mêmes parents."],
+  ["GROS", "Pas maigre."],
+  ["FEU", "Rouge, orange, vert."],
+  ["PAYS", "Il a ses frontières."],
+  ["CIEL", "Il est bleu, ou couvert."],
+  ["CELLE", "Démonstratif féminin."],
+  ["AMIS", "Copains."],
+  ["PLEIN", "Pas vide."],
+  ["TYPE", "Genre, ou modèle."],
+  ["LONG", "Pas court."],
+  ["AIDER", "Donner un coup de main."],
+  ["VENU", "Arrivé."],
+  ["VIVRE", "Exister."],
+  ["DITES", "Vous prononcez."],
+  ["NOIR", "Pas blanc."],
+  ["MOTS", "Ils se croisent ici."],
+  ["VONT", "Ils se rendent."],
+  ["VUE", "Paysage, ou l'un des cinq sens."],
+  ["SORTE", "Genre."],
+  ["FORCE", "Elle se mesure en newtons."],
+  ["CALME", "Tranquille."],
+  ["HAUT", "Pas bas."],
+  ["FACE", "Le côté de la pièce qui n'est pas pile."],
+  ["CINQ", "Les doigts d'une main."],
+  ["FERME", "Il clôt, ou exploitation agricole."],
+  ["PERDU", "Égaré."],
+  ["VOICI", "Regardez ici !"],
+  ["GENRE", "Masculin ou féminin, en grammaire."],
+  ["MARI", "Époux."],
+  ["ROUGE", "Feu d'arrêt."],
+  ["LIEU", "Endroit."],
+  ["GARDE", "Il surveille."],
+  ["CHEF", "Il dirige, ou il cuisine."],
+  ["PIED", "Il a ses orteils."],
+  ["FONT", "Ils réalisent."],
+  ["PIEDS", "Ils ont dix orteils."],
+  ["VENEZ", "Approchez !"],
+  ["CAFÉ", "Noir, ou au lait."],
+  ["FOU", "Pièce d'échecs, ou insensé."],
+  ["PAPA", "Parent, familièrement."],
+  ["VERRE", "Transparent."],
+  ["DIX", "Base de notre numération."],
+  ["HIER", "Avant aujourd'hui."],
+  ["ORDRE", "Il peut être croissant."],
+  ["SALLE", "De classe."],
+  ["PIÈCE", "Pile ou face."],
+  ["BRUIT", "Il dérange."],
+  ["FROID", "Pas chaud."],
+  ["BLANC", "Pas noir."],
+  ["VIDE", "Pas plein."],
+  ["CHER", "Coûteux."],
+  ["BORD", "Limite."],
+  ["SIX", "Les faces d'un dé."],
+  ["SŒUR", "Fille des mêmes parents."],
+  ["COIN", "Angle de la pièce."],
+  ["FORME", "Carré ou cercle."],
+  ["DUR", "Pas mou."],
+  ["PEAU", "Elle enveloppe le corps."],
+  ["TÔT", "De bonne heure."],
+  ["SIGNE", "Plus ou moins."],
+  ["DRÔLE", "Amusant."],
+  ["MILLE", "Dix fois cent."],
+  ["ÉCRIT", "Pas oral."],
+  ["PAIX", "Contraire de guerre."],
+  ["BOIRE", "Se désaltérer."],
+  ["FAUTE", "D'orthographe."],
+  ["ONCLE", "Frère du père ou de la mère."],
+  ["FILM", "Il se projette."],
+  ["LIBRE", "Pas captif."],
+  ["POSE", "Il dépose, ou attitude."],
+  ["DÉBUT", "Commencement."],
+  ["PRIX", "Ce qu'on paie."],
+  ["VAUT", "Il coûte."],
+  ["DÎNER", "Repas du soir."],
+  ["OMBRE", "Projetée par le soleil."],
+  ["MANGE", "Il dévore."],
+  ["COUR", "De récréation."],
+  ["OUVRE", "Il fait entrer l'air."],
+  ["FÊTE", "Anniversaire, par exemple."],
+  // paquet 3 (Lexique)
+  ["PARTI", "Il s'en est allé, ou groupe politique."],
+  ["VOULU", "Désiré."],
+  ["PRIE", "Il implore."],
+  ["TOMBE", "Il chute, ou dernière demeure."],
+  ["PREND", "Il saisit."],
+  ["COUPS", "De poing ou de théâtre."],
+  ["FOUS", "Pièces d'échecs, ou insensés."],
+  ["VOYEZ", "Vous apercevez."],
+  ["EFFET", "La cause le précède."],
+  ["PRÊT", "Paré, ou somme avancée."],
+  ["SINON", "Autrement."],
+  ["HÔTEL", "De ville, ou pour les vacances."],
+  ["GRÂCE", "Élégance, ou pardon."],
+  ["SORT", "Il quitte, ou destin."],
+  ["PARMI", "Au milieu de."],
+  ["MONTE", "Il grimpe."],
+  ["ASSIS", "Pas debout."],
+  ["METS", "Plats, ou je pose."],
+  ["GRAVE", "Sérieux, ou pas aigu."],
+  ["SERAI", "J'existerai."],
+  ["CRU", "Pas cuit, ou il a fait confiance."],
+  ["TIRER", "Tracer un trait, ou attirer."],
+  ["CESSE", "Il arrête."],
+  ["CENT", "Dix fois dix."],
+  ["BÉBÉ", "Il fait ses dents."],
+  ["TENIR", "Garder en main."],
+  ["TEL", "___ père, ___ fils."],
+  ["AIMES", "Tu adores."],
+  ["PAYER", "Régler la note."],
+  ["ODEUR", "Elle se sent."],
+  ["SAUF", "Excepté, ou sain et ___."],
+  ["CLAIR", "Pas sombre."],
+  ["DAME", "Pièce d'échecs, ou femme."],
+  ["CHAUD", "Pas froid."],
+  ["GAGNE", "Il remporte."],
+  ["JOIE", "Bonheur."],
+  ["AVIS", "Opinion."],
+  ["GESTE", "Mouvement de la main."],
+  ["FAIM", "Elle creuse le ventre."],
+  ["SUJET", "Il fait l'action, en grammaire."],
+  ["PIRE", "Plus mauvais."],
+  ["BLEU", "Couleur du ciel."],
+  ["NOIRE", "Note qui vaut un temps."],
+  ["VENUE", "Arrivée."],
+  ["SELON", "D'après."],
+  ["SCÈNE", "Du théâtre."],
+  ["BÊTE", "Animal, ou sot."],
+  ["PLAN", "Surface plate, ou carte."],
+  ["FRONT", "Au-dessus des yeux."],
+  ["SÛRE", "Certaine."],
+  ["CECI", "Ce qui est ici."],
+  ["HONTE", "Elle fait rougir."],
+  ["ROBE", "Vêtement de soirée."],
+  ["COUPE", "De cheveux, ou trophée."],
+  ["VINGT", "Note maximale."],
+  ["BOUGE", "Il remue."],
+  ["BOÎTE", "Elle a un couvercle."],
+  ["FAUX", "Pas vrai."],
+  ["TANTE", "Sœur du père ou de la mère."],
+  ["SORS", "Tu quittes la pièce."],
+  ["CAMP", "De vacances."],
+  ["MURS", "Ils ont des oreilles."],
+  ["AGIT", "Il passe à l'action."],
+  ["CONNU", "Célèbre."],
+  ["AMIE", "Copine."],
+  ["TELLE", "Pareille."],
+  ["FERAI", "Je réaliserai."],
+  ["PHOTO", "Cliché."],
+  ["JURE", "Il promet solennellement."],
+  ["LÂCHE", "Il laisse tomber, ou peureux."],
+  ["DENTS", "Trente-deux chez l'adulte."],
+  ["GOÛT", "L'un des cinq sens."],
+  ["TIENT", "Il garde en main."],
+  ["AIMER", "Adorer."],
+  ["AYANT", "Possédant."],
+  ["IMAGE", "Reflet, ou dessin."],
+  ["MOYEN", "Ni grand ni petit."],
+  ["LIGNE", "Droite ou brisée."],
+  ["GLACE", "Eau gelée, ou miroir."],
+  ["SEULS", "Sans personne, en nombre."],
+  ["DEVEZ", "Vous êtes obligés."],
+  ["FINIR", "Terminer."],
+  ["CHOIX", "Il est difficile parfois."],
+  ["REÇU", "Admis, ou ticket de caisse."],
+  ["HORS", "En dehors de."],
+  ["FOLLE", "Insensée."],
+  ["VRAIE", "Pas fausse."],
+  ["HUIT", "Couché, il dit l'infini."],
+  ["AURAI", "Je posséderai."],
+  ["SENT", "Il flaire."],
+  ["MISE", "Posée, ou enjeu."],
+  ["CARTE", "À jouer, ou de géographie."],
+  ["ADORE", "Il aime beaucoup."],
+  ["POSTE", "Bureau des lettres."],
+  ["VOLE", "Il plane, ou il dérobe."],
+  ["JOLIE", "Belle."],
+  ["CASSE", "Il brise."],
+  ["VOIE", "Chemin, ou rails."],
+  ["TROU", "Il se creuse."],
+  ["RÔLE", "D'acteur."],
+  ["SOYEZ", "___ sages !"],
+  ["TAS", "Pile."],
+  ["SORTI", "Parti dehors."],
+  ["PRISE", "Électrique, ou capture."],
+  ["POSER", "Déposer."],
+  ["NORD", "Haut de la carte."],
+  ["IDÉES", "Elles fusent."],
+  ["BONS", "Pas mauvais, en nombre."],
+  ["RUES", "Elles ont des numéros."],
+  ["SEPT", "Jours de la semaine."],
+  ["CACHE", "Il dissimule."],
+  ["PARS", "Tu t'en vas."],
+  ["SANTÉ", "À votre ___ !"],
+  ["COURT", "Pas long, ou il galope."],
+  ["FRAIS", "Pas chaud, ou dépenses."],
+  ["IDIOT", "Pas malin."],
+  ["POCHE", "De pantalon."],
+  ["APPEL", "Fait au début du cours."],
+  ["DURE", "Pas molle, ou elle se prolonge."],
+  ["AURAS", "Tu posséderas."],
+  ["PITIÉ", "Compassion."],
+  ["JUGE", "Il tranche."],
+  ["HIVER", "Saison froide."],
+  ["SERAS", "Tu existeras."],
+  ["CHAIR", "Viande, ou de poule."],
+  ["VIS", "Elle se serre au tournevis."],
+  ["FAITE", "Réalisée."],
+  ["CROIT", "Il pense."],
+  ["BANDE", "De copains, ou dessinée."],
+  ["FOULE", "Grand nombre de gens."],
+  ["FOI", "Confiance."],
+  ["TENEZ", "Prenez !"],
+  ["TÉLÉ", "Petit écran."],
+  ["LARGE", "Pas étroit."],
+  ["DÉSIR", "Envie."],
+  ["FILE", "Il s'en va vite, ou d'attente."],
+  ["GRIS", "Entre noir et blanc."],
+  ["GUÈRE", "Pas beaucoup."],
+  ["CHÉRI", "Bien-aimé."],
+  ["AILLE", "Qu'il se rende."],
+  ["AVIEZ", "Vous possédiez."],
+  ["VERT", "Feu qui autorise."],
+  ["JETER", "Lancer."],
+  ["HAUTE", "Pas basse."],
+  ["ÉTANT", "Existant."],
+  ["REPAS", "Petit-déjeuner, déjeuner ou dîner."],
+  ["PONT", "Il enjambe la rivière."],
+  ["ALLÉE", "Chemin de parc."],
+  ["POIDS", "Il se mesure sur la balance."],
+  ["REND", "Il redonne."],
+  ["FORÊT", "Beaucoup d'arbres."],
+  ["BALLE", "De tennis."],
+  ["DOUX", "Pas rugueux."],
+  ["TÂCHE", "Travail à faire."],
+  ["RADIO", "Elle diffuse, ou elle montre les os."],
+  ["LAIT", "Blanc et nourrissant."],
+  ["SALON", "Pièce pour recevoir."],
+  ["SAUVE", "Il tire d'affaire."],
+  ["BEAUX", "Pas laids, en nombre."],
+  ["OFFRE", "Il donne."],
+  ["DOIGT", "Il pointe."],
+  ["DANSE", "Il valse."],
+  ["JOUES", "Tu t'amuses, ou rondeurs du visage."],
+  ["RÊVES", "Ils viennent la nuit."],
+  ["SERT", "Il est utile."],
+  ["DOUCE", "Pas rugueuse."],
+  ["JAUNE", "Couleur du soleil."],
+  ["PÊCHE", "Fruit, ou loisir au bord de l'eau."],
+  ["PLAGE", "Sable au bord de l'eau."],
+  ["ARBRE", "Il a ses racines."],
+  ["TORT", "Contraire de raison."],
+  ["LEVER", "Hausser, ou du soleil."],
+  // paquet 4 (Lexique)
+  ["ÉTIEZ", "Vous existiez."],
+  ["PAYE", "Salaire, ou il règle."],
+  ["FASSE", "Qu'il réalise."],
+  ["PRÊTE", "Parée, ou il avance de l'argent."],
+  ["NOIRS", "Pas blancs."],
+  ["JOLI", "Beau."],
+  ["AMENÉ", "Conduit jusqu'ici."],
+  ["GORGE", "Elle se serre, ou vallée étroite."],
+  ["AGENT", "De police, ou secret."],
+  ["SABLE", "Il coule dans le sablier."],
+  ["HERBE", "Verte, au pré."],
+  ["VÉCU", "Existé."],
+  ["BAR", "Poisson, ou comptoir."],
+  ["CRIE", "Il hurle."],
+  ["NULLE", "Ni gagnante ni perdante."],
+  ["SOI", "Chacun pour ___."],
+  ["TENTE", "De camping, ou il essaie."],
+  ["GÊNE", "Il dérange."],
+  ["GÈNE", "Porteur de l'hérédité."],
+  ["ADIEU", "Au revoir pour toujours."],
+  ["RENDS", "Je redonne."],
+  ["NEUF", "Pas usé, ou après huit."],
+  ["VENUS", "Arrivés."],
+  ["CRIS", "De joie ou de peur."],
+  ["NOMS", "Prénom et ___."],
+  ["DEMI", "La moitié."],
+  ["FAITS", "Événements."],
+  ["DIRAI", "Je prononcerai."],
+  ["ÉTAGE", "Au-dessus du rez-de-chaussée."],
+  ["RICHE", "Fortuné."],
+  ["CENTS", "Deux ___ ans."],
+  ["BREF", "En résumé."],
+  ["VIVE", "Rapide, ou ___ les vacances !"],
+  ["RENDU", "Redonné."],
+  ["LORS", "À ce moment-là."],
+  ["SOMME", "Résultat de l'addition, ou petite sieste."],
+  ["PRÊTS", "Parés."],
+  ["FORTE", "Solide."],
+  ["VERRA", "Il apercevra."],
+  ["CLÉ", "Elle ouvre, ou de sol."],
+  ["MIDI", "Douze heures."],
+  ["VINT", "Il arriva."],
+  ["CHÈRE", "Coûteuse."],
+  ["FOLIE", "Démence."],
+  ["SEC", "Pas mouillé."],
+  ["FINIT", "Il termine."],
+  ["LANCE", "Il jette, ou arme du chevalier."],
+  ["CROIX", "Elle marque l'endroit."],
+  ["TAXI", "Voiture avec chauffeur."],
+  ["SOIN", "Attention."],
+  ["IRAI", "Je me rendrai."],
+  ["VAGUE", "Flou, ou dans la mer."],
+  ["PUT", "Il fut capable."],
+  ["SEREZ", "Vous existerez."],
+  ["BU", "Avalé."],
+  ["SAUTE", "Il bondit."],
+  ["SERRE", "Il presse, ou abri des plantes."],
+  ["EXACT", "Juste."],
+  ["JAMBE", "Elle a son genou."],
+  ["AUREZ", "Vous posséderez."],
+  ["GAMIN", "Gosse."],
+  ["BRÛLE", "Il flambe."],
+  ["MINE", "De crayon, ou d'or."],
+  ["TAIS", "Garde le silence !"],
+  ["NUITS", "Elles sont noires."],
+  ["OBJET", "Chose."],
+  ["VOLER", "Planer, ou dérober."],
+  ["LAMPE", "Elle éclaire."],
+  ["QUELS", "Interrogatif pluriel."],
+  ["BAIN", "On s'y plonge."],
+  ["ARRÊT", "De bus."],
+  ["TOILE", "D'araignée, ou de peintre."],
+  ["LOURD", "Pas léger."],
+  ["SUIVI", "Accompagné."],
+  ["TYPES", "Genres."],
+  ["MIEN", "À moi."],
+  ["LÉGER", "Pas lourd."],
+  ["MINCE", "Pas épais."],
+  ["FALLU", "Été nécessaire."],
+  ["BÊTES", "Animaux."],
+  ["BASE", "D'un triangle."],
+  ["VESTE", "Elle a des manches."],
+  ["TRACE", "Empreinte, ou il dessine."],
+  ["FIXE", "Immobile."],
+  ["FICHE", "Feuille d'exercices."],
+  ["QUEUE", "Du chat, ou file d'attente."],
+  ["AISE", "Confort."],
+  ["CUIR", "Peau tannée."],
+  ["CHAMP", "De blé."],
+  ["PRÉVU", "Planifié."],
+  ["FIER", "Orgueilleux."],
+  ["JETTE", "Il lance."],
+  ["TENU", "Gardé."],
+  ["LISTE", "Énumération."],
+  ["TITRE", "Il coiffe la page."],
+  ["BASSE", "Pas haute."],
+  ["PASSA", "Il traversa."],
+  ["REINE", "Pièce d'échecs."],
+  ["SENTI", "Flairé."],
+  ["AUBE", "Le jour se lève."],
+  ["VIEIL", "___ homme."],
+  ["REPOS", "Pause."],
+  ["NU", "Sans vêtement."],
+  ["LONGS", "Pas courts."],
+  ["TÊTES", "Elles ont leurs idées."],
+  ["SYMPA", "Aimable, familièrement."],
+  ["JETÉ", "Lancé."],
+  ["CRÂNE", "Boîte à idées."],
+  ["AMUSE", "Il divertit."],
+  ["TAPIS", "Il couvre le sol."],
+  ["PÂLE", "Blême."],
+  ["LIEUX", "Endroits."],
+  ["FILMS", "Ils se projettent."],
+  ["FUMÉE", "Il n'y en a pas sans feu."],
+  ["GÉNIE", "Il sort de la lampe."],
+  ["ZONE", "Région."],
+  ["CRISE", "De nerfs."],
+  ["SACHE", "Qu'il connaisse."],
+  ["DORT", "Il fait la sieste."],
+  ["AIMEZ", "Vous adorez."],
+  ["CLUB", "Association."],
+  ["ROULE", "Il avance sur roues."],
+  ["COÛTE", "Il vaut."],
+  ["PENSA", "Il réfléchit, au passé."],
+  ["DATE", "Jour, mois et année."],
+  ["SERVI", "Utile, ou à table."],
+  ["DISE", "Qu'il prononce."],
+  ["CRIER", "Hurler."],
+  ["PISTE", "De ski, ou indice."],
+  ["UNS", "Les ___ et les autres."],
+  ["VUS", "Aperçus."],
+  ["STYLE", "Manière d'écrire."],
+  ["LYCÉE", "Après le collège."],
+  ["QUART", "Un sur quatre."],
+  ["MODE", "Elle passe, ou valeur la plus fréquente."],
+  ["COMTE", "Noble."],
+  ["PARUT", "Il sembla."],
+  ["CURE", "Traitement."],
+  ["DAMES", "Jeu de pions."],
+  ["ROMAN", "Long récit."],
+  ["JEUX", "De société."],
+  ["ROSES", "Fleurs."],
+  ["LUTTE", "Combat."],
+  ["SAINT", "Fêté au calendrier."],
+  ["ACTE", "Partie d'une pièce."],
+  ["PIS", "Tant ___ !"],
+  ["BLEUE", "Couleur du ciel, au féminin."],
+  ["PAIE", "Salaire."],
+  ["ROND", "Cercle."],
+  ["PAGES", "Elles se tournent."],
+  ["MENÉ", "Conduit."],
+  ["ABRI", "Refuge."],
+  ["NUE", "Dévêtue, ou nuage."],
+  ["COLLE", "Il fixe, ou question difficile."],
+  ["PARIE", "Il mise."],
+  ["SIÈGE", "Chaise."],
+  ["USINE", "Fabrique."],
+  ["VACHE", "Elle rumine."],
+  ["BARBE", "Poils du menton."],
+  ["MALIN", "Rusé."],
+  ["SUCRE", "Il adoucit."],
+  ["SOUPE", "Potage."],
+  ["AYEZ", "Possédez !"],
+  ["RATE", "Il manque, ou organe."],
+  ["CHOC", "Collision."],
+  ["POIL", "On le coupe en quatre."],
+  ["DOUZE", "Une douzaine."],
+  ["HÂTE", "Empressement."],
+  ["PARC", "Jardin public."],
+  // paquet 5 (Lexique)
+  ["ANGE", "Il a des ailes et une auréole."],
+  ["OUEST", "Où le soleil se couche."],
+  ["DORS", "Tu fais la sieste."],
+  ["SÉRIE", "À regarder épisode par épisode."],
+  ["CREUX", "Vide à l'intérieur."],
+  ["NOTES", "Elles font la gamme, ou le bulletin."],
+  ["BRISE", "Petit vent, ou il casse."],
+  ["BEL", "___ et bien."],
+  ["BRAVO", "Félicitations !"],
+  ["FLEUR", "Elle a ses pétales."],
+  ["NOMME", "Il désigne."],
+  ["AVOUE", "Il reconnaît sa faute."],
+  ["DORMI", "Fait la sieste."],
+  ["MATCH", "Rencontre sportive."],
+  ["SUEUR", "Elle perle au front."],
+  ["POSA", "Il déposa."],
+  ["CAVE", "Sous la maison."],
+  ["SACS", "À dos ou à main."],
+  ["BOUE", "Terre mouillée."],
+  ["AGIR", "Passer à l'action."],
+  ["AIDEZ", "Donnez un coup de main !"],
+  ["ÊTRES", "Vivants."],
+  ["FUIR", "S'échapper."],
+  ["TENUE", "Vêtements, ou conduite."],
+  ["SOIF", "Elle se désaltère."],
+  ["SOUCI", "Inquiétude, ou fleur."],
+  ["JADIS", "Autrefois."],
+  ["DON", "Cadeau, ou talent."],
+  ["QUAI", "Au bord du train ou de l'eau."],
+  ["VIF", "Rapide."],
+  ["BUS", "Il a ses arrêts."],
+  ["BARRE", "Il raye, ou de fraction."],
+  ["ÉGARD", "Respect."],
+  ["GAZ", "Ni solide ni liquide."],
+  ["PERD", "Il égare."],
+  ["LAVER", "Nettoyer."],
+  ["JUIN", "Le mois du bac."],
+  ["VIDES", "Pas pleins."],
+  ["VASTE", "Immense."],
+  ["BAINS", "De mer, ou de soleil."],
+  ["UTILE", "Qui sert."],
+  ["SAGE", "Raisonnable."],
+  ["ÉCRIS", "Tu rédiges."],
+  ["CLÉS", "Elles ouvrent."],
+  ["SÈCHE", "Pas mouillée, ou il manque l'école."],
+  ["VRAIS", "Pas faux."],
+  ["NUS", "Sans vêtements."],
+  ["JETA", "Il lança."],
+  ["GRISE", "Entre noire et blanche."],
+  ["REMIS", "Donné en main propre."],
+  ["AOÛT", "Mois des vacances."],
+  ["SUIT", "Il vient après."],
+  ["LINGE", "À laver."],
+  ["POING", "Main fermée."],
+  ["CORDE", "À sauter, ou segment d'un cercle."],
+  ["PURE", "Sans mélange."],
+  ["CHUTE", "Elle fait tomber."],
+  ["CODE", "Secret, ou de la route."],
+  ["RARES", "Peu nombreux."],
+  ["ÉCLAT", "De rire, ou de verre."],
+  ["OUTRE", "En plus de, ou sac de peau."],
+  ["TERME", "Mot, ou élément d'une somme."],
+  ["RAGE", "Colère."],
+  ["SOIE", "Tissée par le ver."],
+  ["RARE", "Peu commun."],
+  ["HÉLAS", "Malheureusement."],
+  ["FUTUR", "Temps à venir."],
+  ["LUNDI", "Début de semaine."],
+  ["PERDS", "Tu égares."],
+  ["PIQUE", "Couleur de cartes, ou il pique."],
+  ["BLEUS", "Marques de coups."],
+  ["AILES", "Pour voler."],
+  ["VENDU", "Cédé contre de l'argent."],
+  ["BOULE", "Sphère."],
+  ["PIÈGE", "Il se tend."],
+  ["RIRES", "Éclats de joie."],
+  ["HUILE", "D'olive."],
+  ["NET", "Clair, ou sans les frais."],
+  ["POT", "De fleurs, ou de confiture."],
+  ["FUITE", "Évasion, ou goutte au robinet."],
+  ["ÉGAL", "Le signe ___."],
+  ["MÉTRO", "Il roule sous la ville."],
+  ["RAVI", "Enchanté."],
+  ["BANC", "Pour s'asseoir dans le parc."],
+  ["VÉLO", "Deux roues et des pédales."],
+  ["SALES", "Pas propres."],
+  ["EAUX", "Pluriel d'eau."],
+  ["BRAVE", "Courageux."],
+  ["CRIA", "Il hurla."],
+  ["MENTI", "Pas dit la vérité."],
+  ["PERTE", "Contraire de gain."],
+  ["USAGE", "Utilisation."],
+  ["RANG", "Ligne, ou place dans un classement."],
+  ["DRAPS", "Ils couvrent le lit."],
+  ["RESTA", "Il demeura."],
+  ["FERAS", "Tu réaliseras."],
+  ["VAIN", "Inutile."],
+  ["NUQUE", "Derrière le cou."],
+  ["TAPE", "Il frappe, ou il écrit au clavier."],
+  ["ŒUFS", "Pondus."],
+  ["PRIVE", "Il retire à quelqu'un."],
+  ["SOIRS", "Fins de journée."],
+  ["VEUVE", "Femme qui a perdu son mari."],
+  ["FEUX", "De circulation."],
+  ["ONZE", "Joueurs d'une équipe de foot."],
+  ["ENTRA", "Il pénétra."],
+  ["LUXE", "Somptuosité."],
+  ["LUEUR", "Faible lumière."],
+  ["UNITÉ", "Mètre, ou chiffre de droite."],
+  ["CITE", "Il nomme, ou il recopie."],
+  ["SEUIL", "Entrée de porte."],
+  ["CHATS", "Ils miaulent."],
+  ["MÉTAL", "Fer ou cuivre."],
+  ["FOYER", "Maison, ou point de convergence."],
+  ["VITRE", "Carreau de fenêtre."],
+  ["VOILE", "Du bateau, ou du visage."],
+  ["COULE", "Il s'écoule."],
+  ["ACCÈS", "Entrée."],
+  ["CANON", "Chant à plusieurs voix décalées."],
+  ["ENNUI", "Il se dissipe avec le jeu."],
+  ["MÊLE", "Il mélange."],
+  ["VERTE", "Couleur de l'herbe."],
+  ["RONDE", "Note de quatre temps."],
+  ["DONNA", "Il offrit."],
+  ["VIES", "Les chats en ont neuf."],
+  ["TASSE", "De thé."],
+  ["MENER", "Conduire."],
+  ["LEÇON", "À apprendre."],
+  ["PIANO", "Il a ses touches."],
+  ["CAGE", "Elle enferme l'oiseau."],
+  ["SONGE", "Rêve."],
+  ["DUT", "Il fut obligé."],
+  ["STOP", "Panneau d'arrêt."],
+  ["SIEN", "À lui."],
+  ["AIENT", "Qu'ils possèdent."],
+  ["PLANS", "De la maison."],
+  ["TELS", "Pareils."],
+  ["CLEF", "Elle ouvre, à l'ancienne."],
+  ["RÊVER", "Songer."],
+  ["SERS", "Tu es utile."],
+  ["ASSIT", "Il installa."],
+  ["DÉPIT", "Contrariété."],
+  ["TENDU", "Crispé."],
+  ["TRAIT", "Ligne, ou caractéristique."],
+  ["VIRE", "Il tourne."],
+  ["TIREZ", "Tracez un trait !"],
+  ["DIGNE", "Qui mérite."],
+  ["SAURA", "Il connaîtra."],
+  ["FONCE", "Il accélère."],
+  ["CHEFS", "Ils dirigent."],
+  ["FINE", "Mince."],
+  ["CRÈME", "Chantilly, ou solaire."],
+  ["NERFS", "Ils transmettent."],
+  ["NÉE", "Venue au monde."],
+  ["BATTU", "Vaincu."],
+  ["IRAIT", "Il se rendrait."],
+  ["RÉEL", "Pas imaginaire."],
+  ["NOBLE", "Aristocrate."],
+  ["MENS", "Tu ne dis pas la vérité."],
+  ["ROBES", "Vêtements."],
+  ["BAT", "Il frappe, ou le cœur le fait."],
+  ["AIES", "Que tu possèdes."],
+  ["TROUS", "Ils se creusent."],
+  ["TEXTE", "À lire."],
+  // paquet « bot » 1 : mots que le bot d'analyse a trouvés les plus utiles pour combler les grilles
+  ["UT", "Ancien nom du do."],
+  ["US", "Les ___ et coutumes."],
+  ["RU", "Petit ruisseau."],
+  ["RI", "Il a ___ aux éclats."],
+  ["CI", "___-dessous."],
+  ["GO", "Jeu de pions venu d'Asie."],
+  ["CM", "Centimètre, en abrégé."],
+  ["MM", "Millimètre, en abrégé."],
+  ["KM", "Kilomètre, en abrégé."],
+  ["HM", "Hectomètre, en abrégé."],
+  ["DM", "Décimètre, en abrégé."],
+  ["DM", "Devoir à faire chez soi, en bref."],
+  ["DAM", "Décamètre, en abrégé."],
+  ["KG", "Kilogramme, en abrégé."],
+  ["HG", "Hectogramme, en abrégé."],
+  ["DAG", "Décagramme, en abrégé."],
+  ["DG", "Décigramme, en abrégé."],
+  ["CG", "Centigramme, en abrégé."],
+  ["MG", "Milligramme, en abrégé."],
+  ["HL", "Hectolitre, en abrégé."],
+  ["DAL", "Décalitre, en abrégé."],
+  ["DL", "Décilitre, en abrégé."],
+  ["CL", "Centilitre, en abrégé."],
+  ["ML", "Millilitre, en abrégé."],
+  ["BI", "Deux fois, en préfixe."],
+  ["IF", "Arbre toujours vert."],
+  ["PI", "3,14 et des poussières."],
+  ["MÛ", "Mis en mouvement."],
+  ["EUE", "Possédée."],
+  ["HA", "Hectare, en abrégé."],
+  ["FA", "Note avant sol."],
+  ["ORS", "Métaux précieux."],
+  ["MUA", "Il changea de peau."],
+  ["SOC", "Lame de charrue."],
+  ["SPA", "Bain bouillonnant."],
+  ["BÉE", "Bouche ___ : ébahie."],
+  ["BOA", "Serpent, ou écharpe de plumes."],
+  ["DRU", "Épais et serré."],
+  ["SOT", "Idiot."],
+  ["SUS", "En ___ : en plus."],
+  ["USA", "Il employa jusqu'à l'usure."],
+  ["NÉS", "Venus au monde."],
+  ["COR", "Instrument à vent, ou durillon."],
+  ["EURO", "Monnaie européenne."],
+  ["SUE", "Elle transpire."],
+  ["RAS", "À ___ bord."],
+  ["RUA", "Il se précipita."],
+  ["ARE", "Cent mètres carrés."],
+  ["LAS", "Fatigué."],
+  ["GAG", "Situation comique."],
+  ["AGI", "Passé à l'action."],
+  ["PIN", "Arbre à aiguilles."],
+  ["GÎT", "Ci-___."],
+  ["RÉGNA", "Il fut roi."],
+  ["OLA", "Vague dans les tribunes."],
+  ["IRE", "Colère, en langage soutenu."],
+  ["EUES", "Possédées."],
+  ["YEN", "Monnaie japonaise."],
+  ["PLI", "Le papier en garde la marque."],
+  ["ANIS", "Il parfume les bonbons."],
+  ["LIN", "Tissu, ou fleur bleue."],
+  ["ROC", "Rocher."],
+  ["ÉDEN", "Paradis."],
+  ["UNES", "Premières pages des journaux."],
+  ["RAP", "Musique parlée."],
+  ["LUE", "Parcourue des yeux."],
+  ["EGO", "Le moi."],
+  ["ADO", "Collégien, familièrement."],
+  ["DOC", "Docteur, familièrement."],
+  ["ÂNES", "Ils braient."],
+  ["RUMBA", "Danse cubaine."],
+  ["PORC", "Queue en tire-bouchon."],
+  ["TAG", "Graffiti signé."],
+  ["MAT", "Échec et ___, ou pas brillant."],
+  ["BUE", "Avalée."],
+  ["ACE", "Service gagnant."],
+  ["CALE", "Il bloque, ou fond du bateau."],
+  ["SAX", "Saxophone, en bref."],
+  ["TOP", "Signal de départ."],
+  ["MIEL", "Œuvre d'abeille."],
+  ["BUG", "Erreur informatique."],
+  ["REZ", "___-de-chaussée."],
+  ["COI", "Muet de surprise."],
+  ["ODE", "Poème lyrique."],
+  ["GAI", "Joyeux."],
+  ["GUI", "On s'embrasse dessous au Nouvel An."],
+  ["POP", "Musique populaire."],
+  ["DÉNI", "Refus d'admettre."],
+  ["DUC", "Noble, ou hibou."],
+  ["VEAU", "Petit de la vache."],
+  ["ÉCU", "Ancienne pièce, ou bouclier."],
+  ["RELU", "Lu une deuxième fois."],
+  ["TARI", "À sec."],
+  ["ALU", "Aluminium, en bref."],
+  ["FUI", "Échappé."],
+  ["NUÉE", "Grand nuage."],
+  ["POU", "Il gratte la tête."],
+  ["PIEU", "Piquet."],
+  ["TIC", "Mouvement involontaire."],
+  ["DEMIE", "Une heure et ___."],
+  ["BIO", "Sans pesticide."],
+  ["TRAM", "Il roule sur rails en ville."],
+  ["TAU", "Lettre grecque."],
+  ["SUER", "Transpirer."],
+  ["ÉCUEIL", "Rocher dangereux, ou obstacle."],
+  ["DINDON", "Il fait la roue."],
+  ["SET", "Manche de tennis."],
+  ["ARTS", "Plastiques, au collège."],
+  ["GYM", "Sport en salle."],
+  ["ÉCUS", "Anciennes pièces."],
+  ["UNIR", "Rassembler."],
+  ["GRÉ", "De bon ___."],
+  ["STAR", "Vedette."],
+  ["VEINE", "Chance, ou vaisseau sanguin."],
+  ["SÈVE", "Sang des plantes."],
+  ["PUB", "Réclame."],
+  ["MOTO", "Deux roues à moteur."],
+  ["MUE", "Changement de voix."],
+  ["LUS", "Parcourus des yeux."],
+  ["PIC", "Sommet pointu, ou oiseau."],
+  ["FÉES", "Elles ont des baguettes."],
+  ["THÉS", "Infusions."],
+  ["POLO", "Chemise, ou sport à cheval."],
+  ["AUTO", "Voiture."],
+  ["SONO", "Haut-parleurs."],
+  ["TACT", "Délicatesse."],
+  ["ROCS", "Rochers."],
+  ["LAÏC", "Pas religieux."],
+  ["CITA", "Il mentionna."],
+  ["NIES", "Tu contestes."],
+  ["ETC", "Et ainsi de suite."],
+  ["LET", "Balle à rejouer, au tennis."],
+  ["SIS", "Situé."],
+  ["DUS", "Que l'on doit."],
+  ["DURCI", "Rendu dur."],
+  ["RAI", "Rayon de lumière."],
+  ["TORDUE", "Pas droite."],
+  ["FOC", "Voile triangulaire."],
+  ["ACCROC", "Déchirure, ou incident."],
+  ["SIED", "Il convient."],
+  ["NÉES", "Venues au monde."],
+  ["BUES", "Avalées."],
+  ["USÉES", "Abîmées à force."],
+  ["TIEN", "À toi."],
+  ["BAI", "Cheval brun-rouge."],
+  ["DÉPOSA", "Il posa."],
+  ["REBUT", "Déchet."],
+  ["LANÇA", "Il jeta."],
+  ["POLIES", "Lisses, ou bien élevées."],
+  ["ÔTERA", "Il retirera."],
+  ["ANIMÉE", "Vivante."],
+  ["DARD", "Aiguillon de guêpe."],
+  ["PLUT", "Il fut agréable, ou il tomba de l'eau."],
+  ["NACRÉE", "Irisée comme une perle."],
+  ["ÉVITA", "Il esquiva."],
+  ["RUENT", "Ils se précipitent."],
+  ["VI", "6 romain."],
+  ["IV", "4 de César."],
+  // paquet « bot » 2
+  ["VIA", "En passant par."],
+  ["ÉTAI", "Poutre de soutien."],
+  ["TIR", "À l'arc."],
+  ["ÉCHO", "Il répète la fin."],
+  ["VOTE", "Il se glisse dans l'urne."],
+  ["FAR", "Gâteau breton."],
+  ["DODO", "Sommeil, en langage d'enfant."],
+  ["REIN", "Il filtre le sang."],
+  ["TAC", "Du ___ au ___."],
+  ["NEC", "Le ___ plus ultra."],
+  ["LARD", "Gras du cochon."],
+  ["MUS", "Lettres grecques."],
+  ["TER", "Après bis."],
+  ["ORME", "Grand arbre."],
+  ["NAIN", "Petit personnage de conte."],
+  ["NUI", "Fait du tort."],
+  ["PUNIT", "Il sanctionne."],
+  ["VUES", "Paysages."],
+  ["GUÉ", "Passage à pied dans la rivière."],
+  ["RIE", "Qu'il s'amuse."],
+  ["RÉUNI", "Rassemblé."],
+  ["ÂNON", "Petit de l'âne."],
+  ["TERNIT", "Il fait perdre l'éclat."],
+  ["SPOT", "Petit projecteur."],
+  ["SVP", "S'il vous plaît, en bref."],
+  ["IDEM", "Pareil, en latin."],
+  ["ISSU", "Venu de."],
+  ["CRÉÉS", "Inventés."],
+  ["CACAO", "Fève du chocolat."],
+  ["DÉÇU", "Désappointé."],
+  ["MOU", "Pas dur."],
+  ["FAN", "Admirateur."],
+  ["TOC", "Faux bijou."],
+  ["FLOP", "Échec."],
+  ["GLU", "Colle qui piège."],
+  ["GAIN", "Bénéfice."],
+  ["PULPE", "Chair du fruit."],
+  ["COCO", "Noix tropicale."],
+  ["PHI", "Lettre grecque du nombre d'or."],
+  ["NIVEAU", "Sixième, cinquième, quatrième ou troisième."],
+  ["ÉLUS", "Choisis par un vote."],
+  ["DÉSUET", "Démodé."],
+  ["PUMA", "Félin d'Amérique."],
+  ["AMPHI", "Salle de cours en gradins."],
+  ["RAZ", "___-de-marée."],
+  ["INFO", "Nouvelle, en bref."],
+  ["AUGE", "Mangeoire."],
+  ["SAS", "Passage entre deux portes."],
+  ["DRAMES", "Tragédies."],
+  ["NACRE", "Intérieur de coquillage."],
+  ["PRO", "Professionnel, en bref."],
+  ["DÉCO", "Décoration, en bref."],
+  ["OCRE", "Jaune-brun."],
+  ["NEUTRE", "Ni pour ni contre."],
+  ["CLIC", "Bruit de souris."],
+  ["FAC", "Université, familièrement."],
+  ["ZEN", "Calme."],
+  ["BLÉ", "Céréale du pain."],
+  ["ESSAIM", "Groupe d'abeilles."],
+  ["LIÉE", "Attachée."],
+  ["MIN", "Minute, en abrégé."],
+  ["HIC", "Voilà le ___ !"],
+  ["CLIN", "___ d'œil."],
+  ["WEB", "Toile mondiale."],
+  ["LUES", "Parcourues des yeux."],
+  ["ÉMIT", "Il produisit."],
+  ["ROULA", "Il avança sur roues."],
+  ["ROUE", "Elle tourne."],
+  ["JOUG", "Pièce d'attelage, ou domination."],
+  ["PÂTI", "Souffert."],
+];
+
+// Degré d'ouverture des devinettes : 1 = précise, 2 = ouverte, 3 = très ouverte (plusieurs réponses possibles).
+// Fixé à l'intégration (Claude propose, le prof corrige). Absente = 1.
+// Une devinette partagée par plusieurs mots du dictionnaire est au moins aussi ouverte que ce partage (2 mots → 2, 3 et plus → 3).
+const OUVERTURE = {
+  "À préciser pour tourner.": 2,
+  "Partie du plan pointue.": 2,
+  "En degrés ?": 3,
+  "Plus ou moins ouvert.": 2,
+  "Tout en haut.": 3,
+  "À la pointe.": 3,
+  "D'un angle ?": 3,
+  "D'une colline ?": 2,
+  "D'un carré ?": 3,
+  "Segment d'un polygone.": 2,
+  "Instrument de mesure.": 3,
+  "Il témoigne des propos tenus.": 2,
+  "Du second pour un prof de collège.": 2,
+  "Aucun quand il gèle.": 2,
+  "Nombreux en été.": 2,
+  "Se dit d'un angle.": 3,
+  "Pas obtus.": 2,
+  "Pas aigu.": 2,
+  "Borné.": 2,
+  "Peu ouvert ou très ouvert.": 2,
+  "Pas penché.": 2,
+  "Honnête.": 3,
+  "L'avocat le prend à cœur.": 2,
+  "À mettre à table.": 3,
+  "Sans dénivelé.": 2,
+  "Elle soutient l'étagère.": 2,
+  "Pour mettre droit.": 2,
+  "Toujours dans le cartable ?": 3,
+  "D'une demi-droite ou du monde.": 2,
+  "À la source.": 2,
+  "Prise avec un instrument.": 2,
+  "D'une couleur plus ou moins chaude.": 2,
+  "Indique la fièvre.": 2,
+  "Pour tracer droit.": 2,
+  "S'il est double.": 2,
+  "De chaussettes ?": 2,
+  "De lunettes ?": 2,
+  "Pas le centre.": 2,
+  "Mesurée en km.": 2,
+  "Perpendiculaires ?": 2,
+  "D'un cylindre ?": 3,
+  "D'un cercle ?": 3,
+  "D'un cône ?": 2,
+  "À parcourir.": 3,
+  "Qui reste entier malgré le partage.": 2,
+  "Pas forcément ses pères.": 3,
+  "A deux branches.": 2,
+  "Instrument de la marine.": 2,
+  "Un incontournable du triangle rectangle.": 2,
+  "Une droite remarquable.": 3,
+  "Droite et impartiale.": 2,
+  "De symétrie ?": 2,
+  "De soin ?": 2,
+};
+const DIFFICULTES = { facile: "🙂 Facile", moyen: "🤔 Moyen", difficile: "🧠 Difficile" };
+const CLES_DIFF = ["facile", "moyen", "difficile"];
+const POIDS_DIFF = { facile: [0, 8, 2, 0.3], moyen: [0, 3, 3, 2], difficile: [0, 1, 3, 8] };   // poids selon l'ouverture 1, 2, 3
+function partages() {   // devinette -> nombre de mots différents qui l'utilisent
+  const m = {};
+  toutes().forEach(e => {
+    const ajoute = (d, mot) => { const k = d.trim(); (m[k] ||= new Set()).add(mot); };
+    ajoute(e.def, enGrille(e.mot));
+    (e.formes || []).forEach(f => f.d && ajoute(f.d, enGrille(f.f)));
+  });
+  for (const k in m) m[k] = m[k].size;
+  return m;
+}
+function ouverture(def, part) {
+  const n = (part || partages())[def.trim()] || 1;
+  return Math.min(3, Math.max(OUVERTURE[def.trim()] || 1, n >= 3 ? 3 : n));
+}
+const ouvBadge = (def, part) => { const o = ouverture(def, part);
+  return `<span class="ouv o${o}" title="Ouverture de la devinette : ${["", "précise", "ouverte", "très ouverte"][o]}">${"●".repeat(o)}${"○".repeat(3 - o)}</span>`; };
+// Choix pondéré d'une option { ouv } selon la difficulté
+function choisirSelon(options, diff) {
+  const P = POIDS_DIFF[diff] || POIDS_DIFF.moyen, w = options.map(o => P[o.ouv]);
+  let r = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < options.length; i++) if ((r -= w[i]) <= 0) return options[i];
+  return options[options.length - 1];
+}
+const MATIERES = ["Maths", "Français", "Histoire-Géo-EMC", "SVT", "Physique-Chimie", "Technologie",
+  "Anglais", "Espagnol", "Allemand", "Arts plastiques", "Musique", "EPS", "Vie courante"];
+const COULEURS = { "Maths": "#1a5fb4", "Français": "#c01c28", "Histoire-Géo-EMC": "#8a5a2b", "SVT": "#2e8b3a",
+  "Physique-Chimie": "#5b3fa0", "Technologie": "#c75f00", "Anglais": "#0b7a75", "Espagnol": "#b8860b",
+  "Allemand": "#444", "Arts plastiques": "#c2185b", "Musique": "#7b1fa2", "EPS": "#0277bd", "Vie courante": "#6d6d6d" };
+const badge = m => `<span class="mat" style="background:${COULEURS[m] || "#777"}">${echap(m)}</span>`;
+const NIVEAUX = ["6e", "5e", "4e", "3e"];
+
+const banque = BANQUE.map(([mot, matiere, niveau, theme, def, nature, formes]) =>
+  ({ mot, matiere, niveau, theme, def, nature: nature || "nom", formes: formes ? formes.map(([f, t, d]) => ({ f, t, d: d || "" })) : null, moi: false }));
+
+// ---- formes automatiques (règles usuelles, à vérifier par le prof)
+function pluriel(mot) {
+  const m = (mot || "").trim();
+  if (!m) return "";
+  const bas = m.toLowerCase(), maj = m === m.toUpperCase();
+  const fin = x => (maj ? x.toUpperCase() : x);
+  if (/[sxz]$/.test(bas)) return m;
+  const enS = ["bal", "carnaval", "chacal", "festival", "récital", "régal", "naval", "final", "banal", "fatal", "natal", "bleu", "pneu", "émeu", "landau", "sarrau"];
+  const enAux = ["bail", "corail", "émail", "soupirail", "travail", "vantail", "vitrail"];
+  const enX = ["bijou", "caillou", "chou", "genou", "hibou", "joujou", "pou"];
+  if (enS.includes(bas)) return m + fin("s");
+  if (enAux.includes(bas)) return m.slice(0, -3) + fin("aux");
+  if (enX.includes(bas)) return m + fin("x");
+  if (bas.endsWith("al")) return m.slice(0, -2) + fin("aux");
+  if (/(au|eu)$/.test(bas)) return m + fin("x");
+  return m + fin("s");
+}
+function feminin(mot) {
+  const m = mot.trim(), bas = m.toLowerCase(), maj = m === m.toUpperCase(), fin = x => (maj ? x.toUpperCase() : x);
+  const r = (n, x) => m.slice(0, m.length - n) + fin(x);
+  if (bas.endsWith("e")) return m;
+  if (bas.endsWith("gu")) return m + fin("ë");
+  if (bas.endsWith("if")) return r(1, "ve");
+  if (bas.endsWith("eux")) return r(1, "se");
+  if (/(el|eil|en|on|et)$/.test(bas)) return m + fin(bas.slice(-1) + "e");
+  if (bas.endsWith("er")) return r(2, "ère");
+  if (bas.endsWith("eur")) return m + fin("e");
+  return m + fin("e");
+}
+// Format de la grille : majuscules, sans accent, lettres seulement (œ → OE, æ → AE).
+const enGrille = t => (t || "").replace(/œ/gi, "oe").replace(/æ/gi, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+// Corrige un champ en direct, en gardant le curseur au bon endroit.
+function rectifier(inp) {
+  const avant = inp.value, pos = inp.selectionStart ?? avant.length, propre = enGrille(avant);
+  if (propre === avant) return propre;
+  inp.value = propre;
+  const p = enGrille(avant.slice(0, pos)).length;
+  inp.setSelectionRange(p, p);
+  return propre;
+}
+function formesAuto(mot, nature) {
+  const m = (mot || "").trim().toUpperCase(), bas = m.toLowerCase();
+  if (normaliser(m).length < 2) return [];
+  const out = [], plus = (f, t) => { f = enGrille(f); if (f && f !== enGrille(m) && !out.some(o => o.f === f)) out.push({ f, t, d: "" }); };
+  if (nature === "nom") plus(pluriel(m), "pluriel");
+  else if (nature === "adjectif") {
+    const fe = feminin(m);
+    plus(fe, "féminin"); plus(pluriel(m), "masculin pluriel"); plus(pluriel(fe), "féminin pluriel");
+  } else if (nature === "verbe") {
+    if (bas.endsWith("er") && bas !== "aller") {
+      const st = m.slice(0, -2), g = /G$/.test(st), c = /C$/.test(st);
+      const st2 = c ? st.slice(0, -1) + "Ç" : g ? st + "E" : st;
+      plus(st + "E", "présent, je / il / elle"); plus(st + "ES", "présent, tu"); plus(st2 + "ONS", "présent, nous");
+      plus(st + "EZ", "présent, vous / impératif"); plus(st + "ENT", "présent, ils / elles");
+      plus(st + "É", "participe passé"); plus(st2 + "ANT", "participe présent");
+    } else if (bas.endsWith("ir")) {
+      const st = m.slice(0, -2);
+      plus(st + "IS", "présent, je / tu"); plus(st + "IT", "présent, il / elle"); plus(st + "ISSONS", "présent, nous");
+      plus(st + "ISSEZ", "présent, vous"); plus(st + "ISSENT", "présent, ils / elles");
+      plus(st + "I", "participe passé"); plus(st + "ISSANT", "participe présent");
+    }
+  }
+  return out;
+}
+const formesDe = e => e.formes || formesAuto(e.mot, e.nature);
+const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+const defForme = (e, fo) => fo.d || `(${majuscule(fo.t)}) ${e.def}`;
+const plInfo = e => { const fs = formesDe(e); return fs.length ? ` <span class="theme">· ${fs.map(f => echap(f.f.toLowerCase())).join(", ")}</span>` : ""; };
+const CLE_PROF = "motscroises:prof", CLE_CONTRIB = "motscroises:contrib";
+const lireLS = (cle, def) => { try { return JSON.parse(localStorage.getItem(cle)) || def; } catch (e) { return def; } };
+let prof = lireLS(CLE_PROF, { matiere: "", autre: "", nom: "" });
+let contrib = lireLS(CLE_CONTRIB, []);
+let enEdition = null, formesEdit = [], formesOtees = new Set();
+let repriseDef = null;   // { def, mot } : on ajoute un autre mot pour une définition existante
+const sauverProf = () => localStorage.setItem(CLE_PROF, JSON.stringify(prof));
+const sauverContrib = () => localStorage.setItem(CLE_CONTRIB, JSON.stringify(contrib));
+const matiereProf = () => prof.matiere === "Autre" ? (prof.autre.trim() || "Autre") : prof.matiere;
+const memeEntree = (a, b) => normaliser(a.mot) === normaliser(b.mot) && a.matiere === b.matiere && a.def.trim() === b.def.trim();
+const integre = c => banque.some(b => memeEntree(b, c));
+// la banque commune + mes ajouts pas encore intégrés
+const toutes = () => banque.concat(contrib.filter(c => !integre(c)).map(c => ({ ...c, moi: true })));
+
+function grouper(entrees) {
+  const g = new Map();
+  entrees.forEach(e => {
+    const k = normaliser(e.mot);
+    if (!g.has(k)) g.set(k, { cle: k, mot: e.mot, items: [] });
+    g.get(k).items.push(e);
+  });
+  return [...g.values()].sort((a, b) => a.cle.localeCompare(b.cle));
+}
+const filtrer = (entrees, mat, niv, theme, cherche) => {
+  const q = normaliser(cherche || "");
+  const qd = (cherche || "").toLowerCase().trim();
+  return entrees.filter(e => (!mat || e.matiere === mat) && (!niv || e.niveau === niv) && (!theme || e.theme === theme)
+    && (!qd || normaliser(e.mot).includes(q) || e.def.toLowerCase().includes(qd)));
+};
+function remplirSelectMatieres(sel, entrees) {
+  const v = sel.value;
+  const presentes = [...new Set(entrees.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+  sel.innerHTML = `<option value="">Toutes matières</option>` + presentes.map(m => `<option>${echap(m)}</option>`).join("");
+  sel.value = presentes.includes(v) ? v : "";
+}
+const infos = e => `${badge(e.matiere)} <span class="niv">${echap(e.niveau)}</span>${e.theme ? ` <span class="theme">${echap(e.theme)}</span>` : ""}`;
+
+// ---------------- mode prof ----------------
+function msgProf(html, type) { $("msgProf").innerHTML = `<div class="msg"><p class="${type}">${html}</p></div>`; }
+// Profs connus : liste commune (enrichie par Claude au fil des contributions)
+// + les noms tapés dans ce navigateur (mémoire locale).
+const PROFS = ["G. Cantrelle"];
+const CLE_NOMS = "motscroises:noms", CLE_THEMES = "motscroises:themes";
+const nomsLocaux = () => lireLS(CLE_NOMS, []);
+const themesLocaux = () => lireLS(CLE_THEMES, {});
+function retenirNom(n) { const l = nomsLocaux(); if (n && !l.includes(n)) { l.push(n); localStorage.setItem(CLE_NOMS, JSON.stringify(l)); } }
+function retenirTheme(mat, t) {
+  if (!mat || !t) return;
+  const m = themesLocaux(); m[mat] = m[mat] || [];
+  if (!m[mat].includes(t)) { m[mat].push(t); localStorage.setItem(CLE_THEMES, JSON.stringify(m)); }
+}
+// Thèmes de la matière : ceux du dictionnaire + ceux tapés dans ce navigateur
+function themesDe(mat) {
+  return [...new Set([...toutes().filter(e => e.matiere === mat).map(e => e.theme), ...(themesLocaux()[mat] || [])].filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "fr"));
+}
+function listeThemes(choisi) {
+  const mat = matiereProf(), th = themesDe(mat);
+  const v = choisi !== undefined ? choisi : $("fTheme").value;
+  $("fThemeMat").textContent = mat ? `(${mat})` : "";
+  $("fThemeListe").innerHTML = `<option value="">${mat ? "— choisir —" : "— choisissez d'abord votre matière —"}</option>`
+    + th.map(t => `<option>${echap(t)}</option>`).join("") + (mat ? `<option value="__autre">Autre (nouveau thème)…</option>` : "");
+  $("fThemeListe").disabled = !mat;
+  $("fThemeListe").value = th.includes(v) ? v : "";
+  $("fTheme").value = th.includes(v) ? v : "";
+  $("fTheme").classList.add("cache");
+}
+function listeNoms() {
+  const noms = [...new Set([...PROFS, ...nomsLocaux(), prof.nom].filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  $("pNomListe").innerHTML = `<option value="">— choisir —</option>` + noms.map(n => `<option>${echap(n)}</option>`).join("")
+    + `<option value="__autre">Autre (je tape mon nom)…</option>`;
+  $("pNomListe").value = prof.nom || "";
+}
+function initProf() {
+  $("fDef").addEventListener("input", () => { if (repriseDef) montrerDejaLa(); });
+  setTimeout(montrerDejaLa);
+  $("pMatiere").innerHTML = `<option value="">— choisir —</option>` + MATIERES.map(m => `<option>${m}</option>`).join("") + `<option>Autre</option>`;
+  $("pMatiere").value = prof.matiere;
+  $("pAutre").value = prof.autre;
+  listeNoms();
+  $("pNom").value = "";
+  $("pNomListe").onchange = () => {
+    const v = $("pNomListe").value;
+    if (v === "__autre") { $("pNom").classList.remove("cache"); $("pNom").value = ""; $("pNom").focus(); return; }
+    $("pNom").classList.add("cache");
+    prof.nom = v; sauverProf();
+  };
+  $("pAutre").classList.toggle("cache", prof.matiere !== "Autre");
+  $("pMatiere").onchange = () => { prof.matiere = $("pMatiere").value; $("pAutre").classList.toggle("cache", prof.matiere !== "Autre"); sauverProf(); listeThemes(""); rafraichirTout(); };
+  $("pAutre").oninput = () => { prof.autre = $("pAutre").value; sauverProf(); listeThemes(""); };
+  // nom tapé : gardé (ajouté à la liste de ce navigateur) dès qu'on quitte le champ
+  $("pNom").onchange = () => {
+    const n = $("pNom").value.trim().replace(/\s+/g, " ");
+    if (!n) return;
+    prof.nom = n; sauverProf(); retenirNom(n);
+    $("pNom").classList.add("cache"); listeNoms();
+  };
+  $("pNom").addEventListener("keydown", e => { if (e.key === "Enter") $("pNom").blur(); });
+  $("fThemeListe").onchange = () => {
+    const v = $("fThemeListe").value;
+    if (v === "__autre") { $("fTheme").value = ""; $("fTheme").classList.remove("cache"); $("fTheme").focus(); return; }
+    $("fTheme").value = v; $("fTheme").classList.add("cache");
+  };
+  // nouveau thème tapé : retenu pour la matière dans ce navigateur
+  $("fTheme").onchange = () => {
+    const t = $("fTheme").value.trim().replace(/\s+/g, " ");
+    if (!t) return;
+    retenirTheme(matiereProf(), t);
+    listeThemes(t);
+  };
+  $("fTheme").addEventListener("keydown", e => { if (e.key === "Enter") $("fTheme").blur(); });
+  listeThemes("");
+  $("fMot").oninput = () => { rectifier($("fMot")); regenFormes(); montrerDejaLa(); };
+  $("fNature").onchange = () => { formesOtees.clear(); regenFormes(); };
+  $("bFormeAjout").onclick = () => { formesEdit.push({ f: "", t: "", d: "", touche: true }); dessinerFormes(); $("blocFormes").open = true; };
+  ["bqMatiere", "bqNiveau"].forEach(id => ($(id).onchange = afficherBanque));
+  $("bqCherche").oninput = afficherBanque;
+  $("bAjouter").onclick = ajouterMot;
+  $("bAnnulerEdit").onclick = finEdition;
+  $("bExporter").onclick = exporter;
+}
+// formes en cours d'édition : les automatiques se recalculent, celles touchées par le prof sont gardées
+function regenFormes() {
+  const auto = formesAuto($("fMot").value, $("fNature").value).filter(a => !formesOtees.has(a.t));
+  const debut = enGrille($("fMot").value).slice(0, 3);
+  const gardees = formesEdit.filter(r => r.touche && debut.length >= 2 && enGrille(r.f).startsWith(debut));
+  formesEdit = auto.filter(a => !gardees.some(g => g.t === a.t)).map(a => ({ ...a, touche: false })).concat(gardees);
+  dessinerFormes();
+}
+function dessinerFormes() {
+  const tb = $("tabFormes");
+  tb.innerHTML = formesEdit.map((r, i) => `<div class="forme-bloc"><div class="forme-ligne">
+    <input type="text" data-i="${i}" data-k="f" value="${echap(r.f)}" placeholder="FORME" title="La forme du mot">
+    <input type="text" data-i="${i}" data-k="t" value="${echap(r.t)}" placeholder="ex. pluriel" title="Ce que c'est">
+    <button data-x="${i}" title="Supprimer cette forme">✕</button></div>
+    <input type="text" data-i="${i}" data-k="d" value="${echap(r.d)}" placeholder="Définition propre à cette forme (facultatif)"></div>`).join("")
+    || `<div class="vide-msg">Aucune autre forme (mot invariable, ou verbe du 3e groupe : ajoutez ses formes à la main).</div>`;
+  tb.querySelectorAll("input").forEach(inp => (inp.oninput = () => {
+    const r = formesEdit[inp.dataset.i];
+    r[inp.dataset.k] = inp.dataset.k === "f" ? rectifier(inp) : inp.value;
+    r.touche = true;
+    resumeFormes();
+  }));
+  tb.querySelectorAll("button[data-x]").forEach(bt => (bt.onclick = () => {
+    const r = formesEdit[bt.dataset.x];
+    if (!r.touche && r.t) formesOtees.add(r.t);
+    formesEdit.splice(bt.dataset.x, 1);
+    dessinerFormes();
+  }));
+  resumeFormes();
+}
+function resumeFormes() {
+  const fs = formesEdit.filter(r => r.f.trim());
+  $("resumeFormes").textContent = fs.length ? "(" + fs.map(r => r.f.toLowerCase()).join(", ") + ")" : "(aucune)";
+}
+function montrerDejaLa() {
+  const k = normaliser($("fMot").value);
+  const deja = k.length >= 2 ? toutes().filter(e => (normaliser(e.mot) === k || formesDe(e).some(f => normaliser(f.f) === k)) && !(enEdition && e.id === enEdition)) : [];
+  $("dejaLa").innerHTML = deja.length ? `<div class="boite"><b>Ce mot a déjà ${deja.length} définition${deja.length > 1 ? "s" : ""} :</b>` +
+    deja.map((e, i) => `<div class="def-ligne"><b>${i + 1}.</b> <div>${infos(e)} ${echap(e.def)}</div></div>`).join("") +
+    `<div class="aide">👇 <b>Pour en ajouter une autre, écrivez-la juste en dessous</b> : celle de votre matière, un autre sens du mot
+      (l'angle comme figure ou comme grandeur…) ou une version pour un autre niveau.</div></div>` : "";
+  // le formulaire s'adapte : nouvelle définition d'un mot existant, ou nouveau mot
+  const n = deja.length + 1, mot = $("fMot").value;
+  modeSaisie(deja.length, mot);
+  if (enEdition) return;
+  $("lDef").textContent = deja.length ? `Nouvelle définition de ${mot} (la ${n}e)` : "Définition";
+  $("fDef").placeholder = deja.length ? `Écrivez ici une autre définition de ${mot}…` : "Une devinette juste, qui fait chercher (façon mots croisés).";
+  $("bAjouter").textContent = deja.length ? `＋ Ajouter cette ${n}e définition` : "＋ Ajouter ce mot";
+}
+// Bandeau : dit toujours ce que l'on est en train d'ajouter.
+function modeSaisie(nbDeja, mot) {
+  const b = $("modeSaisie");
+  if (repriseDef && $("fDef").value.trim() !== repriseDef.def) repriseDef = null;
+  let cls = "", txt = "", croix = true;
+  if (enEdition) { cls = "edit"; txt = `✏ Vous <b>modifiez</b> un de vos ajouts.`; croix = false; }
+  else if (repriseDef) { cls = "mot"; txt = `＋ <b>Un autre mot pour cette définition</b> : « ${echap(repriseDef.def)} » (déjà pour ${echap(repriseDef.mot)}).`
+      + (mot ? ` Nouveau mot : <b>${echap(mot)}</b>.` : ` Tapez le mot ci-dessous.`); }
+  else if (nbDeja) { cls = "def"; txt = `＋ <b>Une autre définition pour le mot ${echap(mot)}</b> (ce sera sa ${nbDeja + 1}e).`; }
+  else { txt = `✍ <b>Un nouveau mot</b>, avec sa définition.`; croix = false; }
+  b.className = "mode-saisie " + cls;
+  b.innerHTML = `<span class="txt">${txt}</span>` + (croix ? `<button title="Tout effacer et repartir sur un nouveau mot">✕ Nouveau mot</button>` : "");
+  if (croix) b.querySelector("button").onclick = () => { repriseDef = null; finEdition(); $("fMot").focus(); };
+}
+function ajouterMot() {
+  if (!prof.matiere) { msgProf("Choisissez d'abord votre matière (en haut).", "erreur"); $("pMatiere").focus(); return; }
+  if (!prof.nom) { msgProf("Indiquez d'abord votre nom (en haut).", "erreur"); $("pNomListe").focus(); return; }
+  const mot = $("fMot").value.trim().toUpperCase(), def = $("fDef").value.trim().replace(/\s+/g, " ");
+  if (normaliser(mot).length < 2) { msgProf("Le mot doit avoir au moins deux lettres.", "erreur"); $("fMot").focus(); return; }
+  if (!def) { msgProf("Il manque la définition.", "erreur"); $("fDef").focus(); return; }
+  const nature = $("fNature").value;
+  const fs = formesEdit.filter(r => r.f.trim()).map(r => ({ f: r.f.trim().toUpperCase(), t: r.t.trim() || "autre forme", d: r.d.trim().replace(/\s+/g, " ") }));
+  if (fs.some(r => normaliser(r.f).length < 2)) { msgProf("Une des formes n'est pas valable (au moins deux lettres).", "erreur"); $("blocFormes").open = true; return; }
+  const auto = formesAuto(mot, nature);
+  const commeAuto = fs.length === auto.length && fs.every((r, i) => r.f === auto[i].f && r.t === auto[i].t && !r.d);
+  if (!$("fTheme").classList.contains("cache")) $("fTheme").onchange();   // thème tapé mais pas encore validé
+  const e = { mot, def, matiere: matiereProf(), niveau: $("fNiveau").value, theme: $("fTheme").value.trim(), nature, formes: commeAuto ? null : fs };
+  retenirTheme(e.matiere, e.theme);
+  const autres = toutes().filter(x => normaliser(x.mot) === normaliser(mot) && x.id !== enEdition);
+  if (autres.some(x => x.matiere === e.matiere && x.def.trim().toLowerCase() === def.toLowerCase())) {
+    msgProf("Cette définition existe déjà pour ce mot dans votre matière.", "erreur"); return;
+  }
+  if (enEdition) {
+    Object.assign(contrib.find(c => c.id === enEdition), e);
+    msgProf(`« ${echap(mot)} » modifié.`, "ok");
+    finEdition();
+  } else {
+    contrib.push({ ...e, id: Date.now() + "-" + Math.floor(Math.random() * 1e6), date: new Date().toISOString() });
+    msgProf(`« ${echap(mot)} » ajouté` + (autres.length ? ` : c'est sa ${autres.length + 1}e définition dans la banque.` : "."), "ok");
+    repriseDef = null; $("fMot").value = ""; $("fDef").value = ""; formesEdit = []; formesOtees.clear(); dessinerFormes(); montrerDejaLa();
+  }
+  sauverContrib();
+  $("dejaLa").innerHTML = "";
+  rafraichirTout();
+  $("fMot").focus();
+}
+function editer(id) {
+  const c = contrib.find(x => x.id === id);
+  if (!c) return;
+  enEdition = id;
+  $("fMot").value = enGrille(c.mot); $("fDef").value = c.def; $("fNiveau").value = c.niveau; retenirTheme(c.matiere, c.theme); listeThemes(c.theme);
+  $("fNature").value = c.nature || "nom";
+  formesOtees.clear();
+  formesEdit = formesDe(c).map(f => ({ ...f, touche: !!c.formes }));
+  dessinerFormes();
+  $("blocFormes").open = !!c.formes;
+  $("bAjouter").textContent = "✔ Enregistrer la modification";
+  $("bAnnulerEdit").classList.remove("cache");
+  montrerDejaLa();
+  $("fDef").focus();
+}
+function finEdition() {
+  enEdition = null; repriseDef = null;
+  $("fMot").value = ""; $("fDef").value = ""; formesEdit = []; formesOtees.clear(); dessinerFormes(); montrerDejaLa();
+  $("bAjouter").textContent = "＋ Ajouter ce mot";
+  $("lDef").textContent = "Définition";
+  $("bAnnulerEdit").classList.add("cache");
+  $("dejaLa").innerHTML = "";
+}
+function supprimer(id) {
+  const c = contrib.find(x => x.id === id);
+  if (!c || !confirm(`Supprimer « ${c.mot} » de vos ajouts ?`)) return;
+  contrib = contrib.filter(x => x.id !== id);
+  sauverContrib();
+  if (enEdition === id) finEdition();
+  rafraichirTout();
+}
+function afficherMesAjouts() {
+  const a = contrib.slice().sort((x, y) => normaliser(x.mot).localeCompare(normaliser(y.mot)));
+  const nonInt = a.filter(c => !integre(c)).length;
+  $("nbAjouts").textContent = a.length ? `(${a.length}, dont ${nonInt} à envoyer)` : "";
+  $("mesAjouts").innerHTML = a.length ? a.map(c => `<div class="mot-bloc"><div class="def-ligne">
+      <div><span class="m">${echap(c.mot)}</span> ${infos(c)}${integre(c) ? ` <span class="niv" style="border-color:#2e8b3a;color:#2e8b3a">✓ intégré</span>` : ""}<br>${echap(c.def)}</div>
+      <div class="actions-mini"><button data-edit="${c.id}" title="Corriger cet ajout">Modifier</button>
+        <button data-def="${c.id}" title="Une autre définition pour ce mot">＋ définition</button>
+        <button data-mot="${c.id}" title="Un autre mot pour cette définition">＋ mot</button>
+        <button data-suppr="${c.id}" title="Supprimer cet ajout">✕</button></div></div></div>`).join("")
+    : `<div class="vide-msg">Aucun ajout pour l'instant. Créez un mot ci-dessus : il apparaîtra ici, et vous pourrez le modifier,
+        lui ajouter une définition, ou ajouter un autre mot pour sa définition.</div>`;
+  $("mesAjouts").querySelectorAll("[data-edit]").forEach(b => (b.onclick = () => editer(b.dataset.edit)));
+  $("mesAjouts").querySelectorAll("[data-suppr]").forEach(b => (b.onclick = () => supprimer(b.dataset.suppr)));
+  const ajout = id => contrib.find(c => c.id === id);
+  $("mesAjouts").querySelectorAll("[data-def]").forEach(b => (b.onclick = () => autreDefinition(ajout(b.dataset.def).mot)));
+  $("mesAjouts").querySelectorAll("[data-mot]").forEach(b => (b.onclick = () => autreMot(ajout(b.dataset.mot))));
+}
+let banqueAffichee = [];
+// Une autre définition pour un mot existant : le mot est repris, la définition est à écrire.
+function autreDefinition(mot) {
+  finEdition();
+  $("fMot").value = enGrille(mot);
+  const ex = toutes().find(x => x.mot === mot);
+  if (ex) { $("fNature").value = ex.nature || "nom"; $("fNiveau").value = ex.niveau; listeThemes(ex.matiere === matiereProf() ? ex.theme : undefined); }
+  regenFormes();
+  montrerDejaLa();
+  $("fDef").focus();
+  $("modeSaisie").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+// Une définition peut convenir à plusieurs mots (« En degrés ? » : ANGLE, MESURE, TEMPÉRATURE…) :
+// on la reprend dans le formulaire, mot vide, pour l'attacher à un autre mot.
+function autreMot(e) {
+  finEdition();
+  $("fMot").value = ""; $("fNature").value = "nom";
+  $("fDef").value = e.def;
+  $("fNiveau").value = e.niveau;
+  listeThemes(e.matiere === matiereProf() ? e.theme : undefined);
+  repriseDef = { def: e.def, mot: e.mot };
+  regenFormes(); montrerDejaLa();
+  $("fMot").focus();
+  $("modeSaisie").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function afficherBanque() {
+  const tout = toutes();
+  remplirSelectMatieres($("bqMatiere"), tout);
+  const vus = filtrer(tout, $("bqMatiere").value, $("bqNiveau").value, "", $("bqCherche").value);
+  const groupes = grouper(vus);
+  const parMat = {};
+  tout.forEach(e => (parMat[e.matiere] = (parMat[e.matiere] || 0) + 1));
+  $("bqResume").textContent = `(${grouper(tout).length} mots, ${tout.length} définitions)`;
+  $("bqCompte").innerHTML = `${grouper(tout).length} mots, ${tout.length} définitions : ` +
+    Object.keys(parMat).sort((a, b) => a.localeCompare(b, "fr")).map(m => `${badge(m)} ${parMat[m]}`).join(" &nbsp;");
+  banqueAffichee = []; const part = partages();
+  $("bqListe").innerHTML = groupes.length ? groupes.map(g => `<div class="mot-bloc"><div class="tete"><span class="m">${echap(g.mot)}</span>` +
+    `${g.items.length > 1 ? ` <span class="nbdef">${g.items.length} définitions</span>` : ""}` +
+    `<button class="plus" data-mot="${echap(g.mot)}" title="Ajouter une autre définition pour ce mot">＋ définition</button></div>` +
+    g.items.map((e, i) => `<div class="def-ligne${e.moi ? " moi" : ""}">${g.items.length > 1 ? `<b>${i + 1}.</b>` : ""}<div>${infos(e)} ${echap(e.def)}${ouvBadge(e.def, part)}</div>` +
+      `<button class="plus autre-mot" data-k="${banqueAffichee.push(e) - 1}" title="Ajouter un autre mot pour cette définition">＋ mot</button></div>`).join("") + `</div>`).join("")
+    : `<div class="vide-msg">Aucun mot ne correspond.</div>`;
+  $("bqListe").querySelectorAll("button.autre-mot").forEach(b => (b.onclick = () => autreMot(banqueAffichee[+b.dataset.k])));
+  $("bqListe").querySelectorAll("button.plus:not(.autre-mot)").forEach(b => (b.onclick = () => autreDefinition(b.dataset.mot)));
+  listeThemes();
+}
+function exporter() {
+  const a = contrib.filter(c => !integre(c));
+  if (!a.length) { msgProf("Rien de nouveau à exporter.", "attention"); return; }
+  if (!prof.nom) { msgProf("Indiquez d'abord votre nom (en haut).", "erreur"); $("pNomListe").focus(); return; }
+  const date = new Date().toLocaleDateString("fr-FR");
+  const mats = [...new Set(a.map(c => c.matiere))];
+  const groupes = {};
+  a.forEach(c => { const k = `${c.matiere} — ${c.niveau} — ${c.theme || "sans thème"}`; (groupes[k] = groupes[k] || []).push(c); });
+  let t = `=== Contribution mots croisés ===\nMatière : ${mats.join(", ")}\nProf : ${prof.nom}\nDate : ${date}\nNombre de mots : ${a.length}\n`;
+  Object.keys(groupes).sort((x, y) => x.localeCompare(y, "fr")).forEach(k => {
+    t += `\n## ${k}\n` + groupes[k].sort((x, y) => normaliser(x.mot).localeCompare(normaliser(y.mot)))
+      .map(c => `${c.mot}${c.nature && c.nature !== "nom" ? " [" + c.nature + "]" : ""} : ${c.def}` +
+        (c.formes ? (c.formes.length ? c.formes.map(f => `\n    forme ${f.f} (${f.t}) : ${f.d || "(même définition)"}`).join("")
+                                     : `\n    (aucune autre forme)`) : "")).join("\n") + "\n";
+  });
+  t += `=== Fin de la contribution ===\n`;
+  const slug = s => normaliser(s).toLowerCase() || "prof";
+  const a2 = document.createElement("a");
+  a2.href = URL.createObjectURL(new Blob([t], { type: "text/plain;charset=utf-8" }));
+  a2.download = `contribution-${slug(mats.join("-"))}-${slug(prof.nom)}.txt`;
+  a2.click();
+  setTimeout(() => URL.revokeObjectURL(a2.href), 2000);
+  const ok = () => msgProf(`Contribution exportée (${a.length} mot${a.length > 1 ? "s" : ""}) : le fichier est enregistré et le texte est copié.`, "ok");
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => msgProf(`Fichier de contribution enregistré (${a.length} mots).`, "ok"));
+  else ok();
+}
+
+// ---------------- pioche dans la banque (créer une grille) ----------------
+const sansPrefixe = d => d.replace(/^\([^)]*\)\s*/, "").trim();
+const sansMatiere = (d, e) => d.startsWith("(" + e.matiere + ") ") ? d.slice(e.matiere.length + 3) : d;
+// état d'une entrée de la banque dans la liste : -1 (forme de base), n° de la forme, ou null
+function etatDans(lignes, e) {
+  const fs = formesDe(e);
+  for (const l of lignes) {
+    if (!l.cle) continue;
+    const d = sansMatiere(l.def, e);
+    const i = fs.findIndex(f => l.cle === normaliser(f.f) && d === defForme(e, f));
+    if (i >= 0) return i;
+    if (l.cle === normaliser(e.mot) && d === e.def.trim()) return -1;
+  }
+  return null;
+}
+function lignesListe() {
+  return $("liste").value.split("\n").map(raw => {
+    const i = raw.indexOf(":");
+    return i < 0 || raw.trim().startsWith("#") ? { raw } : { raw, cle: normaliser(raw.slice(0, i)), def: raw.slice(i + 1).trim() };
+  });
+}
+const ligneDe = (e, n) => {
+  const pre = $("piPrefixe").checked ? "(" + e.matiere + ") " : "";
+  const fo = n >= 0 ? formesDe(e)[n] : null;
+  return fo ? `${fo.f} : ${pre}${defForme(e, fo)}` : `${e.mot} : ${pre}${e.def}`;
+};
+function ecrireListe(lignes) { $("liste").value = lignes.map(l => l.raw).join("\n").replace(/^\n+/, ""); }
+function cocher(e, oui, n) {
+  const k = normaliser(e.mot);
+  const lignes = lignesListe().filter(l => l.cle !== k && etatDans([l], e) === null && (l.raw.trim() || l.cle));
+  if (oui) {
+    lignes.push({ raw: ligneDe(e, n) });
+    if (!$("titre").value.trim() && e.theme) $("titre").value = e.theme;
+  }
+  ecrireListe(lignes);
+  afficherPioche();
+}
+function afficherPioche() {
+  const tout = toutes();
+  remplirSelectMatieres($("piMatiere"), tout);
+  const mat = $("piMatiere").value, niv = $("piNiveau").value;
+  const themes = [...new Set(filtrer(tout, mat, niv, "", "").map(e => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  const vt = $("piTheme").value;
+  $("piTheme").innerHTML = `<option value="">Tous thèmes</option>` + themes.map(t => `<option>${echap(t)}</option>`).join("");
+  $("piTheme").value = themes.includes(vt) ? vt : "";
+  const groupes = grouper(filtrer(tout, mat, niv, $("piTheme").value, $("piCherche").value));
+  const lignes = lignesListe();
+  const etat = e => etatDans(lignes, e);
+  piocheVue = groupes;
+  const part = partages();
+  $("piListe").innerHTML = groupes.length ? groupes.map((g, gi) => `<div class="mot-bloc"><span class="m">${echap(g.mot)}</span>` +
+    `${g.items.length > 1 ? ` <span class="nbdef">${g.items.length} définitions : cochez-en une</span>` : ""}` +
+    g.items.map((e, ei) => { const et = etat(e), fs = formesDe(e);
+      const fo = et !== null && et >= 0 ? fs[et] : null;
+      return `<div class="def-ligne${e.moi ? " moi" : ""}"><input type="checkbox" id="pi-${gi}-${ei}" data-g="${gi}" data-e="${ei}"${et !== null ? " checked" : ""}>
+      <label for="pi-${gi}-${ei}">${infos(e)} ${echap(fo ? sansPrefixe(defForme(e, fo)) : e.def)}${ouvBadge(fo && fo.d ? fo.d : e.def, part)}</label>
+      ${et !== null && fs.length ? `<select class="forme" data-g="${gi}" data-e="${ei}" title="Forme utilisée dans la grille">
+        <option value="-1">${echap(e.mot)}</option>${fs.map((f, i) => `<option value="${i}"${i === et ? " selected" : ""}>${echap(f.f)} (${echap(f.t)})</option>`).join("")}</select>` : ""}</div>`; }).join("") + `</div>`).join("")
+    : `<div class="vide-msg">Aucun mot ne correspond. Ajoutez-en dans l'onglet « Banque de mots ».</div>`;
+  $("piListe").querySelectorAll("input[type=checkbox]").forEach(cb =>
+    (cb.onchange = () => cocher(piocheVue[cb.dataset.g].items[cb.dataset.e], cb.checked, -1)));
+  $("piListe").querySelectorAll("select.forme").forEach(sel =>
+    (sel.onchange = () => cocher(piocheVue[sel.dataset.g].items[sel.dataset.e], true, +sel.value)));
+}
+let piocheVue = [];
+function initPioche() {
+  ["piMatiere", "piNiveau", "piTheme"].forEach(id => ($(id).onchange = afficherPioche));
+  $("piCherche").oninput = afficherPioche;
+  $("liste").addEventListener("input", afficherPioche);
+  $("piDiff").innerHTML = CLES_DIFF.map(k => `<option value="${k}">${DIFFICULTES[k]}</option>`).join("");
+  $("piDiff").value = "moyen";
+  // une devinette pour le mot g, selon la difficulté (forme de base)
+  const devinetteSelon = g => { const part = partages();
+    return choisirSelon(g.items.map(e => ({ e, ouv: ouverture(e.def, part) })), $("piDiff").value).e; };
+  $("piTout").onclick = () => {
+    const lignes = lignesListe().filter(l => l.raw.trim() || l.cle);
+    piocheVue.forEach(g => { if (!lignes.some(l => l.cle === g.cle)) lignes.push({ raw: ligneDe(devinetteSelon(g), -1) }); });
+    if (!$("titre").value.trim() && $("piTheme").value) $("titre").value = $("piTheme").value;
+    ecrireListe(lignes); afficherPioche();
+  };
+  $("piRechoisir").onclick = () => {
+    const tout = toutes();
+    const lignes = lignesListe().map(l => {
+      if (!l.cle) return l;
+      const g = grouper(tout).find(x => x.cle === l.cle);
+      return g ? { raw: ligneDe(devinetteSelon(g), -1), cle: l.cle, def: "" } : l;
+    });
+    ecrireListe(lignes); afficherPioche();
+  };
+  $("piVider").onclick = () => { if (!$("liste").value.trim() || confirm("Vider la liste de mots ?")) { $("liste").value = ""; afficherPioche(); } };
+  $("piPrefixe").onchange = () => {
+    const tout = toutes();
+    const lignes = lignesListe().map(l => {
+      if (!l.cle) return l;
+      for (const e of tout) {
+        const et = etatDans([l], e);
+        if (et !== null) return { raw: ligneDe(e, et), cle: l.cle, def: "" };
+      }
+      return l;
+    });
+    ecrireListe(lignes); afficherPioche();
+  };
+}
+function rafraichirTout() { afficherMesAjouts(); afficherBanque(); afficherPioche(); }
+
+// ---------------- onglets ----------------
+let retourJeu = false;   // en revenant d'une partie, l'élève retrouve son écran (code ou réglages)
+function ecran(nom) {
+  ["accueil", "prof", "editeur", "code", "eleve", "joueur"].forEach(id => $(id).classList.toggle("cache", id !== nom));
+  $("entete").classList.toggle("cache", nom === "accueil");
+  $("onglets").classList.toggle("cache", !["prof", "editeur", "code"].includes(nom));
+  const eleve = nom === "eleve";
+  $("modeNom").textContent = eleve ? "Élève" : "Prof";
+  $("modeNom").className = "mode" + (eleve ? "" : " prof");
+  if (eleve) vueEleve(vueEleve.courante && retourJeu ? vueEleve.courante : "portes");
+  retourJeu = false;
+  window.scrollTo(0, 0);
+}
+$("bAccueil").onclick = () => ecran("accueil");
+// Mot de passe du mode prof : seule son empreinte est dans le fichier (verrou contre les élèves, pas une vraie sécurité).
+// Pour le changer : demander à Claude, ou calculer empreinte("nouveau mot de passe") dans la console et remplacer la valeur.
+const MDP_EMPREINTE = "15j9df6mtva";
+function empreinte(t) {   // cyrb53
+  let h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const entrerProf = () => onglet(localStorage.getItem("motscroises:onglet") || "prof");
+$("porteProf").onclick = () => {
+  if (sessionStorage.getItem("motscroises:prof-ok") === MDP_EMPREINTE) return entrerProf();
+  $("mdp").value = ""; $("mdpErreur").textContent = "";
+  $("cadenas").classList.remove("cache");
+  $("mdp").focus();
+};
+$("bMdpAnnuler").onclick = () => $("cadenas").classList.add("cache");
+$("bMdpOk").onclick = () => {
+  if (empreinte($("mdp").value.trim()) !== MDP_EMPREINTE) { $("mdpErreur").textContent = "Mot de passe incorrect."; $("mdp").select(); return; }
+  sessionStorage.setItem("motscroises:prof-ok", MDP_EMPREINTE);
+  $("cadenas").classList.add("cache");
+  entrerProf();
+};
+$("mdp").addEventListener("keydown", e => { if (e.key === "Enter") $("bMdpOk").click(); if (e.key === "Escape") $("bMdpAnnuler").click(); });
+$("porteEleve").onclick = () => ecran("eleve");
+function onglet(nom) {
+  ecran(nom);
+  document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.onglet === nom));
+  localStorage.setItem("motscroises:onglet", nom);
+  if (nom === "editeur") { afficherPioche(); afficherApercu(); }
+  else if (nom === "code") afficherCode();
+  else { afficherBanque(); afficherMesAjouts(); }
+}
+document.querySelectorAll("#onglets button").forEach(b => (b.onclick = () => onglet(b.dataset.onglet)));
+
+// ---------------- mode élève ----------------
+const choixEl = { matiere: "", niveau: "", theme: "", taille: 10, regle: "entrainement", difficulte: "moyen", cache: "" };
+const TAILLES = [["Petite", 6], ["Moyenne", 10], ["Grande", 15]];
+// composition des mots annoncés : [mots scolaires, mots de vie courante]
+const COMPOSITION = { 6: [6, 0], 10: [7, 3], 15: [10, 5] };
+const libTaille = (t, n) => { const [s, v] = COMPOSITION[n] || [n, 0]; return `${t} (${s} mots du thème${v ? ` + ${v} de la vie courante` : ""})`; };
+function puces(id, options, valeur, quand) {
+  $(id).innerHTML = options.map(([txt, v]) => `<button class="${v === valeur ? "oui" : ""}" data-v="${echap(String(v))}">${txt}</button>`).join("");
+  $(id).querySelectorAll("button").forEach(b => (b.onclick = () => quand(b.dataset.v)));
+}
+const reserveEleve = () => filtrer(toutes(), choixEl.matiere, choixEl.niveau, choixEl.theme, "");
+function afficherChoixEleve() {
+  const tout = toutes();
+  const mats = [...new Set(tout.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!mats.includes(choixEl.matiere)) choixEl.matiere = "";
+  const nivs = NIVEAUX.filter(n => filtrer(tout, choixEl.matiere, n, "", "").length);
+  if (!nivs.includes(choixEl.niveau)) choixEl.niveau = "";
+  const themes = [...new Set(filtrer(tout, choixEl.matiere, choixEl.niveau, "", "").map(e => e.theme).filter(Boolean))];
+  if (!themes.includes(choixEl.theme)) choixEl.theme = "";
+  // chaque choix : « Tous » par défaut, ou un paramètre choisi dans la fenêtre (overlay)
+  selecteur("elMatieres", "matiere", "Toutes les matières");
+  selecteur("elNiveaux", "niveau", "Tous les niveaux");
+  selecteur("elThemes", "theme", "Tous les thèmes");
+  puces("elTaille", TAILLES.map(([t, n]) => [libTaille(t, n), n]), choixEl.taille, v => { choixEl.taille = +v; afficherChoixEleve(); });
+  puces("elDiff", CLES_DIFF.map(k => [DIFFICULTES[k], k]), choixEl.difficulte, v => { choixEl.difficulte = v; afficherChoixEleve(); });
+  puces("elRegle", Object.entries(REGLES).map(([k, r]) => [r.nom, k]), choixEl.regle, v => { choixEl.regle = v; afficherChoixEleve(); });
+  puces("elCache", [["👁 Affichés", ""], ["🎭 Cachés : à deviner", "1"]], choixEl.cache, v => { choixEl.cache = v; afficherChoixEleve(); });
+  $("elRegleTxt").textContent = REGLES[choixEl.regle].txt;
+  const n = grouper(reserveEleve()).length;
+  $("elDispo").textContent = n < 3 ? "Pas assez de mots pour ce choix : choisis autre chose." : `${n} mots disponibles pour ce choix.`;
+  $("bJouerEleve").disabled = n < 3;
+}
+const nbMots = (mat, niv, th) => grouper(filtrer(toutes(), mat, niv, th, "")).length;
+function selecteur(id, cle, tous) {
+  const v = choixEl[cle];
+  $(id).innerHTML = `<button class="sel${v ? " oui" : ""}"><span>${echap(v || tous)}</span>`
+    + (v ? `<span class="x" title="Revenir à « ${tous} »">✕</span>` : `<span>▾</span>`) + `</button>`;
+  $(id).querySelector("button").onclick = e => {
+    if (e.target.classList.contains("x")) { choixEl[cle] = ""; if (cle !== "theme") choixEl.theme = ""; afficherChoixEleve(); }
+    else ouvrirChoix(cle, tous);
+  };
+}
+let choixOuvert = null;
+function ouvrirChoix(cle, tous) {
+  choixOuvert = { cle, tous };
+  $("fcTitre").textContent = { matiere: "Choisis une matière", niveau: "Choisis ton niveau", theme: "Choisis un thème" }[cle];
+  $("voile").classList.remove("cache");
+  remplirChoix2();
+}
+function remplirChoix2() {
+  const { cle, tous } = choixOuvert;
+  const { matiere, niveau } = choixEl, tout = toutes();
+  const bouton = (txt, v, n) => `<button class="${choixEl[cle] === v ? "oui" : ""}" data-v="${echap(v)}">${echap(txt)}${n != null ? ` <small>(${n})</small>` : ""}</button>`;
+  let html = `<div class="puces">${bouton(tous, "", null)}</div>`;
+  if (cle === "matiere") {
+    const mats = [...new Set(tout.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+    html += `<div class="puces" style="margin-top:9px">${mats.map(m => bouton(m, m, nbMots(m, niveau, ""))).join("")}</div>`;
+  } else if (cle === "niveau") {
+    html += `<div class="puces" style="margin-top:9px">${NIVEAUX.filter(n => nbMots(matiere, n, "")).map(n => bouton(n, n, nbMots(matiere, n, ""))).join("")}</div>`;
+  } else {
+    // thèmes regroupés par matière, puis par niveau
+    const parMat = {};
+    filtrer(tout, matiere, niveau, "", "").forEach(e => {
+      if (!e.theme) return;
+      ((parMat[e.matiere] ||= {})[e.niveau] ||= new Set()).add(e.theme);
+    });
+    const mats = Object.keys(parMat).sort((a, b) => a.localeCompare(b, "fr"));
+    html += mats.map(m => NIVEAUX.filter(n => parMat[m][n]).map(n =>
+      `<h3>${matiere ? "" : echap(m) + " — "}${n}</h3><div class="puces">` +
+      [...parMat[m][n]].sort((a, b) => a.localeCompare(b, "fr")).map(t => bouton(t, t, nbMots(matiere || m, niveau || n, t))).join("") + `</div>`).join("")).join("")
+      || `<p class="vide-msg">Aucun thème trouvé.</p>`;
+  }
+  $("fcListe").innerHTML = html;
+  $("fcListe").querySelectorAll("button").forEach(b => (b.onclick = () => {
+    choixEl[cle] = b.dataset.v;
+    if (cle !== "theme") choixEl.theme = "";
+    fermerChoix(); afficherChoixEleve();
+  }));
+}
+function fermerChoix() { $("voile").classList.add("cache"); choixOuvert = null; }
+$("fcFermer").onclick = fermerChoix;
+$("voile").addEventListener("click", e => { if (e.target === $("voile")) fermerChoix(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && choixOuvert) fermerChoix(); });
+// ---------------- code de réglages (prof -> élèves), sans serveur ----------------
+// 8 caractères : matière (empreinte 12 bits), thème (16 bits), niveau, taille, règle + contrôle (mod 61) contre les fautes de frappe.
+const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const CLES_REGLES = ["entrainement", "libre"];
+function hache(t, bits) {
+  if (!t) return 0;
+  let h = 2166136261;
+  for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % (2 ** bits - 1)) + 1;
+}
+function coder(r) {
+  let v = hache(r.matiere, 12);
+  v = v * 8192 + hache(r.theme, 13);
+  v = v * 8 + (r.niveau ? NIVEAUX.indexOf(r.niveau) + 1 : 0);
+  v = v * 16 + Math.max(0, TAILLES.findIndex(t => t[1] === r.taille)) * 3 + Math.max(0, CLES_DIFF.indexOf(r.difficulte || "moyen"));
+  v = v * 2 + Math.max(0, CLES_REGLES.indexOf(r.regle));
+  v = v * 2 + (r.cache ? 1 : 0);
+  v = v * 64 + (v % 61);
+  let c = "";
+  for (let i = 0; i < 8; i++) { c = ALPHA[v % 32] + c; v = Math.floor(v / 32); }
+  return c.slice(0, 4) + "-" + c.slice(4);
+}
+function decoder(code) {
+  const c = code.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (c.length !== 8 || [...c].some(x => !ALPHA.includes(x))) return { erreur: "Un code a 8 caractères, par exemple K7QD-M2XA." };
+  let v = 0;
+  for (const x of c) v = v * 32 + ALPHA.indexOf(x);
+  const chk = v % 64; v = Math.floor(v / 64);
+  if (v % 61 !== chk) return { erreur: "Ce code n'est pas valide : vérifie chaque caractère." };
+  const cache = v % 2 ? "1" : ""; v = Math.floor(v / 2);
+  const regle = CLES_REGLES[v % 2]; v = Math.floor(v / 2);
+  const td = v % 16; v = Math.floor(v / 16);
+  const taille = (TAILLES[Math.floor(td / 3)] || TAILLES[1])[1], difficulte = CLES_DIFF[td % 3];
+  const niv = v % 8; v = Math.floor(v / 8);
+  const hTh = v % 8192, hMat = Math.floor(v / 8192);
+  const tout = toutes();
+  const matiere = hMat ? [...new Set(tout.map(e => e.matiere))].find(m => hache(m, 12) === hMat) : "";
+  if (matiere === undefined) return { erreur: "Ce code vient d'une autre version du dictionnaire : demande le bon fichier à ton professeur." };
+  const niveau = niv ? NIVEAUX[niv - 1] || "" : "";
+  const theme = hTh ? [...new Set(filtrer(tout, matiere, niveau, "", "").map(e => e.theme))].find(t => hache(t, 13) === hTh) : "";
+  if (theme === undefined) return { erreur: "Ce code vient d'une autre version du dictionnaire : demande le bon fichier à ton professeur." };
+  return { matiere, niveau, theme, taille, regle, difficulte, cache, code: c.slice(0, 4) + "-" + c.slice(4) };
+}
+// côté prof
+const cdR = { matiere: "", niveau: "", theme: "", taille: 10, regle: "entrainement", difficulte: "moyen", cache: "" };
+function options(sel, liste, val) { $(sel).innerHTML = liste.map(([t, v]) => `<option value="${echap(String(v))}"${String(v) === String(val) ? " selected" : ""}>${echap(t)}</option>`).join(""); }
+function afficherCode() {
+  const tout = toutes();
+  const mats = [...new Set(tout.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!mats.includes(cdR.matiere)) cdR.matiere = "";
+  options("cdMatiere", [["Toutes les matières", ""], ...mats.map(m => [m, m])], cdR.matiere);
+  const nivs = NIVEAUX.filter(n => filtrer(tout, cdR.matiere, n, "", "").length);
+  if (!nivs.includes(cdR.niveau)) cdR.niveau = "";
+  options("cdNiveau", [["Tous les niveaux", ""], ...nivs.map(n => [n, n])], cdR.niveau);
+  const themes = [...new Set(filtrer(tout, cdR.matiere, cdR.niveau, "", "").map(e => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!themes.includes(cdR.theme)) cdR.theme = "";
+  options("cdTheme", [["Tous les thèmes", ""], ...themes.map(t => [t, t])], cdR.theme);
+  options("cdTaille", TAILLES.map(([t, n]) => [libTaille(t, n), n]), cdR.taille);
+  options("cdDiff", CLES_DIFF.map(k => [DIFFICULTES[k], k]), cdR.difficulte);
+  options("cdRegle", CLES_REGLES.map(k => [REGLES[k].nom, k]), cdR.regle);
+  options("cdCache", [["Affiché sur la grille", ""], ["Caché : à deviner", "1"]], cdR.cache);
+  $("cdRegleTxt").textContent = REGLES[cdR.regle].txt;
+  const n = grouper(filtrer(tout, cdR.matiere, cdR.niveau, cdR.theme, "")).length;
+  $("cdCode").textContent = coder(cdR);
+  $("cdDispo").textContent = n < 3 ? "⚠ Pas assez de mots pour ces réglages (3 au minimum)." : `${n} mots disponibles pour ces réglages.`;
+  $("cdDispo").style.color = n < 3 ? "#a01010" : "";
+}
+[["cdMatiere", "matiere"], ["cdNiveau", "niveau"], ["cdTheme", "theme"], ["cdTaille", "taille"], ["cdDiff", "difficulte"], ["cdRegle", "regle"], ["cdCache", "cache"]].forEach(([id, k]) =>
+  ($(id).onchange = () => { cdR[k] = k === "taille" ? +$(id).value : $(id).value; afficherCode(); }));
+$("cdCopier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText($("cdCode").textContent); $("cdCopier").textContent = "Copié ✓"; setTimeout(() => ($("cdCopier").textContent = "Copier"), 1500); };
+// côté élève
+function vueEleve(v) {   // "portes" | "code" | "reglages"
+  $("elPortes").classList.toggle("cache", v !== "portes");
+  $("elPanCode").classList.toggle("cache", v !== "code");
+  $("elPanReglages").classList.toggle("cache", v !== "reglages");
+  vueEleve.courante = v;
+  if (v === "code") { $("elCodeMsg").textContent = ""; $("elCode").focus(); }
+  if (v === "reglages") afficherChoixEleve();
+}
+$("porteCode").onclick = () => vueEleve("code");
+$("porteReglages").onclick = () => vueEleve("reglages");
+document.querySelectorAll(".retour-choix").forEach(b => (b.onclick = () => vueEleve("portes")));
+$("bCodeOk").onclick = () => {
+  const r = decoder($("elCode").value);
+  if (r.erreur) { $("elCodeMsg").textContent = r.erreur; return; }
+  if (grouper(filtrer(toutes(), r.matiere, r.niveau, r.theme, "")).length < 3) { $("elCodeMsg").textContent = "Pas assez de mots pour ce code."; return; }
+  $("elCodeMsg").textContent = "";
+  grilleEleve(r);
+};
+$("elCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bCodeOk").click(); });
+
+function grilleEleve(reglages) {
+  const R = reglages && reglages.regle ? reglages : choixEl;
+  const tout = toutes(), VC = "Vie courante";
+  const part = partages(), P = POIDS_DIFF[R.difficulte] || POIDS_DIFF.moyen;
+  // tirage des mots, pondéré par la difficulté : un mot pèse selon sa devinette la mieux adaptée
+  const poids = g => Math.max(...g.items.map(e => P[ouverture(e.def, part)]));
+  const tirer = (groupes, n) => {
+    const reste = groupes.slice(), pris = [];
+    while (pris.length < n && reste.length) {
+      const tot = reste.reduce((a, g) => a + poids(g), 0);
+      let r = Math.random() * tot, i = 0;
+      while (i < reste.length - 1 && (r -= poids(reste[i])) > 0) i++;
+      pris.push(reste.splice(i, 1)[0]);
+    }
+    return pris;
+  };
+  // le nombre annoncé = des mots scolaires (et une part de vie courante dans les grandes grilles)
+  const [nScol, nVC] = R.matiere === VC ? [R.taille, 0] : (COMPOSITION[R.taille] || [R.taille, 0]);
+  const scol = filtrer(tout, R.matiere, R.niveau, R.theme, "").filter(e => R.matiere === VC || e.matiere !== VC);
+  const prisScol = tirer(grouper(scol), nScol);
+  const dejaCles = new Set(prisScol.map(g => g.cle));
+  const prisVC = nVC ? tirer(grouper(filtrer(tout, VC, "", "", "")).filter(g => !dejaCles.has(g.cle)), nVC) : [];
+  const defs = {}, vieCourante = new Set(prisVC.map(g => g.cle));
+  const variante = (g, deja) => {
+    // toutes les devinettes possibles du mot : forme de base, et autres formes (pluriel, féminin, conjugaison)
+    const bases = g.items.map(e => ({ e, mot: g.cle, def: e.def, ouv: ouverture(e.def, part) }));
+    // seulement les formes qui ont leur propre devinette accordée : jamais de « (Pluriel) … » bricolé
+    const formes = g.items.flatMap(e => formesDe(e).filter(f => f.d && enGrille(f.f).length >= 2 && !deja[enGrille(f.f)])
+      .map(f => ({ e, mot: enGrille(f.f), def: defForme(e, f), ouv: ouverture(f.d || e.def, part) })));
+    // une fois sur deux une autre forme, si elle existe ; la devinette est choisie selon la difficulté
+    const o = choisirSelon(formes.length && Math.random() < 0.5 ? formes : bases, R.difficulte);
+    // la matière est indiquée quand on mélange les matières, et toujours pour la vie courante
+    const pre = R.cache ? "" : (!R.matiere || (vieCourante.has(g.cle) && R.matiere !== VC)) ? "(" + o.e.matiere + ") " : "";
+    return deja[o.mot] ? null : { mot: o.mot, def: pre + o.def };
+  };
+  // pour un mot de vie courante, on ne garde que ses devinettes de vie courante
+  [...prisScol, ...prisVC.map(g => ({ ...g, items: g.items.filter(e => e.matiere === VC) }))]
+    .forEach(g => { const v = variante(g, defs); if (v) defs[v.mot] = v.def; });
+  // pas d'autres mots scolaires en remplissage : le nombre annoncé reste juste ; seuls les petits mots comblent
+  const bonus = {};
+  const petits = {};
+  // un mot peut avoir plusieurs devinettes (LIT, LAVE…) : on en tire une au hasard
+  const vus = {};
+  REMPLISSAGE.forEach(([m, d]) => { const k = enGrille(m); if (defs[k] || bonus[k]) return;
+    vus[k] = (vus[k] || 0) + 1; if (Math.random() < 1 / vus[k]) petits[k] = d; });
+  // un échantillon au hasard de la réserve suffit, et garde la fabrication rapide
+  const echantillon = Object.keys(petits).sort(() => Math.random() - .5).slice(0, 650);
+  // les suites de lettres formées quand deux mots se touchent doivent être des mots connus
+  const dico = new Set(Object.keys(petits));
+  const { places, ajoutes } = disposer(Object.keys(defs), 300, Object.keys(bonus), echantillon, dico);
+  ajoutes.forEach(m => (defs[m] = bonus[m] || petits[m]));
+  const titre = (R.cache ? "Thème mystère" + (R.niveau ? " — " + R.niveau : "") : [R.matiere || "Toutes matières", R.niveau, R.theme].filter(Boolean).join(" — ")) + "  ·  " + DIFFICULTES[R.difficulte || "moyen"].replace(/^\S+ /, "")
+    + (R.code ? "  ·  code " + R.code : "");
+  lancerJeu(completer(titre, places, defs), "eleve", () => grilleEleve(R), R.regle);
+}
+$("bJouerEleve").onclick = () => grilleEleve();
+
+let courant = null;   // { titre, texte, places }  -> grille affichée dans l'aperçu
+const CLE_GRILLES = "motscroises:mesgrilles";
+
+function lireListe(texte) {
+  const defs = {}, avert = [];
+  texte.split("\n").forEach((ligne, k) => {
+    ligne = ligne.trim();
+    if (!ligne || ligne.startsWith("#")) return;
+    const i = ligne.indexOf(":");
+    if (i < 0) { avert.push(`ligne ${k + 1} sans « : » (ignorée)`); return; }
+    const mot = normaliser(ligne.slice(0, i)), def = ligne.slice(i + 1).trim();
+    if (mot.length < 2) { avert.push(`ligne ${k + 1} : mot trop court (ignoré)`); return; }
+    if (defs[mot] !== undefined) { avert.push(`${mot} est en double (seule la première ligne compte)`); return; }
+    if (!def) avert.push(`${mot} n'a pas de définition`);
+    defs[mot] = def;
+  });
+  return { defs, avert };
+}
+function message(html, type) { $("messages").innerHTML += `<p class="${type}">${html}</p>`; }
+
+function creer(nouvelle) {
+  $("messages").innerHTML = "";
+  const titre = $("titre").value.trim() || "Mots croisés";
+  const { defs, avert } = lireListe($("liste").value);
+  const mots = Object.keys(defs);
+  avert.forEach(a => message(echap(a), "attention"));
+  if (mots.length < 2) { message("Il faut au moins deux mots.", "erreur"); return; }
+  // on garde la disposition si la liste de mots n'a pas changé
+  let places = courant && courant.places;
+  const memes = places && places.map(p => p.mot).sort().join() === [...mots].sort().join();
+  let oublies = [];
+  if (nouvelle || !memes) {
+    const res = disposer(mots);
+    places = res.places; oublies = res.oublies;
+  }
+  courant = { titre, texte: $("liste").value, places };
+  if (oublies.length) message(`Non placés (aucune lettre commune possible) : <b>${oublies.join(", ")}</b>. Essayez « Autre disposition » ou changez de mot.`, "erreur");
+  else message(`${places.length} mots placés.`, "ok");
+  afficherApercu();
+  enregistrer();
+}
+function donnees() {
+  const { defs } = lireListe(courant.texte);
+  return completer(courant.titre, courant.places, defs);
+}
+function afficherApercu() {
+  if (!courant) { $("grilleApercu").style.setProperty("--C", 1); $("grilleApercu").innerHTML = `<p class="vide-msg" style="width:320px">Cochez des mots dans la banque, puis cliquez sur « Créer la grille ».</p>`; return; }
+  const md = modele(donnees());
+  const t = Math.max(18, Math.min(34, Math.floor(($("apercu").clientWidth - 40) / md.C)));
+  $("grilleApercu").style.setProperty("--ap", t + "px");
+  construire(md, $("grilleApercu"), { lettres: true, boutons: false });
+}
+
+// --- mes grilles (enregistrées dans ce navigateur)
+function lireGrilles() { try { return JSON.parse(localStorage.getItem(CLE_GRILLES)) || {}; } catch (e) { return {}; } }
+function enregistrer() {
+  if (!courant) return;
+  const g = lireGrilles();
+  g[courant.titre] = { ...courant, date: Date.now() };
+  localStorage.setItem(CLE_GRILLES, JSON.stringify(g));
+  localStorage.setItem(CLE_GRILLES + ":derniere", courant.titre);
+  remplirChoix(courant.titre);
+}
+function remplirChoix(choisi) {
+  const g = lireGrilles();
+  const noms = Object.keys(g).sort((a, b) => a.localeCompare(b, "fr"));
+  $("choixGrille").innerHTML = noms.map(n => `<option${n === choisi ? " selected" : ""}>${echap(n)}</option>`).join("")
+    || "<option>(aucune grille enregistrée)</option>";
+}
+function charger(nom) {
+  const x = lireGrilles()[nom];
+  if (!x) return;
+  courant = { titre: x.titre, texte: x.texte, places: x.places };
+  $("titre").value = x.titre; $("liste").value = x.texte;
+  $("messages").innerHTML = "";
+  localStorage.setItem(CLE_GRILLES + ":derniere", nom);
+  afficherApercu();
+  afficherPioche();
+}
+$("choixGrille").onchange = () => charger($("choixGrille").value);
+$("bNouvelle").onclick = () => {
+  courant = null; $("titre").value = ""; $("liste").value = ""; $("messages").innerHTML = "";
+  afficherApercu(); afficherPioche(); $("titre").focus();
+};
+$("bSupprimer").onclick = () => {
+  const nom = $("choixGrille").value, g = lireGrilles();
+  if (!g[nom] || !confirm(`Supprimer la grille « ${nom} » de ce navigateur ?`)) return;
+  delete g[nom];
+  localStorage.setItem(CLE_GRILLES, JSON.stringify(g));
+  const reste = Object.keys(g);
+  remplirChoix(reste[0]);
+  if (reste.length) charger(reste[0]); else $("bNouvelle").onclick();
+};
+$("bCreer").onclick = () => creer(false);
+$("bAutre").onclick = () => creer(true);
+
+const verifierCourant = () => {
+  if (!courant) { $("messages").innerHTML = ""; message("Cliquez d'abord sur « Créer la grille ».", "erreur"); return false; }
+  const titre = $("titre").value.trim() || "Mots croisés";
+  if ($("liste").value !== courant.texte || titre !== courant.titre) creer(false);
+  return true;
+};
+$("bJouer").onclick = () => { if (verifierCourant()) lancerJeu(donnees(), "editeur", null, "entrainement"); };
+$("bRetour").onclick = () => { jeu = null; document.title = "Mots croisés"; if (origineJeu === "eleve") { retourJeu = true; ecran("eleve"); } else onglet("editeur"); };
+$("bRejouer").onclick = () => relancer && relancer();
+
+// --- impression
+function imprimer(corrige) {
+  if (!verifierCourant()) return;
+  const data = donnees(), md = modele(data);
+  $("titreFiche").textContent = "Mots croisés : " + data.titre + (corrige ? " — corrigé" : "");
+  const cm = Math.min(0.85, 17.5 / md.C, 16 / md.R);
+  $("grilleFiche").style.setProperty("--cm", cm.toFixed(2) + "cm");
+  construire(md, $("grilleFiche"), { lettres: corrige, boutons: false });
+  const defs = sens => md.mots.filter(m => m.sens === sens).map(m => `<p><b>${m.n}.</b> ${echap(m.def)}</p>`).join("");
+  $("defsH").innerHTML = defs("H"); $("defsV").innerHTML = defs("V");
+  document.body.classList.add("impression");
+  window.print();
+}
+window.addEventListener("afterprint", () => document.body.classList.remove("impression"));
+$("bFiche").onclick = () => imprimer(false);
+$("bCorrige").onclick = () => imprimer(true);
+
+// --- fichier élève : cette même page, avec la grille dedans et sans l'éditeur
+$("bEleve").onclick = () => {
+  if (!verifierCourant()) return;
+  const json = JSON.stringify(donnees()).replace(/</g, "\\u003c");
+  const page = SOURCE.replace("</head>", `<script>window.GRILLE_ELEVE = ${json};<\/script>\n</head>`);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([page], { type: "text/html" }));
+  a.download = "mots-croises-" + normaliser(courant.titre).toLowerCase() + ".html";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+// --- LaTeX (format modeleb)
+function texte2tex(s) {
+  return s.replace(/\\/g, "\\textbackslash{}").replace(/([&%_#$])/g, "\\$1").replace(/\s*°/g, "\\,$^\\circ$").replace(/’/g, "'");
+}
+function latex(data) {
+  const md = modele(data);
+  const cote = Math.max(...[md.R, md.C]) <= 17 ? 0.8 : 0.65;
+  const L = [], f = x => x.toFixed(2);
+  const cs = Object.values(md.cases).sort((a, b) => a.r - b.r || a.c - b.c);
+  // grille pleine : cases vides en gris clair, cases fléchées en noir (lisible en noir et blanc)
+  for (let r = 0; r < md.R; r++) for (let c = 0; c < md.C; c++) {
+    const id = r + "," + c;
+    if (md.cases[id] || md.fleches[id]) continue;
+    L.push(`\\filldraw[fill=black!25,thick] (${c},${r}) rectangle (${c + 1},${r + 1});`);
+  }
+  for (const id in md.fleches) {
+    const [r, c] = id.split(",").map(Number);
+    L.push(`\\filldraw[fill=black,thick] (${c},${r}) rectangle (${c + 1},${r + 1});`);
+    if (md.fleches[id].length > 1) L.push(`\\draw[white,thick] (${c + 0.08},${r + 0.5}) -- (${c + 0.92},${r + 0.5});`);
+  }
+  cs.forEach(x => L.push(`\\draw[thick] (${x.c},${x.r}) rectangle (${x.c + 1},${x.r + 1});`));
+  cs.forEach(x => L.push(`\\ifcorrige\\node[text=red,font=\\Large\\bfseries] at (${x.c + 0.5},${f(x.r + 0.55)}) {${x.sol}};\\fi`));
+  // numéro blanc dans la case fléchée, pointe noire qui entre dans la première lettre
+  md.mots.forEach(m => {
+    const partage = md.fleches[m.depart].length > 1, { r, c, n } = m;
+    const police = partage ? "\\small\\bfseries" : "\\large\\bfseries";
+    if (m.sens === "H") {
+      const y = r + (partage ? 0.25 : 0.5);
+      L.push(`\\node[text=white,font=${police},inner sep=0pt] at (${f(c - 0.5)},${f(y)}) {${n}};`);
+      L.push(`\\fill (${c},${f(y - 0.17)}) -- (${f(c + 0.17)},${f(y)}) -- (${c},${f(y + 0.17)}) -- cycle;`);
+    } else {
+      const y = r - (partage ? 0.25 : 0.5);
+      L.push(`\\node[text=white,font=${police},inner sep=0pt] at (${f(c + 0.5)},${f(y)}) {${n}};`);
+      L.push(`\\fill (${f(c + 0.33)},${r}) -- (${f(c + 0.5)},${f(r + 0.17)}) -- (${f(c + 0.67)},${r}) -- cycle;`);
+    }
+  });
+  const defs = sens => md.mots.filter(m => m.sens === sens).map(m => `\\textbf{${m.n}.} ${texte2tex(m.def)}\\par\\smallskip`).join("\n");
+  return `\\documentclass[11pt]{article}
+% Mots croisés « ${data.titre} » — produit par l'appli Mots croisés
+% Corrigé : remplacer \\corrigefalse par \\corrigetrue
+\\PassOptionsToPackage{off}{auto-pst-pdf}
+\\input modeleb
+\\usepackage{hyperref}
+\\hypersetup{pdfprintscaling=None,hidelinks}
+\\def\\b{$\\bullet$ }
+\\usetikzlibrary{babel}
+\\newif\\ifcorrige \\corrigefalse
+\\begin{document}
+\\pagestyle{empty}
+\\vspace*{-0.8cm}
+
+\\fexo{Mots croisés : ${texte2tex(data.titre)}}{%
+\\begin{center}
+\\begin{tikzpicture}[x=${cote}cm,y=-${cote}cm]
+${L.join("\n")}
+\\end{tikzpicture}
+\\end{center}
+\\medskip
+\\begin{minipage}[t]{0.47\\linewidth}
+\\textbf{\\large Horizontalement $\\rightarrow$}\\par\\medskip
+${defs("H")}
+\\end{minipage}\\hfill
+\\begin{minipage}[t]{0.47\\linewidth}
+\\textbf{\\large Verticalement $\\downarrow$}\\par\\medskip
+${defs("V")}
+\\end{minipage}
+}
+
+\\end{document}
+`;
+}
+$("bLatex").onclick = async () => {
+  if (!verifierCourant()) return;
+  const tex = latex(donnees());
+  try { await navigator.clipboard.writeText(tex); $("messages").innerHTML = ""; message("Code LaTeX copié : collez-le dans un fichier .tex.", "ok"); }
+  catch (e) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([tex], { type: "text/plain" }));
+    a.download = "mots-croises-" + normaliser(courant.titre).toLowerCase() + ".tex";
+    a.click();
+  }
+};
+
+// =====================================================================
+//  Démarrage
+// =====================================================================
+if (window.GRILLE_ELEVE) {
+  ["accueil", "editeur", "prof", "code", "eleve", "entete"].forEach(id => $(id).remove());
+  lancerJeu(window.GRILLE_ELEVE, null);
+} else {
+  initProf();
+  initPioche();
+  const g = lireGrilles(), derniere = localStorage.getItem(CLE_GRILLES + ":derniere");
+  if (g[derniere]) { remplirChoix(derniere); charger(derniere); } else remplirChoix("");
+  rafraichirTout();
+  ecran("accueil");
+}
+window.addEventListener("resize", () => { if ($("editeur") && !$("editeur").classList.contains("cache")) afficherApercu(); });
+</script>
+</body>
+</html>

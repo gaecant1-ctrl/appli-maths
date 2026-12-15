@@ -1,0 +1,164 @@
+ANGE|Il a des ailes et une auréole.
+OUEST|Où le soleil se couche.
+DORS|Tu fais la sieste.
+SÉRIE|À regarder épisode par épisode.
+CREUX|Vide à l'intérieur.
+NOTES|Elles font la gamme, ou le bulletin.
+BRISE|Petit vent, ou il casse.
+BEL|___ et bien.
+BRAVO|Félicitations !
+FLEUR|Elle a ses pétales.
+NOMME|Il désigne.
+AVOUE|Il reconnaît sa faute.
+DORMI|Fait la sieste.
+MATCH|Rencontre sportive.
+SUEUR|Elle perle au front.
+POSA|Il déposa.
+CAVE|Sous la maison.
+SACS|À dos ou à main.
+BOUE|Terre mouillée.
+AGIR|Passer à l'action.
+AIDEZ|Donnez un coup de main !
+ÊTRES|Vivants.
+FUIR|S'échapper.
+TENUE|Vêtements, ou conduite.
+SOIF|Elle se désaltère.
+SOUCI|Inquiétude, ou fleur.
+JADIS|Autrefois.
+DON|Cadeau, ou talent.
+QUAI|Au bord du train ou de l'eau.
+VIF|Rapide.
+BUS|Il a ses arrêts.
+BARRE|Il raye, ou de fraction.
+ÉGARD|Respect.
+GAZ|Ni solide ni liquide.
+PERD|Il égare.
+LAVER|Nettoyer.
+JUIN|Le mois du bac.
+VIDES|Pas pleins.
+VASTE|Immense.
+BAINS|De mer, ou de soleil.
+UTILE|Qui sert.
+SAGE|Raisonnable.
+ÉCRIS|Tu rédiges.
+CLÉS|Elles ouvrent.
+SÈCHE|Pas mouillée, ou il manque l'école.
+VRAIS|Pas faux.
+NUS|Sans vêtements.
+JETA|Il lança.
+GRISE|Entre noire et blanche.
+REMIS|Donné en main propre.
+AOÛT|Mois des vacances.
+SUIT|Il vient après.
+LINGE|À laver.
+POING|Main fermée.
+CORDE|À sauter, ou segment d'un cercle.
+PURE|Sans mélange.
+CHUTE|Elle fait tomber.
+CODE|Secret, ou de la route.
+RARES|Peu nombreux.
+ÉCLAT|De rire, ou de verre.
+OUTRE|En plus de, ou sac de peau.
+TERME|Mot, ou élément d'une somme.
+RAGE|Colère.
+SOIE|Tissée par le ver.
+RARE|Peu commun.
+HÉLAS|Malheureusement.
+FUTUR|Temps à venir.
+LUNDI|Début de semaine.
+PERDS|Tu égares.
+PIQUE|Couleur de cartes, ou il pique.
+BLEUS|Marques de coups.
+AILES|Pour voler.
+VENDU|Cédé contre de l'argent.
+BOULE|Sphère.
+PIÈGE|Il se tend.
+RIRES|Éclats de joie.
+HUILE|D'olive.
+NET|Clair, ou sans les frais.
+POT|De fleurs, ou de confiture.
+FUITE|Évasion, ou goutte au robinet.
+ÉGAL|Le signe ___.
+MÉTRO|Il roule sous la ville.
+RAVI|Enchanté.
+BANC|Pour s'asseoir dans le parc.
+VÉLO|Deux roues et des pédales.
+SALES|Pas propres.
+EAUX|Pluriel d'eau.
+BRAVE|Courageux.
+CRIA|Il hurla.
+MENTI|Pas dit la vérité.
+PERTE|Contraire de gain.
+USAGE|Utilisation.
+RANG|Ligne, ou place dans un classement.
+DRAPS|Ils couvrent le lit.
+RESTA|Il demeura.
+FERAS|Tu réaliseras.
+VAIN|Inutile.
+NUQUE|Derrière le cou.
+TAPE|Il frappe, ou il écrit au clavier.
+ŒUFS|Pondus.
+PRIVE|Il retire à quelqu'un.
+SOIRS|Fins de journée.
+VEUVE|Femme qui a perdu son mari.
+FEUX|De circulation.
+ONZE|Joueurs d'une équipe de foot.
+ENTRA|Il pénétra.
+LUXE|Somptuosité.
+LUEUR|Faible lumière.
+UNITÉ|Mètre, ou chiffre de droite.
+CITE|Il nomme, ou il recopie.
+SEUIL|Entrée de porte.
+CHATS|Ils miaulent.
+MÉTAL|Fer ou cuivre.
+FOYER|Maison, ou point de convergence.
+VITRE|Carreau de fenêtre.
+VOILE|Du bateau, ou du visage.
+COULE|Il s'écoule.
+ACCÈS|Entrée.
+CANON|Chant à plusieurs voix décalées.
+ENNUI|Il se dissipe avec le jeu.
+MÊLE|Il mélange.
+VERTE|Couleur de l'herbe.
+RONDE|Note de quatre temps.
+DONNA|Il offrit.
+VIES|Les chats en ont neuf.
+TASSE|De thé.
+MENER|Conduire.
+LEÇON|À apprendre.
+PIANO|Il a ses touches.
+CAGE|Elle enferme l'oiseau.
+SONGE|Rêve.
+DUT|Il fut obligé.
+STOP|Panneau d'arrêt.
+SIEN|À lui.
+AIENT|Qu'ils possèdent.
+PLANS|De la maison.
+TELS|Pareils.
+CLEF|Elle ouvre, à l'ancienne.
+RÊVER|Songer.
+SERS|Tu es utile.
+ASSIT|Il installa.
+DÉPIT|Contrariété.
+TENDU|Crispé.
+TRAIT|Ligne, ou caractéristique.
+VIRE|Il tourne.
+TIREZ|Tracez un trait !
+DIGNE|Qui mérite.
+SAURA|Il connaîtra.
+FONCE|Il accélère.
+CHEFS|Ils dirigent.
+FINE|Mince.
+CRÈME|Chantilly, ou solaire.
+NERFS|Ils transmettent.
+NÉE|Venue au monde.
+BATTU|Vaincu.
+IRAIT|Il se rendrait.
+RÉEL|Pas imaginaire.
+NOBLE|Aristocrate.
+MENS|Tu ne dis pas la vérité.
+ROBES|Vêtements.
+BAT|Il frappe, ou le cœur le fait.
+AIES|Que tu possèdes.
+TROUS|Ils se creusent.
+TEXTE|À lire.

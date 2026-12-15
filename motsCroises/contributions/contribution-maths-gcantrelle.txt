@@ -1,0 +1,10 @@
+=== Contribution mots croisés ===
+Matière : Maths
+Prof : G. Cantrelle
+Date : 13/12/2026
+Nombre de mots : 2
+
+## Maths — 4e — géométrie
+HYPOTENUSE : Côté opposé à l'angle droit
+PYTHAGORE [nom propre] : Un incontournable du triangle rectangle
+=== Fin de la contribution ===

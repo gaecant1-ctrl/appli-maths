@@ -1,0 +1,157 @@
+HOMME|Il marche debout.
+FEMME|Le 8 mars est sa journée.
+TOUTE|Sans exception, au féminin.
+CELA|Ça, en plus soigné.
+DONT|Pronom relatif qui remplace « de qui ».
+LEURS|À eux, en nombre.
+FILLE|Pas garçon.
+ELLES|Elle et elle.
+CET|Démonstratif devant une voyelle.
+DOIS|Je suis obligé.
+PARLE|Il prend la parole.
+DONNE|Il offre, ou il distribue les cartes.
+BONNE|Pas mauvaise.
+PENSE|Il réfléchit, ou petite fleur.
+VOIS|Tu aperçois.
+JOURS|Ils se suivent sans se ressembler.
+RESTE|Il complète la division euclidienne.
+QUEL|Interrogatif masculin.
+VEUT|Il désire.
+DOIT|Il est obligé.
+PEUR|Elle donne des frissons.
+VITE|Rapidement.
+TES|À toi, en nombre.
+VOS|À vous, en nombre.
+ASSEZ|Suffisamment.
+AMOUR|Il rend aveugle, dit-on.
+TANT|___ pis !
+EUX|Ils, mis en relief.
+PLACE|Assise, ou de village.
+AVONS|Nous possédons.
+FILS|Enfant masculin, ou brins de laine.
+TARD|Mieux vaut ___ que jamais.
+VOIX|Elle porte, ou elle vote.
+CAR|Conjonction, ou autobus.
+CORPS|Il a ses membres.
+SEULE|Sans personne, au féminin.
+PU|Été capable.
+LEUR|À eux.
+JEUNE|Pas vieux.
+VIEUX|Pas jeune.
+ENFIN|Après tout ce temps !
+LOIN|À grande distance.
+PART|D'un gâteau ou d'une fraction.
+PRÈS|À faible distance.
+MAMAN|Premier mot, souvent.
+AINSI|De cette façon.
+MAINS|Elles ont dix doigts.
+SAIT|Il connaît.
+BRAS|Il a son coude.
+MOIS|Le douzième de l'année.
+BEAU|Pas laid.
+CŒUR|Il bat.
+PEINE|Elle est purgée, ou on s'en donne.
+VILLE|Pas campagne.
+POINT|Il n'a pas de dimension.
+CELUI|Démonstratif masculin.
+BELLE|Pas laide.
+VENIR|Contraire d'aller.
+VIENT|Il arrive.
+PLAÎT|S'il vous ___.
+SALUT|Bonjour, entre copains.
+SUITE|Ce qui vient après, ou chambre d'hôtel.
+SAVEZ|Vous connaissez.
+CEUX|Démonstratif pluriel.
+SANG|Il circule dans les veines.
+BOUT|Extrémité.
+DOUTE|Il précède la certitude.
+CAS|Il peut être particulier.
+FOND|Le bas, ou il ramollit.
+ENVIE|Désir, ou jalousie.
+TIENS|Prends !
+AUCUN|Pas un seul.
+FORT|Solide.
+FINI|Terminé, ou contraire d'infini.
+FAÇON|Manière.
+BOIS|Matière d'arbre, ou je me désaltère.
+CAUSE|Elle précède l'effet.
+TABLE|De multiplication, ou de repas.
+FRÈRE|Fils des mêmes parents.
+GROS|Pas maigre.
+FEU|Rouge, orange, vert.
+PAYS|Il a ses frontières.
+CIEL|Il est bleu, ou couvert.
+CELLE|Démonstratif féminin.
+AMIS|Copains.
+PLEIN|Pas vide.
+TYPE|Genre, ou modèle.
+LONG|Pas court.
+AIDER|Donner un coup de main.
+VENU|Arrivé.
+VIVRE|Exister.
+DITES|Vous prononcez.
+NOIR|Pas blanc.
+MOTS|Ils se croisent ici.
+VONT|Ils se rendent.
+VUE|Paysage, ou l'un des cinq sens.
+SORTE|Genre.
+FORCE|Elle se mesure en newtons.
+CALME|Tranquille.
+HAUT|Pas bas.
+FACE|Le côté de la pièce qui n'est pas pile.
+CINQ|Les doigts d'une main.
+FERME|Il clôt, ou exploitation agricole.
+PERDU|Égaré.
+VOICI|Regardez ici !
+GENRE|Masculin ou féminin, en grammaire.
+MARI|Époux.
+ROUGE|Feu d'arrêt.
+LIEU|Endroit.
+GARDE|Il surveille.
+CHEF|Il dirige, ou il cuisine.
+PIED|Il a ses orteils.
+FONT|Ils réalisent.
+PIEDS|Ils ont dix orteils.
+VENEZ|Approchez !
+CAFÉ|Noir, ou au lait.
+FOU|Pièce d'échecs, ou insensé.
+PAPA|Parent, familièrement.
+VERRE|Transparent.
+DIX|Base de notre numération.
+HIER|Avant aujourd'hui.
+ORDRE|Il peut être croissant.
+SALLE|De classe.
+PIÈCE|Pile ou face.
+BRUIT|Il dérange.
+FROID|Pas chaud.
+BLANC|Pas noir.
+VIDE|Pas plein.
+CHER|Coûteux.
+BORD|Limite.
+SIX|Les faces d'un dé.
+SŒUR|Fille des mêmes parents.
+COIN|Angle de la pièce.
+FORME|Carré ou cercle.
+DUR|Pas mou.
+PEAU|Elle enveloppe le corps.
+TÔT|De bonne heure.
+SIGNE|Plus ou moins.
+DRÔLE|Amusant.
+MILLE|Dix fois cent.
+ÉCRIT|Pas oral.
+PAIX|Contraire de guerre.
+BOIRE|Se désaltérer.
+FAUTE|D'orthographe.
+ONCLE|Frère du père ou de la mère.
+FILM|Il se projette.
+LIBRE|Pas captif.
+POSE|Il dépose, ou attitude.
+DÉBUT|Commencement.
+PRIX|Ce qu'on paie.
+VAUT|Il coûte.
+DÎNER|Repas du soir.
+OMBRE|Projetée par le soleil.
+MANGE|Il dévore.
+COUR|De récréation.
+OUVRE|Il fait entrer l'air.
+FÊTE|Anniversaire, par exemple.

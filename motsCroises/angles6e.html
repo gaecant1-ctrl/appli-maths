@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les angles</title>
+<style>
+  :root { --t: 52px; --bleu: #1a5fb4; --jaune: #fff3b0; --jaune-fort: #ffd84d; --sable: #f6f0e4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #222; background: var(--sable); }
+  header { padding: 14px 22px 0; }
+  h1 { margin: 0; font-size: 1.7em; }
+  #bandeau { margin: 12px 22px; min-height: 3.6em; padding: 12px 18px; background: #fff; border-radius: 10px;
+             border: 3px solid #ddd; font-size: 1.35em; position: sticky; top: 8px; z-index: 5; line-height: 1.35; display: flex; align-items: center; gap: 14px; }
+  #bandeau.actif { border-color: var(--bleu); }
+  #bandeau .fl { font-size: 1.6em; color: var(--bleu); font-weight: bold; min-width: 1.2em; text-align: center; }
+  #bandeau .lg { color: #777; font-size: .8em; white-space: nowrap; }
+  #bandeau.bravo { border-color: #2e8b3a; background: #e8f6ea; font-weight: bold; }
+  main { display: flex; gap: 26px; padding: 4px 22px 22px; align-items: flex-start; flex-wrap: wrap; }
+  #zone { flex: 0 0 auto; }
+  #grille { display: grid; grid-template-columns: repeat(var(--C), var(--t)); grid-auto-rows: var(--t); user-select: none; }
+  .vide { }
+  .case { background: #fff; border: 2px solid #222; margin: -1px 0 0 -1px; display: flex; align-items: center;
+          justify-content: center; font-size: calc(var(--t) * .55); font-weight: bold; cursor: pointer; position: relative; }
+  .case.mot { background: var(--jaune); }
+  .case.ici { background: var(--jaune-fort); box-shadow: inset 0 0 0 3px var(--bleu); }
+  .case.faux { color: #c01c28; background: #fde2e2; }
+  .case.faux.ici { background: #f9c6c6; }
+  .case.donnee { color: var(--bleu); }
+  .fleches { display: flex; align-items: center; justify-content: center; gap: 2px; }
+  .fleches.deux { flex-direction: column; }
+  button.fleche { border: 2px solid var(--bleu); background: #fff; color: var(--bleu); border-radius: 8px; cursor: pointer;
+                  font-weight: bold; padding: 0; display: flex; align-items: center; justify-content: center; gap: 2px;
+                  width: calc(var(--t) - 6px); height: calc(var(--t) - 6px); font-size: calc(var(--t) * .3); }
+  .fleches.deux button.fleche { height: calc(var(--t) / 2 - 3px); font-size: calc(var(--t) * .24); }
+  button.fleche .a { font-size: 1.45em; line-height: 1; }
+  button.fleche:hover { background: #e6efff; }
+  button.fleche.choisie { background: var(--bleu); color: #fff; }
+  button.fleche.juste { border-color: #2e8b3a; color: #2e8b3a; }
+  button.fleche.juste.choisie { background: #2e8b3a; color: #fff; }
+  #outils { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  #outils button { font-size: 1.05em; padding: 9px 14px; border-radius: 8px; border: 2px solid #888; background: #fff; cursor: pointer; }
+  #outils button:hover { background: #eee; }
+  #outils button.principal { border-color: var(--bleu); color: var(--bleu); font-weight: bold; }
+  #clavier { margin-top: 14px; display: none; }
+  #clavier.ouvert { display: block; }
+  #clavier div { display: flex; gap: 6px; margin-bottom: 6px; }
+  #clavier button { width: 46px; height: 50px; font-size: 1.3em; font-weight: bold; border-radius: 8px; border: 2px solid #999; background: #fff; cursor: pointer; }
+  #clavier button.large { width: 96px; }
+  aside { flex: 1 1 300px; max-width: 520px; background: #fff; border-radius: 10px; padding: 6px 18px 14px; }
+  aside h2 { font-size: 1.15em; margin: 14px 0 6px; }
+  aside ul { list-style: none; margin: 0; padding: 0; }
+  aside li { padding: 7px 8px; border-radius: 6px; cursor: pointer; line-height: 1.35; font-size: 1.05em; }
+  aside li:hover { background: #f1f1f1; }
+  aside li.choisie { background: var(--jaune); }
+  aside li.cachee .d { color: #aaa; font-style: italic; }
+  aside li.juste .d { color: #2e8b3a; }
+  aside li b { color: var(--bleu); margin-right: 4px; }
+  aside .aide { color: #666; font-size: .92em; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<header><h1>Les angles</h1></header>
+<div id="bandeau"><span class="fl">→</span><span>Clique sur une <b>flèche</b> de la grille pour lire la définition du mot.</span></div>
+<main>
+  <div id="zone">
+    <div id="grille"></div>
+    <div id="outils">
+      <button class="principal" id="bVerifier">✔ Vérifier</button>
+      <button id="bLettre">💡 Une lettre</button>
+      <button id="bEffMot">Effacer le mot</button>
+      <button id="bClavier">⌨ Clavier à l'écran</button>
+      <button id="bTout">Tout effacer</button>
+    </div>
+    <div id="clavier"></div>
+  </div>
+  <aside>
+    <h2>Horizontalement →</h2><ul id="listeH"></ul>
+    <h2>Verticalement ↓</h2><ul id="listeV"></ul>
+    <p class="aide">Tape les lettres au clavier. Les accents ne comptent pas (É = E).<br>
+      Flèches du clavier : se déplacer · Effacement arrière : effacer · Entrée : mot suivant.</p>
+  </aside>
+</main>
+<script>
+const DATA = {"titre": "Les angles", "R": 15, "C": 11, "mots": [{"mot": "BISSECTRICE", "r": 12, "c": 0, "sens": "H", "def": "Demi-droite qui partage un angle en deux angles de même mesure.", "n": 14}, {"mot": "RAPPORTEUR", "r": 5, "c": 4, "sens": "V", "def": "Instrument qui sert à mesurer un angle.", "n": 9}, {"mot": "GRADUATION", "r": 5, "c": 8, "sens": "V", "def": "Chacun des traits du rapporteur repérés par un nombre.", "n": 10}, {"mot": "EQUERRE", "r": 5, "c": 0, "sens": "H", "def": "Instrument qui permet de tracer ou de vérifier un angle droit.", "n": 8}, {"mot": "SOMMET", "r": 8, "c": 10, "sens": "V", "def": "Origine commune des deux côtés d'un angle.", "n": 13}, {"mot": "ORIGINE", "r": 14, "c": 3, "sens": "H", "def": "Point de départ d'une demi-droite.", "n": 15}, {"mot": "OBTUS", "r": 8, "c": 2, "sens": "V", "def": "Se dit d'un angle dont la mesure est comprise entre 90° et 180°.", "n": 11}, {"mot": "ANGLE", "r": 1, "c": 3, "sens": "V", "def": "Figure formée par deux demi-droites de même origine.", "n": 3}, {"mot": "DROIT", "r": 8, "c": 6, "sens": "V", "def": "Se dit d'un angle qui mesure 90°.", "n": 12}, {"mot": "MESURE", "r": 4, "c": 0, "sens": "V", "def": "Nombre de degrés d'un angle.", "n": 7}, {"mot": "DEGRE", "r": 1, "c": 6, "sens": "V", "def": "Unité de mesure des angles.", "n": 4}, {"mot": "AIGU", "r": 3, "c": 1, "sens": "H", "def": "Se dit d'un angle dont la mesure est comprise entre 0° et 90°.", "n": 6}, {"mot": "PLAT", "r": 1, "c": 1, "sens": "H", "def": "Se dit d'un angle qui mesure 180°.", "n": 2}, {"mot": "CENTRE", "r": 2, "c": 5, "sens": "H", "def": "Point du rapporteur que l'on place sur le sommet de l'angle.", "n": 5}, {"mot": "COTE", "r": 0, "c": 8, "sens": "V", "def": "Chacune des deux demi-droites qui forment un angle.", "n": 1}]};
+const R = DATA.R + 1, C = DATA.C + 1;            // une ligne et une colonne de marge pour les flèches
+const mots = DATA.mots.map((m, i) => ({ ...m, i, r: m.r + 1, c: m.c + 1, L: m.mot.length }))
+  .sort((a, b) => a.n - b.n || (a.sens === "H" ? -1 : 1));
+const CLE = "motscroises:" + DATA.titre + ":" + mots.map(m => m.mot).join("");
+
+// ---- cases
+const cases = {};                                 // "r,c" -> {sol, val, mots:[...], el}
+const k = (r, c) => r + "," + c;
+mots.forEach(m => {
+  m.cells = [];
+  for (let j = 0; j < m.L; j++) {
+    const r = m.r + (m.sens === "V" ? j : 0), c = m.c + (m.sens === "H" ? j : 0);
+    const id = k(r, c);
+    cases[id] = cases[id] || { r, c, sol: m.mot[j], val: "", mots: [], faux: false, donnee: false };
+    cases[id].mots.push(m);
+    m.cells.push(id);
+  }
+  m.depart = m.sens === "H" ? k(m.r, m.c - 1) : k(m.r - 1, m.c);   // case vide qui porte la flèche
+});
+const fleches = {};
+mots.forEach(m => (fleches[m.depart] = fleches[m.depart] || []).push(m));
+
+let sel = null, ici = null;                      // mot choisi, case courante
+const vus = new Set();                            // définitions déjà découvertes
+
+// ---- taille des cases selon l'écran
+function taille() {
+  const dispo = Math.min(window.innerWidth - 60, window.innerWidth > 1100 ? window.innerWidth - 600 : 9999);
+  const t = Math.max(40, Math.min(56, Math.floor(dispo / C), Math.floor((window.innerHeight - 200) / R)));
+  document.documentElement.style.setProperty("--t", t + "px");
+}
+
+// ---- construction de la grille
+const grille = document.getElementById("grille");
+grille.style.setProperty("--C", C);
+for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+  const id = k(r, c), d = document.createElement("div");
+  if (cases[id]) {
+    d.className = "case";
+    d.addEventListener("click", () => clicCase(id));
+    cases[id].el = d;
+  } else if (fleches[id]) {
+    d.className = "fleches" + (fleches[id].length > 1 ? " deux" : "");
+    fleches[id].forEach(m => {
+      const b = document.createElement("button");
+      b.className = "fleche";
+      b.title = (m.sens === "H" ? "Horizontalement " : "Verticalement ") + m.n;
+      b.innerHTML = `<span>${m.n}</span><span class="a">${m.sens === "H" ? "→" : "↓"}</span>`;
+      b.addEventListener("click", e => { e.stopPropagation(); choisir(m, m.cells[premiereVide(m)]); });
+      m.bouton = b;
+      d.appendChild(b);
+    });
+  } else d.className = "vide";
+  grille.appendChild(d);
+}
+
+// ---- liste des définitions (cachées tant qu'on n'a pas cliqué)
+mots.forEach(m => {
+  const li = document.createElement("li");
+  li.addEventListener("click", () => choisir(m, m.cells[premiereVide(m)]));
+  m.li = li;
+  document.getElementById(m.sens === "H" ? "listeH" : "listeV").appendChild(li);
+});
+
+function premiereVide(m) { const j = m.cells.findIndex(id => !cases[id].val); return j < 0 ? 0 : j; }
+const complet = m => m.cells.every(id => cases[id].val);
+const juste = m => m.cells.every(id => cases[id].val === cases[id].sol);
+
+function clicCase(id) {
+  const cs = cases[id];
+  let m = cs.mots.find(x => x === sel);
+  if (m && id === ici && cs.mots.length > 1) m = cs.mots.find(x => x !== sel);   // 2e clic : on change de sens
+  choisir(m || cs.mots[0], id);
+}
+
+function choisir(m, id) { sel = m; ici = id; vus.add(m.i); dessiner(); }
+
+function dessiner() {
+  for (const id in cases) {
+    const cs = cases[id];
+    cs.el.textContent = cs.val;
+    cs.el.className = "case" + (sel && sel.cells.includes(id) ? " mot" : "") + (id === ici ? " ici" : "")
+      + (cs.faux ? " faux" : "") + (cs.donnee ? " donnee" : "");
+  }
+  let tous = true;
+  mots.forEach(m => {
+    const ok = complet(m) && juste(m) && m.verifie;
+    if (!(complet(m) && juste(m))) tous = false;
+    m.bouton.className = "fleche" + (m === sel ? " choisie" : "") + (ok ? " juste" : "");
+    const vu = vus.has(m.i);
+    m.li.className = (m === sel ? "choisie" : "") + (vu ? "" : " cachee") + (ok ? " juste" : "");
+    m.li.innerHTML = `<b>${m.n}</b><span class="d">${vu ? echap(m.def) : "Clique pour voir la définition"}</span>`
+      + (ok ? " ✓" : "");
+  });
+  const ban = document.getElementById("bandeau");
+  if (tous) {
+    ban.className = "bravo";
+    ban.innerHTML = `<span class="fl">🎉</span><span>Bravo ! La grille est entièrement juste.</span>`;
+  } else if (sel) {
+    ban.className = "actif";
+    ban.innerHTML = `<span class="fl">${sel.sens === "H" ? "→" : "↓"}</span><span><b>${sel.n}.</b> ${echap(sel.def)}</span>`
+      + `<span class="lg">(${sel.L} lettres)</span>`;
+  }
+  sauver();
+}
+const echap = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+// ---- saisie
+function taper(lettre) {
+  if (!sel) return;
+  const cs = cases[ici];
+  if (!cs.donnee) { cs.val = lettre; cs.faux = false; }
+  sel.verifie = false;
+  const j = sel.cells.indexOf(ici);
+  if (j < sel.L - 1) ici = sel.cells[j + 1];
+  dessiner();
+}
+function effacer() {
+  if (!sel) return;
+  const cs = cases[ici];
+  if (cs.val && !cs.donnee) { cs.val = ""; cs.faux = false; }
+  else {
+    const j = sel.cells.indexOf(ici);
+    if (j > 0) { ici = sel.cells[j - 1]; const p = cases[ici]; if (!p.donnee) { p.val = ""; p.faux = false; } }
+  }
+  dessiner();
+}
+function deplacer(dr, dc) {
+  if (!ici) return;
+  const cs = cases[ici];
+  const sens = dc ? "H" : "V";
+  // flèche perpendiculaire au mot : on change de sens si la case est un croisement
+  if (sel.sens !== sens) { const m = cs.mots.find(x => x.sens === sens); if (m) { sel = m; dessiner(); return; } }
+  const id = k(cs.r + dr, cs.c + dc);
+  if (cases[id]) { ici = id; const m = cases[id].mots.find(x => x.sens === sens) || cases[id].mots[0]; sel = m; vus.add(m.i); dessiner(); }
+}
+function motSuivant(pas) {
+  const j = sel ? mots.indexOf(sel) : -1;
+  const m = mots[(j + pas + mots.length) % mots.length];
+  choisir(m, m.cells[premiereVide(m)]);
+}
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const l = e.key.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+  if (/^[A-Z]$/.test(l)) { taper(l); e.preventDefault(); }
+  else if (e.key === "Backspace" || e.key === "Delete") { effacer(); e.preventDefault(); }
+  else if (e.key === "ArrowRight") { deplacer(0, 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { deplacer(0, -1); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { deplacer(1, 0); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { deplacer(-1, 0); e.preventDefault(); }
+  else if (e.key === "Enter" || e.key === "Tab") { motSuivant(e.shiftKey ? -1 : 1); e.preventDefault(); }
+});
+
+// ---- boutons
+document.getElementById("bVerifier").onclick = () => {
+  for (const id in cases) { const cs = cases[id]; cs.faux = !!cs.val && cs.val !== cs.sol; }
+  mots.forEach(m => (m.verifie = true));
+  const n = Object.values(cases).filter(cs => cs.faux).length;
+  dessiner();
+  if (n && !document.getElementById("bandeau").classList.contains("bravo")) {
+    const ban = document.getElementById("bandeau");
+    ban.className = "actif";
+    ban.innerHTML = `<span class="fl">✔</span><span>${n} lettre${n > 1 ? "s" : ""} à revoir (en rouge). Les mots justes ont leur flèche en vert.</span>`;
+  }
+};
+document.getElementById("bLettre").onclick = () => {
+  if (!sel) return;
+  const cs = cases[ici];
+  cs.val = cs.sol; cs.donnee = true; cs.faux = false;
+  const j = sel.cells.indexOf(ici);
+  if (j < sel.L - 1) ici = sel.cells[j + 1];
+  dessiner();
+};
+document.getElementById("bEffMot").onclick = () => {
+  if (!sel) return;
+  sel.cells.forEach(id => { const cs = cases[id]; if (!cs.donnee) { cs.val = ""; cs.faux = false; } });
+  ici = sel.cells[0]; dessiner();
+};
+document.getElementById("bTout").onclick = () => {
+  if (!confirm("Effacer toute la grille ?")) return;
+  for (const id in cases) Object.assign(cases[id], { val: "", faux: false, donnee: false });
+  vus.clear(); sel = null; ici = null;
+  document.getElementById("bandeau").className = "";
+  document.getElementById("bandeau").innerHTML = `<span class="fl">→</span><span>Clique sur une <b>flèche</b> de la grille pour lire la définition du mot.</span>`;
+  dessiner();
+};
+const clavier = document.getElementById("clavier");
+["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN⌫"].forEach(rangee => {
+  const d = document.createElement("div");
+  [...rangee].forEach(t => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    if (t === "⌫") { b.className = "large"; b.onclick = effacer; } else b.onclick = () => taper(t);
+    d.appendChild(b);
+  });
+  clavier.appendChild(d);
+});
+document.getElementById("bClavier").onclick = () => clavier.classList.toggle("ouvert");
+
+// ---- sauvegarde dans le navigateur
+function sauver() {
+  const v = {}; for (const id in cases) if (cases[id].val) v[id] = [cases[id].val, cases[id].donnee];
+  try { localStorage.setItem(CLE, JSON.stringify({ v, vus: [...vus] })); } catch (e) {}
+}
+try {
+  const s = JSON.parse(localStorage.getItem(CLE));
+  if (s) { for (const id in s.v) if (cases[id]) { cases[id].val = s.v[id][0]; cases[id].donnee = s.v[id][1]; } s.vus.forEach(i => vus.add(i)); }
+} catch (e) {}
+
+window.addEventListener("resize", taille);
+taille();
+dessiner();
+</script>
+</body>
+</html>

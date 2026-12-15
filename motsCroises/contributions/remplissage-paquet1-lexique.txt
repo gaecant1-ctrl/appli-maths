@@ -1,0 +1,114 @@
+LE|Article masculin.
+JE|Premier de la conjugaison.
+LES|Article pluriel.
+NE|Il va avec pas.
+EN|Dedans, ou pronom.
+UNE|À la ___ du journal.
+DES|Lancés au jeu de l'oie.
+VOUS|Politesse au singulier.
+QUI|___ va à la chasse perd sa place.
+ON|Pronom pour tout le monde.
+CE|Démonstratif.
+POUR|Contraire de contre.
+DANS|À l'intérieur.
+DU|Un peu ___ pain.
+ELLE|Pronom féminin.
+ÇA|Cela, familièrement.
+MAIS|Conjonction qui s'oppose.
+SE|Pronom réfléchi.
+ME|Je ___ lève.
+PLUS|Signe de l'addition.
+AU|À le, contracté.
+SUR|Au-dessus.
+NOUS|Toi et moi.
+ÉTAIT|Il existait.
+TOUT|Plus que la somme des parties ?
+AVEC|En compagnie de.
+QUE|___ sera, sera.
+BIEN|Contraire de mal.
+COMME|À la manière de.
+LUI|Il, mis en relief.
+SON|Bruit, ou enveloppe du blé.
+MON|À moi.
+ILS|Eux, sujets.
+AVAIT|Il possédait.
+MOI|Pas toi.
+PAR|Divisé ___ deux.
+NON|Refus.
+SA|À lui ou à elle.
+SUIS|J'existe, ou j'emboîte le pas.
+TE|Je ___ vois.
+CETTE|Démonstratif féminin.
+MA|À moi, au féminin.
+RIEN|Pas une seule chose.
+SES|À lui, en nombre.
+OUI|Accord.
+QUAND|À quel moment ?
+SANS|Privé de.
+ÊTRE|Exister.
+QUOI|___ de neuf ?
+SONT|Ils existent.
+TOI|Pas moi.
+ICI|Pas là-bas.
+VEUX|Je désire.
+ALORS|Donc.
+CES|Démonstratif pluriel.
+AUSSI|Également.
+AUX|À les, contracté.
+TRÈS|Fort, devant un adjectif.
+DEUX|Le seul nombre premier pair.
+AUTRE|Pas le même.
+TOUS|Sans exception.
+VOTRE|À vous.
+ONT|Ils possèdent.
+TON|À toi, ou manière de parler.
+MES|À moi, en nombre.
+AVEZ|Vous possédez.
+VOIR|Apercevoir.
+BON|Contraire de mauvais.
+FOIS|Trois ___ quatre font douze.
+CHOSE|Objet indéterminé.
+PEUX|Je suis capable.
+FAUT|Il est nécessaire.
+VAIS|Je me rends.
+AVOIR|Posséder.
+APRÈS|Plus tard.
+NOTRE|À nous.
+PEUT|Il est capable.
+AVAIS|Tu possédais.
+PUIS|Ensuite.
+TROP|Plus qu'assez.
+FAIS|Je réalise.
+PÈRE|Parent masculin.
+ALLEZ|Vous vous rendez.
+MONDE|Tout le ___.
+PASSE|Il traverse, ou ballon donné.
+AVANT|Plus tôt.
+CHEZ|À la maison de.
+TA|À toi, au féminin.
+PETIT|Pas grand.
+ENTRE|Au milieu de, ou il passe la porte.
+MERCI|Mot de politesse.
+MÈRE|Parent féminin.
+SOUS|Au-dessous.
+DÉJÀ|Plus tôt que prévu.
+MAL|Contraire de bien.
+ANS|Années.
+YEUX|Ils ont leurs paupières.
+VERS|En direction de, ou lignes de poème.
+MOINS|Signe de la soustraction.
+ALLER|Contraire de venir.
+CROIS|Je pense.
+JUSTE|Exact, ou équitable.
+MIEUX|Plus bien.
+NOS|À nous, en nombre.
+MAIN|Elle a cinq doigts.
+VIENS|Approche !
+DONC|Par conséquent.
+VRAI|Pas faux.
+PORTE|On la ferme, ou il soulève.
+GRAND|Pas petit.
+SEUL|Sans personne.
+TROIS|Côtés du triangle.
+COUP|De main ou de pied.
+GENS|Personnes.

@@ -1,0 +1,12 @@
+=== Contribution mots croisés ===
+Matière : Maths
+Prof : G. Cantrelle
+Date : 13/12/2026
+Nombre de mots : 3
+(version relue : définitions précisées, devinette gardée en 2e définition, thème renommé)
+
+## Maths — 4e — Théorème de Pythagore
+HYPOTENUSE : Dans un triangle rectangle, côté opposé à l'angle droit.
+PYTHAGORE [nom propre] : Mathématicien grec qui a donné son nom à un théorème sur le triangle rectangle.
+PYTHAGORE [nom propre] : Un incontournable du triangle rectangle.
+=== Fin de la contribution ===

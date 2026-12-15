@@ -1,0 +1,92 @@
+[
+ {
+  "mot": "BISSECTRICE",
+  "r": 12,
+  "c": 0,
+  "sens": "H"
+ },
+ {
+  "mot": "RAPPORTEUR",
+  "r": 5,
+  "c": 4,
+  "sens": "V"
+ },
+ {
+  "mot": "GRADUATION",
+  "r": 5,
+  "c": 8,
+  "sens": "V"
+ },
+ {
+  "mot": "EQUERRE",
+  "r": 5,
+  "c": 0,
+  "sens": "H"
+ },
+ {
+  "mot": "SOMMET",
+  "r": 8,
+  "c": 10,
+  "sens": "V"
+ },
+ {
+  "mot": "ORIGINE",
+  "r": 14,
+  "c": 3,
+  "sens": "H"
+ },
+ {
+  "mot": "OBTUS",
+  "r": 8,
+  "c": 2,
+  "sens": "V"
+ },
+ {
+  "mot": "ANGLE",
+  "r": 1,
+  "c": 3,
+  "sens": "V"
+ },
+ {
+  "mot": "DROIT",
+  "r": 8,
+  "c": 6,
+  "sens": "V"
+ },
+ {
+  "mot": "MESURE",
+  "r": 4,
+  "c": 0,
+  "sens": "V"
+ },
+ {
+  "mot": "DEGRE",
+  "r": 1,
+  "c": 6,
+  "sens": "V"
+ },
+ {
+  "mot": "AIGU",
+  "r": 3,
+  "c": 1,
+  "sens": "H"
+ },
+ {
+  "mot": "PLAT",
+  "r": 1,
+  "c": 1,
+  "sens": "H"
+ },
+ {
+  "mot": "CENTRE",
+  "r": 2,
+  "c": 5,
+  "sens": "H"
+ },
+ {
+  "mot": "COTE",
+  "r": 0,
+  "c": 8,
+  "sens": "V"
+ }
+]

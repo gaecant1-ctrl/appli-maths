@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mots croisés</title>
+<style>
+  :root { --t: 52px; --ap: 30px; --cm: 0.8cm; --bleu: #1a5fb4; --jaune: #fff3b0; --jaune-fort: #ffd84d; --sable: #f6f0e4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #222; background: var(--sable); }
+  button { font-family: inherit; }
+  .cache { display: none !important; }
+
+  /* ---------- accueil ---------- */
+  #accueil { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  #accueil h1 { font-size: 2.6em; margin: 0 0 6px; }
+  #accueil .sous { font-size: 1.15em; margin-bottom: 34px; }
+  .portes { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+  .porte { width: 300px; padding: 34px 20px; border-radius: 18px; border: 3px solid var(--bleu); background: #fff; cursor: pointer;
+           display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: inherit; color: #222;
+           box-shadow: 0 4px 14px rgba(0,0,0,.08); transition: transform .1s; }
+  .porte:hover { transform: translateY(-3px); background: #f3f7fd; }
+  .porte .ico { font-size: 3.4em; line-height: 1; }
+  .porte b { font-size: 1.8em; color: var(--bleu); }
+  .porte span:last-child { font-size: 1.05em; color: #555; }
+  .porte.prof { border-color: #8a5a2b; } .porte.prof b { color: #8a5a2b; } .porte.prof:hover { background: #fbf6f0; }
+  #cadenas { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  #cadenas .panneau { width: 340px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+  #cadenas h2 { margin-top: 2px; }
+  .erreur-mdp { color: #a01010; min-height: 1.2em; margin: 6px 0 0; }
+  .mode { font-size: .6em; vertical-align: middle; padding: 3px 10px; border-radius: 12px; background: var(--bleu); color: #fff; }
+  .mode.prof { background: #8a5a2b; }
+
+  /* ---------- mode élève ---------- */
+  #eleve { padding: 14px 22px 30px; }
+  .choix-eleve { max-width: 860px; margin: 0 auto; padding: 18px 26px 24px; }
+  .choix-eleve h2 { font-size: 1.25em; margin: 18px 0 8px; }
+  .choix-eleve h2:first-child { margin-top: 4px; }
+  .puces { display: flex; flex-wrap: wrap; gap: 9px; }
+  .puces button { font-size: 1.12em; padding: 11px 18px; border-radius: 26px; border: 2px solid #bbb; background: #fff; cursor: pointer; font-family: inherit; }
+  .puces button:hover { border-color: var(--bleu); }
+  .puces button.oui { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+  .selecteurs { display: flex; gap: 16px; flex-wrap: wrap; }
+  .selecteurs > div { flex: 1 1 200px; }
+  .puces button.sel { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .puces button.sel.oui { background: #eef4fd; color: #1a5fb4; }
+  .puces button.sel .x { font-weight: normal; color: #888; padding: 0 4px; }
+  #voile { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 14px; }
+  .fenetre-choix { width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+  .fc-tete { display: flex; justify-content: space-between; align-items: center; }
+  .fc-tete h2 { margin: 0; }
+  #fcListe { overflow: auto; margin-top: 12px; }
+  #fcListe h3 { margin: 12px 0 6px; font-size: 1em; color: #555; }
+  #fcListe .puces button small { color: #888; font-weight: normal; }
+  #fcListe .puces button.oui small { color: #dfe9f7; }
+  .code-prof { max-width: 820px; margin: 0 auto; }
+  .code-prof .ligne { margin-bottom: 10px; }
+  .code-boite { display: flex; align-items: center; gap: 14px; margin: 16px 0 6px; padding: 14px 18px; background: #fff8e1; border: 2px dashed #e0a800; border-radius: 12px; font-size: 1.2em; }
+  .code-boite b { font-size: 1.9em; letter-spacing: 4px; font-family: "Courier New", monospace; }
+  .avec-code h2 { margin-top: 4px; }
+  .code-saisie { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #eleve .code-saisie input#elCode { flex: none; width: 300px; font-size: 1.7em; letter-spacing: 4px; font-family: "Courier New", monospace; text-transform: uppercase; width: 290px; padding: 8px 12px; }
+  .code-saisie .gros { margin-top: 0; }
+  .el-portes { min-height: 60vh; align-items: center; }
+  .retour-choix { float: right; }
+  .choix-eleve h2.petit { font-size: 1.1em; }
+  .style-devinette { background: #fff8e1; border-left: 4px solid #e0a800; padding: 8px 12px; margin: 6px 0 12px; }
+  .regle-txt { background: #f4f7fb; border-left: 4px solid var(--bleu); padding: 8px 12px; margin: 10px 0 0; line-height: 1.4; }
+  .regle-badge { font-size: .95em; padding: 4px 11px; border-radius: 14px; background: #eef4fd; border: 1px solid #bcd3f3; white-space: nowrap; }
+  button.gros { margin-top: 16px; font-size: 1.5em; padding: 14px 40px; border-radius: 14px; border: none; background: #2e8b3a; color: #fff;
+                font-weight: bold; cursor: pointer; font-family: inherit; }
+  button.gros:hover { background: #24702e; }
+  button.gros:disabled { background: #aaa; cursor: default; }
+
+  /* ---------- en-tête et onglets ---------- */
+  #entete { display: flex; align-items: center; gap: 22px; padding: 14px 22px 0; flex-wrap: wrap; }
+  #entete h1 { margin: 0; font-size: 1.6em; }
+  #onglets { display: flex; gap: 6px; }
+  #onglets button { font-size: 1.05em; padding: 9px 16px; border: 2px solid #bbb; border-radius: 9px; background: #fff; cursor: pointer; }
+  #onglets button.actif { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+
+  /* ---------- éditeur ---------- */
+  #editeur, #prof { padding: 14px 22px 30px; }
+  .sous { color: #666; margin: 0 0 14px; }
+  .cols { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .panneau { background: #fff; border-radius: 10px; padding: 14px 18px; }
+  .panneau h2 { font-size: 1.2em; margin: 2px 0 8px; }
+  #pioche { flex: 1 1 400px; max-width: 560px; }
+  #saisie { flex: 1 1 380px; max-width: 560px; }
+  #apercu { flex: 1 1 380px; }
+
+  /* ---------- banque : étiquettes de matière, listes ---------- */
+  .mat { display: inline-block; font-size: .78em; font-weight: bold; padding: 2px 7px; border-radius: 10px; color: #fff; background: #777; white-space: nowrap; vertical-align: 1px; }
+  .niv { display: inline-block; font-size: .78em; padding: 1px 6px; border-radius: 10px; border: 1px solid #aaa; color: #555; white-space: nowrap; }
+  .theme { color: #777; font-size: .85em; font-style: italic; }
+  .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .filtres select, .filtres input { width: auto; flex: 1 1 120px; font-size: .95em; padding: 6px 8px; }
+  .liste-mots { max-height: 520px; overflow: auto; border: 1px solid #e3e3e3; border-radius: 8px; }
+  .mot-bloc { padding: 8px 10px; border-bottom: 1px solid #eee; }
+  .mot-bloc:last-child { border-bottom: none; }
+  .mot-bloc .m { font-weight: bold; font-size: 1.05em; letter-spacing: .5px; }
+  .def-ligne { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0 2px 4px; line-height: 1.35; }
+  .def-ligne input[type=checkbox] { width: 20px; height: 20px; margin: 1px 0 0; flex: none; cursor: pointer; }
+  .def-ligne label { font-weight: normal; margin: 0; display: inline; cursor: pointer; }
+  .def-ligne.moi { background: #fff8e0; border-radius: 6px; }
+  .compte { color: #555; font-size: .92em; margin: 6px 0; }
+  .petit { font-size: .85em; padding: 4px 9px !important; }
+  #prof .cols > .panneau { flex: 1 1 440px; }
+  #prof textarea { height: 110px; font-family: inherit; font-size: 1em; }
+  .ligne2 { display: flex; gap: 10px; }
+  .ligne2 > div { flex: 1; }
+  #dejaLa { margin-top: 8px; }
+  #blocFormes { margin-top: 10px; background: #f7f7f7; border-radius: 8px; padding: 6px 10px; }
+  #blocFormes summary { cursor: pointer; font-weight: bold; }
+  #tabFormes { margin: 6px 0; }
+  .forme-bloc { background: #fff; border: 1px solid #ddd; border-radius: 7px; padding: 5px 6px; margin-bottom: 5px; }
+  .forme-ligne { display: flex; gap: 5px; align-items: center; }
+  .forme-bloc input { font-size: .95em; padding: 4px 7px; border-width: 1.5px; }
+  .forme-ligne input[data-k=f] { flex: 1 1 45%; font-weight: bold; letter-spacing: .5px; }
+  .forme-ligne input[data-k=t] { flex: 1 1 45%; color: #555; }
+  .forme-bloc input[data-k=d] { margin-top: 4px; }
+  .forme-bloc button { flex: none; border: 1px solid #aaa; background: #fff; border-radius: 6px; cursor: pointer; padding: 3px 8px; }
+  select.forme { width: auto; font-size: .85em; padding: 2px 4px; border-width: 1.5px; flex: none; max-width: 190px; }
+  #dejaLa .boite { background: #eef4fd; border: 1px solid #bcd3f3; border-radius: 8px; padding: 8px 11px; }
+  #mesAjouts .def-ligne { justify-content: space-between; }
+  .actions-mini { display: flex; gap: 4px; flex: none; }
+  .actions-mini button { font-size: .85em; padding: 3px 8px; border: 1px solid #aaa; border-radius: 6px; background: #fff; cursor: pointer; }
+  .vide-msg { color: #888; font-style: italic; padding: 10px; }
+  .mot-bloc .tete { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nbdef { font-size: .8em; color: #7a4b00; background: #fdecc8; border-radius: 10px; padding: 1px 8px; }
+  button.plus { margin-left: auto; font-size: .8em; padding: 2px 8px; border: 1px solid #9bb8e3; color: var(--bleu); background: #fff; border-radius: 6px; cursor: pointer; }
+  button.plus:hover { background: #eef4fd; }
+  .def-ligne button.plus { flex: none; }
+  .pl-on { color: #7a4b00; font-size: .85em; }
+  label { font-weight: bold; display: block; margin: 8px 0 4px; }
+  input[type=text], select { font-size: 1.05em; padding: 7px 9px; border: 2px solid #bbb; border-radius: 7px; width: 100%; }
+  textarea { width: 100%; height: 380px; font-family: Menlo, Consolas, monospace; font-size: .95em; line-height: 1.45;
+             padding: 9px; border: 2px solid #bbb; border-radius: 7px; resize: vertical; }
+  .aide { color: #666; font-size: .9em; margin: 4px 0; }
+  .barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .barre button, .bt { font-size: 1em; padding: 8px 13px; border-radius: 8px; border: 2px solid #888; background: #fff; cursor: pointer; }
+  .barre button:hover, .bt:hover { background: #eee; }
+  .barre button.principal, .bt.principal { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+  .barre button.principal:hover { background: #154c91; }
+  .mesgrilles { display: flex; gap: 8px; align-items: center; }
+  .mesgrilles select { flex: 1; }
+  #messages p, .msg p { margin: 8px 0 0; padding: 8px 11px; border-radius: 7px; }
+  #messages .ok, .msg .ok { background: #e8f6ea; color: #1f6b2a; }
+  #messages .attention, .msg .attention { background: #fdecc8; color: #7a4b00; }
+  #messages .erreur, .msg .erreur { background: #fde2e2; color: #a01010; }
+  #grilleApercu { display: grid; grid-template-columns: repeat(var(--C), var(--ap)); grid-auto-rows: var(--ap); margin: 10px 0; overflow: auto; }
+  #grilleApercu .case { font-size: calc(var(--ap) * .55); cursor: default; }
+  #grilleApercu { --s: calc(var(--ap) * .17); }
+  #grilleApercu .fleche { font-size: calc(var(--ap) * .42); }
+  #grilleApercu .deux .fleche { font-size: calc(var(--ap) * .3); }
+
+  /* ---------- éléments de grille communs : toutes les cases ont la même taille ---------- */
+  .case, .fleches, .noire { border: 2px solid #222; margin: -1px 0 0 -1px; }
+  .case { background: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; position: relative; }
+  .noire { background: #6b6b6b; }
+  /* case fléchée : couleur vive, numéro blanc, pointe qui sort par le bord et entre dans le mot */
+  .fleches { display: flex; flex-direction: column; position: relative; z-index: 2; background: #222; }
+  .fleche { --fc: #1a5fb4; flex: 1; width: 100%; min-height: 0; border: none; border-radius: 0; background: var(--fc); color: #fff;
+            padding: 0; font-weight: bold; display: flex; align-items: center; justify-content: center; font-family: inherit; }
+  .fleches.deux .fleche + .fleche { border-top: 2px solid #fff; }
+  .pointe { position: absolute; width: 0; height: 0; border-style: solid; border-color: transparent; pointer-events: none; }
+  .pointe.h { left: 100%; top: calc(50% - var(--s)); border-width: var(--s) 0 var(--s) var(--s); border-left-color: var(--fc); }
+  .pointe.v { top: 100%; left: calc(50% - var(--s)); border-width: var(--s) var(--s) 0 var(--s); border-top-color: var(--fc); }
+  .fleches.deux .pointe.h { top: calc(25% - var(--s)); }
+
+  /* ---------- jeu ---------- */
+  #joueur header { padding: 14px 22px 0; display: flex; align-items: center; gap: 16px; }
+  #joueur h1 { margin: 0; font-size: 1.7em; }
+  #bandeau { margin: 12px 22px; min-height: 3.6em; padding: 12px 18px; background: #fff; border-radius: 10px;
+             border: 3px solid #ddd; font-size: 1.35em; line-height: 1.35; display: flex; align-items: center; gap: 14px;
+             position: sticky; top: 8px; z-index: 5; }
+  #bandeau.actif { border-color: var(--bleu); }
+  #bandeau .fl { font-size: 1.6em; color: var(--bleu); font-weight: bold; min-width: 1.2em; text-align: center; }
+  #bandeau .lg { color: #777; font-size: .8em; white-space: nowrap; }
+  #bandeau.bravo { border-color: #2e8b3a; background: #e8f6ea; font-weight: bold; }
+  #joueur main { display: flex; gap: 26px; padding: 4px 22px 22px; align-items: flex-start; flex-wrap: wrap; }
+  #grilleJeu { display: grid; grid-template-columns: repeat(var(--C), var(--t)); grid-auto-rows: var(--t); user-select: none; }
+  #grilleJeu .case { font-size: calc(var(--t) * .55); cursor: pointer; }
+  #grilleJeu .case.mot { background: var(--jaune); }
+  #grilleJeu .case.ici { background: var(--jaune-fort); box-shadow: inset 0 0 0 3px var(--bleu); }
+  #grilleJeu .case.faux { color: #c01c28; background: #fde2e2; }
+  #grilleJeu .case.faux.ici { background: #f9c6c6; }
+  #grilleJeu .case.donnee { color: var(--bleu); }
+  #grilleJeu { --s: calc(var(--t) * .17); }
+  #grilleJeu .fleche { cursor: pointer; font-size: calc(var(--t) * .42); }
+  #grilleJeu .deux .fleche { font-size: calc(var(--t) * .3); }
+  #grilleJeu .fleche:hover { --fc: #2f78d6; }
+  #grilleJeu .fleche.juste { --fc: #2e8b3a; }
+  #grilleJeu .fleche.choisie { --fc: #f5b800; color: #222; }
+  #grilleJeu .fleche.exemple { --fc: #c01c28; }
+  #grilleJeu .fleche.exemple.choisie { --fc: #c01c28; color: #fff; box-shadow: inset 0 0 0 3px #f5b800; }
+  #grilleJeu .fleche.juste.choisie { --fc: #2e8b3a; color: #fff; box-shadow: inset 0 0 0 3px #f5b800; }
+  #outils { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  #outils button { font-size: 1.05em; padding: 9px 14px; border-radius: 8px; border: 2px solid #888; background: #fff; cursor: pointer; }
+  #outils button:hover { background: #eee; }
+  #outils button.principal { border-color: var(--bleu); color: var(--bleu); font-weight: bold; }
+  #clavier { margin-top: 14px; display: none; }
+  #clavier.ouvert { display: block; }
+  #clavier div { display: flex; gap: 6px; margin-bottom: 6px; }
+  #clavier button { width: 46px; height: 50px; font-size: 1.3em; font-weight: bold; border-radius: 8px; border: 2px solid #999; background: #fff; cursor: pointer; }
+  #clavier button.large { width: 96px; }
+  #joueur aside { flex: 1 1 300px; max-width: 520px; background: #fff; border-radius: 10px; padding: 6px 18px 14px; }
+  #joueur aside h2 { font-size: 1.15em; margin: 14px 0 6px; }
+  #joueur aside ul { list-style: none; margin: 0; padding: 0; }
+  #joueur aside li { padding: 7px 8px; border-radius: 6px; cursor: pointer; line-height: 1.35; font-size: 1.05em; }
+  #joueur aside li:hover { background: #f1f1f1; }
+  #joueur aside li.choisie { background: var(--jaune); }
+  #joueur aside li.cachee .d { color: #aaa; font-style: italic; }
+  #joueur aside li.juste .d { color: #2e8b3a; }
+  #joueur aside li b { color: var(--bleu); margin-right: 4px; }
+  #joueur aside .aide { margin: 10px 0 0; }
+
+  /* ---------- fiche imprimée ---------- */
+  #fiche { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 1.3cm; }
+    body { background: #fff; }
+    body.impression > *:not(#fiche) { display: none !important; }
+    body.impression #fiche { display: block; font-family: "Latin Modern Roman", "Times New Roman", serif; color: #000; }
+    #fiche h1 { font-size: 15pt; margin: 0 0 .4cm; border-bottom: 1.5px solid #000; padding-bottom: .15cm; }
+    #fiche .nom { float: right; font-size: 11pt; font-weight: normal; }
+    #grilleFiche { display: grid; grid-template-columns: repeat(var(--C), var(--cm)); grid-auto-rows: var(--cm); margin: .3cm auto .6cm; width: max-content; }
+    /* papier (imprimante noir et blanc) : case fléchée noire, case vide gris clair */
+    #grilleFiche { --s: calc(var(--cm) * .17); }
+    #grilleFiche * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #grilleFiche .case, #grilleFiche .fleches, #grilleFiche .noire { border: 1.5px solid #000; }
+    #grilleFiche .case { font-size: calc(var(--cm) * .55); color: #c00; font-family: Arial, sans-serif; }
+    #grilleFiche .noire { background: #c4c4c4; }
+    #grilleFiche .fleche { --fc: #000; font-size: calc(var(--cm) * .42); font-family: Arial, sans-serif; }
+    #grilleFiche .deux .fleche { font-size: calc(var(--cm) * .3); }
+    #fiche .defs { display: flex; gap: .8cm; font-size: 11pt; line-height: 1.3; }
+    #fiche .defs > div { flex: 1; }
+    #fiche h2 { font-size: 12pt; margin: 0 0 .2cm; }
+    #fiche p { margin: 0 0 .17cm; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======================= ACCUEIL : deux portes ======================= -->
+<section id="accueil">
+  <h1>Mots croisés</h1>
+  <p class="sous">Le dictionnaire de toutes les matières, en mots croisés.</p>
+  <div class="portes">
+    <button class="porte" id="porteEleve"><span class="ico">🎒</span><b>Élève</b><span>Je joue aux mots croisés</span></button>
+    <button class="porte prof" id="porteProf"><span class="ico">👩‍🏫</span><b>Prof</b><span>J'enrichis le dictionnaire, je prépare des fiches</span></button>
+  </div>
+  <div id="cadenas" class="cache">
+    <div class="panneau">
+      <h2>🔒 Mode prof</h2>
+      <label for="mdp">Mot de passe</label>
+      <input type="password" id="mdp" autocomplete="off">
+      <p id="mdpErreur" class="erreur-mdp"></p>
+      <div class="barre"><button class="principal" id="bMdpOk">Entrer</button><button id="bMdpAnnuler">Annuler</button></div>
+    </div>
+  </div>
+</section>
+
+<header id="entete" class="cache">
+  <button class="bt" id="bAccueil" title="Revenir à l'accueil">⌂ Accueil</button>
+  <h1>Mots croisés <span id="modeNom" class="mode"></span></h1>
+  <nav id="onglets">
+    <button data-onglet="prof">📚 Enrichir le dictionnaire</button>
+    <button data-onglet="editeur">🧩 Créer une fiche</button>
+    <button data-onglet="code">🎟 Code pour la classe</button>
+  </nav>
+</header>
+
+<!-- ======================= MODE PROF : banque commune ======================= -->
+<section id="prof" class="cache">
+  <p class="sous">Chaque prof ajoute le vocabulaire de sa matière, voit celui des collègues, puis exporte sa contribution.</p>
+  <p class="aide style-devinette">✍ <b>Écrivez des définitions de mots croisés, pas de cours</b> : juste, mais qui fait chercher.
+    Les lettres croisées aident l'élève à trouver. Par exemple, PYTHAGORE : « Un incontournable du triangle rectangle ».
+    Évitez seulement ce qui est faux ou ce qui donne la réponse.</p>
+  <div class="cols">
+    <div class="panneau">
+      <h2>Mes mots</h2>
+      <div class="ligne2">
+        <div>
+          <label for="pMatiere">Ma matière</label>
+          <select id="pMatiere"></select>
+          <input type="text" id="pAutre" class="cache" placeholder="Nom de la matière" style="margin-top:6px">
+        </div>
+        <div>
+          <label for="pNomListe">Mon nom</label>
+          <select id="pNomListe"></select>
+          <input type="text" id="pNom" class="cache" placeholder="ex. M. Durand" style="margin-top:6px">
+        </div>
+      </div>
+      <div class="ligne2">
+        <div style="flex:2"><label for="fMot">Mot <span class="theme">(verbe : à l'infinitif)</span></label>
+          <input type="text" id="fMot" placeholder="ex. RAYON" autocomplete="off"></div>
+        <div><label for="fNature">Nature</label>
+          <select id="fNature"><option value="nom">Nom</option><option value="nom propre">Nom propre</option><option value="adjectif">Adjectif</option>
+            <option value="verbe">Verbe</option><option value="autre">Autre / invariable</option></select></div>
+      </div>
+      <div id="dejaLa"></div>
+      <label for="fDef" id="lDef">Définition</label>
+      <textarea id="fDef" placeholder="Une devinette juste, qui fait chercher (façon mots croisés)."></textarea>
+      <details id="blocFormes">
+        <summary>Autres formes du mot <span class="theme" id="resumeFormes"></span></summary>
+        <p class="aide">Proposées automatiquement selon la nature du mot : vérifiez-les, corrigez-les, supprimez celles qui ne vont pas.
+          La définition d'une forme est facultative : sinon, celle du mot est reprise avec la forme entre parenthèses.</p>
+        <div id="tabFormes"></div>
+        <button class="bt petit" id="bFormeAjout">＋ une autre forme</button>
+      </details>
+      <div class="ligne2">
+        <div>
+          <label for="fNiveau">Niveau</label>
+          <select id="fNiveau"><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
+        </div>
+        <div>
+          <label for="fThemeListe">Thème / chapitre <span class="theme" id="fThemeMat"></span></label>
+          <select id="fThemeListe"></select>
+          <input type="text" id="fTheme" class="cache" placeholder="ex. Le cercle" style="margin-top:6px">
+        </div>
+      </div>
+      <div class="barre">
+        <button class="principal" id="bAjouter">＋ Ajouter ce mot</button>
+        <button id="bAnnulerEdit" class="cache">Annuler la modification</button>
+      </div>
+      <div id="msgProf"></div>
+      <h2 style="margin-top:18px">Mes ajouts <span id="nbAjouts" class="theme"></span></h2>
+      <div id="mesAjouts" class="liste-mots"></div>
+      <div class="barre">
+        <button class="principal" id="bExporter">⬆ Exporter ma contribution</button>
+      </div>
+      <p class="aide">L'export copie le texte et enregistre un fichier <b>.txt</b> : envoyez-le par la messagerie de l’ENT au collègue qui centralise le dictionnaire.
+        Vos ajouts restent dans ce navigateur, même après l'export.</p>
+    </div>
+    <div class="panneau">
+      <h2>Toute la banque</h2>
+      <div class="filtres">
+        <select id="bqMatiere"></select>
+        <select id="bqNiveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
+        <input type="text" id="bqCherche" placeholder="Chercher un mot…">
+      </div>
+      <div id="bqCompte" class="compte"></div>
+      <div id="bqListe" class="liste-mots"></div>
+      <p class="aide">Sur fond jaune : vos ajouts, pas encore intégrés à la banque commune.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= CODE POUR LA CLASSE ======================= -->
+<section id="code" class="cache">
+  <div class="panneau code-prof">
+    <h2>Code pour la classe</h2>
+    <p class="aide">Choisissez les réglages : l'appli donne un code. Les élèves le tapent dans « J'ai un code » et jouent avec ces réglages,
+      sans pouvoir les changer. Chaque grille est tirée au hasard dans ce cadre.</p>
+    <div class="ligne">
+      <div><label for="cdMatiere">Matière</label><select id="cdMatiere"></select></div>
+      <div><label for="cdNiveau">Niveau</label><select id="cdNiveau"></select></div>
+      <div style="flex:2"><label for="cdTheme">Thème</label><select id="cdTheme"></select></div>
+    </div>
+    <div class="ligne">
+      <div><label for="cdTaille">Taille</label><select id="cdTaille"></select></div>
+      <div><label for="cdRegle">Règle</label><select id="cdRegle"></select></div>
+    </div>
+    <p id="cdRegleTxt" class="regle-txt"></p>
+    <div class="code-boite"><span>Code :</span><b id="cdCode"></b><button class="bt" id="cdCopier">Copier</button></div>
+    <p id="cdDispo" class="compte"></p>
+    <p class="aide">Le code reste valable tant que le thème existe dans le dictionnaire.</p>
+  </div>
+</section>
+
+<!-- ======================= CRÉER UNE GRILLE ======================= -->
+<section id="editeur" class="cache">
+  <p class="sous">Cochez des mots dans la banque (ou tapez-les), puis créez la grille : les mots se croisent entre eux.</p>
+  <div class="cols">
+    <div id="pioche" class="panneau">
+      <h2>Choisir dans la banque</h2>
+      <div class="filtres">
+        <select id="piMatiere"></select>
+        <select id="piNiveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
+        <select id="piTheme"></select>
+        <input type="text" id="piCherche" placeholder="Chercher…">
+      </div>
+      <label style="font-weight:normal;display:flex;gap:7px;align-items:center;margin:4px 0">
+        <input type="checkbox" id="piPrefixe"> Indiquer la matière dans les définitions, ex. « (SVT) … »</label>
+      <div class="barre" style="margin:6px 0 8px">
+        <button class="petit" id="piTout">Cocher tout ce qui est affiché</button>
+        <button class="petit" id="piVider">Vider la liste</button>
+      </div>
+      <div id="piListe" class="liste-mots"></div>
+      <p class="aide">Si un mot a plusieurs définitions (une par matière), cochez celle que vous voulez : une seule par mot.</p>
+    </div>
+    <div id="saisie" class="panneau">
+      <label>Mes grilles</label>
+      <div class="mesgrilles">
+        <select id="choixGrille"></select>
+        <button class="bt" id="bNouvelle">Nouvelle</button>
+        <button class="bt" id="bSupprimer">Supprimer</button>
+      </div>
+      <label for="titre">Titre</label>
+      <input type="text" id="titre">
+      <label for="liste">Mots et définitions</label>
+      <textarea id="liste" spellcheck="false"></textarea>
+      <p class="aide">Une ligne par mot : <b>MOT : définition</b>. Les accents et les espaces du mot sont retirés dans la grille.
+        Les lignes qui commencent par # sont ignorées.</p>
+      <div class="barre">
+        <button class="principal" id="bCreer">Créer la grille</button>
+        <button id="bAutre">↻ Autre disposition</button>
+      </div>
+      <div id="messages"></div>
+    </div>
+    <div id="apercu" class="panneau">
+      <label>Aperçu (corrigé)</label>
+      <div id="grilleApercu"></div>
+      <div class="barre">
+        <button class="principal" id="bJouer">▶ Faire la grille</button>
+        <button id="bFiche">🖨 Imprimer la fiche</button>
+        <button id="bCorrige">🖨 Imprimer le corrigé</button>
+        <button id="bEleve">⬇ Fichier élève</button>
+        <button id="bLatex">Copier le LaTeX</button>
+      </div>
+      <p class="aide"><b>Fichier élève</b> : une page HTML seule, avec uniquement la grille à remplir, à déposer sur l'ENT ou à copier sur les postes.<br>
+        <b>Copier le LaTeX</b> : la fiche au format modeleb (corrigé avec \corrigetrue).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= MODE ÉLÈVE : choisir puis jouer ======================= -->
+<section id="eleve" class="cache">
+  <div id="elPortes" class="portes el-portes">
+    <button class="porte" id="porteCode"><span class="ico">🎟</span><b>J'ai un code</b><span>Mon professeur m'a donné un code</span></button>
+    <button class="porte" id="porteReglages"><span class="ico">⚙</span><b>Je choisis</b><span>Je règle moi-même ma grille</span></button>
+  </div>
+  <div id="elPanCode" class="panneau choix-eleve avec-code cache">
+    <button class="bt retour-choix">← Retour</button>
+    <h2>🎟 Tape ton code</h2>
+    <div class="code-saisie">
+      <input type="text" id="elCode" placeholder="ex. K7QD-M2XA" autocomplete="off" spellcheck="false" maxlength="12">
+      <button class="gros" id="bCodeOk">▶ Jouer</button>
+    </div>
+    <p id="elCodeMsg" class="erreur-mdp"></p>
+  </div>
+  <div id="elPanReglages" class="panneau choix-eleve cache">
+    <button class="bt retour-choix">← Retour</button>
+    <h2>⚙ Je choisis mes réglages</h2>
+    <div class="selecteurs">
+      <div><h2 class="petit">1. Matière</h2><div id="elMatieres" class="puces"></div></div>
+      <div><h2 class="petit">2. Niveau</h2><div id="elNiveaux" class="puces"></div></div>
+      <div><h2 class="petit">3. Thème</h2><div id="elThemes" class="puces"></div></div>
+    </div>
+    <h2>4. Taille de la grille</h2><div id="elTaille" class="puces"></div>
+    <h2>5. Règles du jeu</h2><div id="elRegle" class="puces"></div>
+    <p id="elRegleTxt" class="regle-txt"></p>
+    <p id="elDispo" class="compte"></p>
+    <button class="gros" id="bJouerEleve">▶ Jouer</button>
+  </div>
+  <div id="voile" class="cache">
+    <div class="panneau fenetre-choix">
+      <div class="fc-tete"><h2 id="fcTitre"></h2><button class="bt" id="fcFermer" title="Fermer">✕</button></div>
+      <div id="fcListe"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= JEU ======================= -->
+<section id="joueur" class="cache">
+  <header>
+    <button class="bt" id="bRetour">← Retour</button>
+    <h1 id="titreJeu"></h1>
+    <span id="regleJeu" class="regle-badge"></span>
+    <button class="bt principal" id="bRejouer">↻ Nouvelle grille</button>
+  </header>
+  <div id="bandeau"></div>
+  <main>
+    <div>
+      <div id="grilleJeu"></div>
+      <div id="outils">
+        <button id="bEffMot">Effacer le mot</button>
+        <button id="bClavier">⌨ Clavier à l'écran</button>
+        <button id="bTout">Tout effacer</button>
+      </div>
+      <div id="clavier"></div>
+    </div>
+    <aside>
+      <h2>Horizontalement →</h2><ul id="listeH"></ul>
+      <h2>Verticalement ↓</h2><ul id="listeV"></ul>
+      <p class="aide">Tape les lettres au clavier. Les accents ne comptent pas (É = E).<br>
+        Flèches du clavier : se déplacer · Effacement arrière : effacer · Entrée : mot suivant.<br>
+        Clique deux fois sur une case de croisement pour changer de sens.</p>
+    </aside>
+  </main>
+</section>
+
+<!-- ======================= FICHE (impression) ======================= -->
+<section id="fiche">
+  <h1><span id="titreFiche"></span><span class="nom">Nom : ……………………………</span></h1>
+  <div id="grilleFiche"></div>
+  <div class="defs">
+    <div><h2>Horizontalement →</h2><div id="defsH"></div></div>
+    <div><h2>Verticalement ↓</h2><div id="defsV"></div></div>
+  </div>
+</section>
+
+<script>
+// La page se recopie elle-même pour fabriquer le fichier élève : on garde son code d'origine.
+const SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+
+const $ = id => document.getElementById(id);
+const echap = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const normaliser = m => m.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z]/g, "").toUpperCase();
+
+// =====================================================================
+//  Placement des mots (en arbre : chaque mot croise un mot déjà posé)
+// =====================================================================
+function peutPlacer(g, mot, r, c, sens) {
+  const dr = sens === "V" ? 1 : 0, dc = sens === "H" ? 1 : 0;
+  if (g.has((r - dr) + "," + (c - dc)) || g.has((r + dr * mot.length) + "," + (c + dc * mot.length))) return -1;
+  let x = 0;
+  for (let j = 0; j < mot.length; j++) {
+    const pr = r + dr * j, pc = c + dc * j, id = pr + "," + pc;
+    if (g.has(id)) {
+      const cs = g.get(id);
+      if (cs.l !== mot[j] || cs.s.includes(sens)) return -1;
+      x++;
+    } else if (g.has((pr + dc) + "," + (pc + dr)) || g.has((pr - dc) + "," + (pc - dr))) return -1;
+  }
+  return x;
+}
+function poser(g, mot, r, c, sens) {
+  const dr = sens === "V" ? 1 : 0, dc = sens === "H" ? 1 : 0;
+  for (let j = 0; j < mot.length; j++) {
+    const id = (r + dr * j) + "," + (c + dc * j);
+    const cs = g.get(id) || { l: mot[j], s: "" };
+    cs.s += sens;
+    g.set(id, cs);
+  }
+}
+function boite(g) {
+  let r0 = Infinity, r1 = -Infinity, c0 = Infinity, c1 = -Infinity;
+  for (const id of g.keys()) { const [r, c] = id.split(",").map(Number); r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
+  return { r0, c0, h: r1 - r0 + 1, w: c1 - c0 + 1 };
+}
+function essai(mots) {
+  const ordre = mots.map(m => [m, -m.length + Math.random() * 3]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  const g = new Map(), places = [];
+  poser(g, ordre[0], 0, 0, "H"); places.push({ mot: ordre[0], r: 0, c: 0, sens: "H" });
+  let attente = ordre.slice(1);
+  for (let passe = 0; passe < 3 && attente.length; passe++) {
+    const restants = [];
+    for (const mot of attente) {
+      let best = null;
+      const b0 = boite(g);
+      for (const [id, cs] of g) {
+        const [pr, pc] = id.split(",").map(Number);
+        for (let j = 0; j < mot.length; j++) {
+          if (mot[j] !== cs.l) continue;
+          for (const sens of "HV") {
+            const r = sens === "H" ? pr : pr - j, c = sens === "H" ? pc - j : pc;
+            const x = peutPlacer(g, mot, r, c, sens);
+            if (x <= 0) continue;
+            const r1 = Math.max(b0.r0 + b0.h - 1, sens === "V" ? r + mot.length - 1 : r), rr0 = Math.min(b0.r0, r);
+            const c1 = Math.max(b0.c0 + b0.w - 1, sens === "H" ? c + mot.length - 1 : c), cc0 = Math.min(b0.c0, c);
+            const h = r1 - rr0 + 1, w = c1 - cc0 + 1;
+            const score = x * 40 - h * w - Math.max(0, w - h) * 6 + Math.random() * 8;
+            if (!best || score > best.score) best = { score, r, c, sens };
+          }
+        }
+      }
+      if (best) { poser(g, mot, best.r, best.c, best.sens); places.push({ mot, r: best.r, c: best.c, sens: best.sens }); }
+      else restants.push(mot);
+    }
+    attente = restants;
+  }
+  return { g, places, oublies: attente };
+}
+function disposer(mots, n = 300) {
+  let meilleur = null;
+  for (let i = 0; i < n; i++) {
+    const e = essai(mots), b = boite(e.g);
+    let crois = 0; for (const cs of e.g.values()) if (cs.s.length === 2) crois++;
+    const score = -e.oublies.length * 100000 + crois * 6 - b.h * b.w - Math.max(0, b.w - b.h) * 6;
+    if (!meilleur || score > meilleur.score) meilleur = { score, e, b };
+  }
+  const { e, b } = meilleur;
+  return { places: e.places.map(p => ({ ...p, r: p.r - b.r0, c: p.c - b.c0 })), oublies: e.oublies };
+}
+
+// Numéros (case de départ, de haut en bas puis de gauche à droite) et dimensions
+function completer(titre, places, defs) {
+  const departs = [...new Set(places.map(p => p.r * 1000 + p.c))].sort((a, b) => a - b);
+  const mots = places.map(p => ({ ...p, def: defs[p.mot] || "", n: departs.indexOf(p.r * 1000 + p.c) + 1 }));
+  const R = Math.max(...mots.map(p => p.r + (p.sens === "V" ? p.mot.length : 1)));
+  const C = Math.max(...mots.map(p => p.c + (p.sens === "H" ? p.mot.length : 1)));
+  return { titre, R, C, mots };
+}
+
+// =====================================================================
+//  Construction d'une grille à l'écran (aperçu, jeu, fiche)
+//  Une ligne et une colonne de marge : la flèche est dans la case vide avant chaque mot.
+// =====================================================================
+function modele(data) {
+  const R = data.R + 1, C = data.C + 1;
+  const mots = data.mots.map((m, i) => ({ ...m, i, r: m.r + 1, c: m.c + 1, L: m.mot.length }))
+    .sort((a, b) => a.n - b.n || (a.sens === "H" ? -1 : 1));
+  const cases = {}, fleches = {};
+  mots.forEach(m => {
+    m.cells = [];
+    for (let j = 0; j < m.L; j++) {
+      const r = m.r + (m.sens === "V" ? j : 0), c = m.c + (m.sens === "H" ? j : 0), id = r + "," + c;
+      cases[id] = cases[id] || { r, c, sol: m.mot[j], val: "", mots: [], faux: false, donnee: false };
+      cases[id].mots.push(m);
+      m.cells.push(id);
+    }
+    m.depart = m.sens === "H" ? m.r + "," + (m.c - 1) : (m.r - 1) + "," + m.c;
+    (fleches[m.depart] = fleches[m.depart] || []).push(m);
+  });
+  return { R, C, mots, cases, fleches, titre: data.titre };
+}
+function construire(md, conteneur, { lettres, boutons }) {
+  conteneur.innerHTML = "";
+  conteneur.style.setProperty("--C", md.C);
+  for (let r = 0; r < md.R; r++) for (let c = 0; c < md.C; c++) {
+    const id = r + "," + c, d = document.createElement("div");
+    if (md.cases[id]) {
+      d.className = "case";
+      if (lettres) d.textContent = md.cases[id].sol;
+      md.cases[id].el = d;
+    } else if (md.fleches[id]) {
+      d.className = "fleches" + (md.fleches[id].length > 1 ? " deux" : "");
+      md.fleches[id].forEach(m => {
+        const b = document.createElement(boutons ? "button" : "span");
+        b.className = "fleche";
+        b.title = (m.sens === "H" ? "Horizontalement " : "Verticalement ") + m.n;
+        b.innerHTML = `<span>${m.n}</span><span class="pointe ${m.sens === "H" ? "h" : "v"}"></span>`;
+        m.bouton = b;
+        d.appendChild(b);
+      });
+    } else d.className = "noire";
+    conteneur.appendChild(d);
+  }
+}
+
+// =====================================================================
+//  Jeu
+// =====================================================================
+let jeu = null;   // { md, sel, ici, vus, cle }
+
+// Règles du jeu, choisies au départ par l'élève
+const REGLES = {
+  entrainement: { nom: "🟢 Entraînement", txt: "Chaque mot est validé pendant que tu l'écris : sa flèche devient verte dès qu'il est juste." },
+  libre:        { nom: "🔵 Libre",        txt: "Aucune validation pendant que tu écris. Quand la grille est pleine, si elle contient des erreurs, on te montre un mot faux, pas plus." },
+};
+let origineJeu = null, relancer = null;
+function lancerJeu(data, origine, rejouer, regle) {
+  origineJeu = origine; relancer = rejouer || null;
+  const md = modele(data);
+  regle = REGLES[regle] ? regle : REGLES[data.regle] ? data.regle : "entrainement";
+  jeu = { md, sel: null, ici: null, vus: new Set(), regle,
+          cle: "motscroises:" + data.titre + ":" + md.mots.map(m => m.mot).join("") };
+  $("regleJeu").textContent = REGLES[regle].nom;
+  $("regleJeu").title = REGLES[regle].txt;
+  $("titreJeu").textContent = data.titre;
+  document.title = data.titre;
+  $("bRetour").classList.toggle("cache", !origine);
+  $("bRejouer").classList.toggle("cache", !relancer);
+  construire(md, $("grilleJeu"), { lettres: false, boutons: true });
+  for (const id in md.cases) md.cases[id].el.addEventListener("click", () => clicCase(id));
+  md.mots.forEach(m => m.bouton.addEventListener("click", e => { e.stopPropagation(); choisir(m, m.cells[premiereVide(m)]); }));
+  $("listeH").innerHTML = ""; $("listeV").innerHTML = "";
+  md.mots.forEach(m => {
+    const li = document.createElement("li");
+    li.addEventListener("click", () => choisir(m, m.cells[premiereVide(m)]));
+    m.li = li;
+    $(m.sens === "H" ? "listeH" : "listeV").appendChild(li);
+  });
+  try {
+    const s = JSON.parse(localStorage.getItem(jeu.cle));
+    if (s) { for (const id in s.v) if (md.cases[id]) { md.cases[id].val = s.v[id][0]; md.cases[id].donnee = s.v[id][1]; } s.vus.forEach(i => jeu.vus.add(i)); }
+  } catch (e) {}
+  bandeauAccueil();
+  ["accueil", "editeur", "prof", "code", "eleve", "entete"].forEach(id => $(id) && $(id).classList.add("cache"));
+  $("joueur").classList.remove("cache");
+  window.scrollTo(0, 0);
+  taille();
+  dessiner();
+}
+function bandeauAccueil() {
+  $("bandeau").className = "";
+  $("bandeau").innerHTML = `<span class="fl">→</span><span>Clique sur une <b>flèche</b> de la grille pour lire la définition du mot.<br>
+    <small><b>Règle ${REGLES[jeu.regle].nom.replace(/^\S+ /, "")} :</b> ${REGLES[jeu.regle].txt}</small></span>`;
+}
+function taille() {
+  if (!jeu) return;
+  const { R, C } = jeu.md;
+  const dispo = window.innerWidth > 1100 ? window.innerWidth - 600 : window.innerWidth - 50;
+  const t = Math.max(40, Math.min(56, Math.floor(dispo / C), Math.floor((window.innerHeight - 200) / R)));
+  document.documentElement.style.setProperty("--t", t + "px");
+}
+const premiereVide = m => { const j = m.cells.findIndex(id => !jeu.md.cases[id].val); return j < 0 ? 0 : j; };
+const complet = m => m.cells.every(id => jeu.md.cases[id].val);
+const juste = m => m.cells.every(id => jeu.md.cases[id].val === jeu.md.cases[id].sol);
+
+function clicCase(id) {
+  const cs = jeu.md.cases[id];
+  let m = cs.mots.find(x => x === jeu.sel);
+  if (m && id === jeu.ici && cs.mots.length > 1) m = cs.mots.find(x => x !== jeu.sel);
+  choisir(m || cs.mots[0], id);
+}
+function choisir(m, id) { jeu.sel = m; jeu.ici = id; jeu.vus.add(m.i); dessiner(); }
+
+function dessiner() {
+  const { md, sel, ici, vus } = jeu;
+  // Libre : rien n'est validé pendant la saisie. Grille pleine : on signale UN mot faux en exemple, pas plus.
+  const plein = Object.values(md.cases).every(x => x.val);
+  const libre = jeu.regle === "libre";
+  const exemple = libre && plein ? md.mots.find(m => !juste(m)) || null : null;
+  for (const id in md.cases) {
+    const cs = md.cases[id];
+    cs.faux = false;
+    cs.el.textContent = cs.val;
+    cs.el.className = "case" + (sel && sel.cells.includes(id) ? " mot" : "") + (id === ici ? " ici" : "")
+      + (cs.faux ? " faux" : "") + (cs.donnee ? " donnee" : "");
+  }
+  let tous = true;
+  md.mots.forEach(m => {
+    // Entraînement : le mot est validé à la saisie (flèche verte). Libre : aucune validation.
+    const ok = !libre && complet(m) && juste(m);
+    if (!(complet(m) && juste(m))) tous = false;
+    m.bouton.className = "fleche" + (m === sel ? " choisie" : "") + (ok ? " juste" : "") + (m === exemple ? " exemple" : "");
+    const vu = vus.has(m.i);
+    m.li.className = (m === sel ? "choisie" : "") + (vu ? "" : " cachee") + (ok ? " juste" : "");
+    m.li.innerHTML = `<b>${m.n}</b><span class="d">${vu ? echap(m.def) : "Clique pour voir la définition"}</span>` + (ok ? " ✓" : "");
+  });
+  const ban = $("bandeau");
+  if (tous && (!libre || plein)) {
+    ban.className = "bravo";
+    ban.innerHTML = `<span class="fl">🎉</span><span>Bravo ! La grille est entièrement juste.</span>`;
+  } else if (sel || exemple) {
+    ban.className = "actif";
+    ban.innerHTML = (exemple ? `<span class="fl">✔</span><span><b>La grille contient des erreurs.</b> Par exemple, le mot <b>${exemple.n}</b> est faux (flèche rouge).`
+        + (sel ? `<br>` : "") : `<span class="fl">${sel.sens === "H" ? "→" : "↓"}</span><span>`)
+      + (sel ? `<b>${sel.n}.</b> ${echap(sel.def)} <span class="lg">(${sel.L} lettres)</span>` : "") + `</span>`;
+  }
+  const v = {}; for (const id in md.cases) if (md.cases[id].val) v[id] = [md.cases[id].val, md.cases[id].donnee];
+  if (!relancer) try { localStorage.setItem(jeu.cle, JSON.stringify({ v, vus: [...vus] })); } catch (e) {}
+}
+function taper(lettre) {
+  if (!jeu || !jeu.sel) return;
+  const cs = jeu.md.cases[jeu.ici];
+  if (!cs.donnee) { cs.val = lettre; cs.faux = false; }
+  jeu.sel.verifie = false;
+  const j = jeu.sel.cells.indexOf(jeu.ici);
+  if (j < jeu.sel.L - 1) jeu.ici = jeu.sel.cells[j + 1];
+  dessiner();
+}
+function effacer() {
+  if (!jeu || !jeu.sel) return;
+  const cs = jeu.md.cases[jeu.ici];
+  if (cs.val && !cs.donnee) { cs.val = ""; cs.faux = false; }
+  else {
+    const j = jeu.sel.cells.indexOf(jeu.ici);
+    if (j > 0) { jeu.ici = jeu.sel.cells[j - 1]; const p = jeu.md.cases[jeu.ici]; if (!p.donnee) { p.val = ""; p.faux = false; } }
+  }
+  dessiner();
+}
+function deplacer(dr, dc) {
+  if (!jeu || !jeu.ici) return;
+  const cs = jeu.md.cases[jeu.ici], sens = dc ? "H" : "V";
+  if (jeu.sel.sens !== sens) { const m = cs.mots.find(x => x.sens === sens); if (m) { jeu.sel = m; jeu.vus.add(m.i); dessiner(); return; } }
+  const id = (cs.r + dr) + "," + (cs.c + dc), cible = jeu.md.cases[id];
+  if (cible) { jeu.ici = id; const m = cible.mots.find(x => x.sens === sens) || cible.mots[0]; jeu.sel = m; jeu.vus.add(m.i); dessiner(); }
+}
+function motSuivant(pas) {
+  const ms = jeu.md.mots, j = jeu.sel ? ms.indexOf(jeu.sel) : -1;
+  const m = ms[(j + pas + ms.length) % ms.length];
+  choisir(m, m.cells[premiereVide(m)]);
+}
+document.addEventListener("keydown", e => {
+  if (!jeu || $("joueur").classList.contains("cache") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const l = normaliser(e.key);
+  if (e.key.length === 1 && /^[A-Z]$/.test(l)) { taper(l); e.preventDefault(); }
+  else if (e.key === "Backspace" || e.key === "Delete") { effacer(); e.preventDefault(); }
+  else if (e.key === "ArrowRight") { deplacer(0, 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft") { deplacer(0, -1); e.preventDefault(); }
+  else if (e.key === "ArrowDown") { deplacer(1, 0); e.preventDefault(); }
+  else if (e.key === "ArrowUp") { deplacer(-1, 0); e.preventDefault(); }
+  else if (e.key === "Enter" || e.key === "Tab") { motSuivant(e.shiftKey ? -1 : 1); e.preventDefault(); }
+});
+$("bEffMot").onclick = () => {
+  if (!jeu.sel) return;
+  jeu.sel.cells.forEach(id => { const cs = jeu.md.cases[id]; if (!cs.donnee) { cs.val = ""; cs.faux = false; } });
+  jeu.ici = jeu.sel.cells[0]; dessiner();
+};
+$("bTout").onclick = () => {
+  if (!confirm("Effacer toute la grille ?")) return;
+  for (const id in jeu.md.cases) Object.assign(jeu.md.cases[id], { val: "", faux: false, donnee: false });
+  jeu.vus.clear(); jeu.sel = null; jeu.ici = null;
+  dessiner(); bandeauAccueil();
+};
+["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN⌫"].forEach(rangee => {
+  const d = document.createElement("div");
+  [...rangee].forEach(t => {
+    const b = document.createElement("button");
+    b.textContent = t;
+    if (t === "⌫") { b.className = "large"; b.onclick = effacer; } else b.onclick = () => taper(t);
+    d.appendChild(b);
+  });
+  $("clavier").appendChild(d);
+});
+$("bClavier").onclick = () => $("clavier").classList.toggle("ouvert");
+window.addEventListener("resize", taille);
+
+// =====================================================================
+//  Éditeur
+// =====================================================================
+// =====================================================================
+//  BANQUE COMMUNE — c'est ici qu'on intègre les contributions des collègues.
+//  Une ligne par définition : [MOT, matière, niveau, thème, définition, nature?, formes?]
+//  Intégration : python3 integrer.py contribution.txt   (voir integrer.py)
+// =====================================================================
+const BANQUE = [
+  ["ANGLE", "Maths", "6e", "Angles", "Figure formée par deux demi-droites de même origine."],
+  ["ANGLE", "Maths", "6e", "Angles", "Grandeur qui mesure l'écartement de deux demi-droites de même origine."],
+  ["SOMMET", "Maths", "6e", "Angles", "Origine commune des deux côtés d'un angle."],
+  ["CÔTÉ", "Maths", "6e", "Angles", "Chacune des deux demi-droites qui forment un angle."],
+  ["RAPPORTEUR", "Maths", "6e", "Angles", "Instrument qui sert à mesurer un angle."],
+  ["DEGRÉ", "Maths", "6e", "Angles", "Unité de mesure des angles."],
+  ["AIGU", "Maths", "6e", "Angles", "Se dit d'un angle dont la mesure est comprise entre 0° et 90°.", "adjectif"],
+  ["OBTUS", "Maths", "6e", "Angles", "Se dit d'un angle dont la mesure est comprise entre 90° et 180°.", "adjectif"],
+  ["DROIT", "Maths", "6e", "Angles", "Se dit d'un angle qui mesure 90°.", "adjectif"],
+  ["PLAT", "Maths", "6e", "Angles", "Se dit d'un angle qui mesure 180°.", "adjectif"],
+  ["ÉQUERRE", "Maths", "6e", "Angles", "Instrument qui permet de tracer ou de vérifier un angle droit."],
+  ["BISSECTRICE", "Maths", "6e", "Angles", "Demi-droite qui partage un angle en deux angles de même mesure."],
+  ["CENTRE", "Maths", "6e", "Angles", "Point du rapporteur que l'on place sur le sommet de l'angle."],
+  ["GRADUATION", "Maths", "6e", "Angles", "Chacun des traits du rapporteur repérés par un nombre."],
+  ["ORIGINE", "Maths", "6e", "Angles", "Point de départ d'une demi-droite."],
+  ["MESURE", "Maths", "6e", "Angles", "Nombre de degrés d'un angle."],
+  // contribution de G. Cantrelle — intégrée le 13/12/2026
+  ["HYPOTENUSE", "Maths", "4e", "Théorème de Pythagore", "Dans un triangle rectangle, côté opposé à l'angle droit."],
+  ["PYTHAGORE", "Maths", "4e", "Théorème de Pythagore", "Mathématicien grec qui a donné son nom à un théorème sur le triangle rectangle.", "nom propre"],
+  ["PYTHAGORE", "Maths", "4e", "Théorème de Pythagore", "Un incontournable du triangle rectangle.", "nom propre"],
+  // contribution de G. Cantrelle — intégrée le 13/12/2026
+  ["MEDIATRICE", "Maths", "6e", "Symétrie axiale", "Elle ne prend pas parti."],
+];
+const MATIERES = ["Maths", "Français", "Histoire-Géo-EMC", "SVT", "Physique-Chimie", "Technologie",
+  "Anglais", "Espagnol", "Allemand", "Arts plastiques", "Musique", "EPS"];
+const COULEURS = { "Maths": "#1a5fb4", "Français": "#c01c28", "Histoire-Géo-EMC": "#8a5a2b", "SVT": "#2e8b3a",
+  "Physique-Chimie": "#5b3fa0", "Technologie": "#c75f00", "Anglais": "#0b7a75", "Espagnol": "#b8860b",
+  "Allemand": "#444", "Arts plastiques": "#c2185b", "Musique": "#7b1fa2", "EPS": "#0277bd" };
+const badge = m => `<span class="mat" style="background:${COULEURS[m] || "#777"}">${echap(m)}</span>`;
+const NIVEAUX = ["6e", "5e", "4e", "3e"];
+
+const banque = BANQUE.map(([mot, matiere, niveau, theme, def, nature, formes]) =>
+  ({ mot, matiere, niveau, theme, def, nature: nature || "nom", formes: formes ? formes.map(([f, t, d]) => ({ f, t, d: d || "" })) : null, moi: false }));
+
+// ---- formes automatiques (règles usuelles, à vérifier par le prof)
+function pluriel(mot) {
+  const m = (mot || "").trim();
+  if (!m) return "";
+  const bas = m.toLowerCase(), maj = m === m.toUpperCase();
+  const fin = x => (maj ? x.toUpperCase() : x);
+  if (/[sxz]$/.test(bas)) return m;
+  const enS = ["bal", "carnaval", "chacal", "festival", "récital", "régal", "naval", "final", "banal", "fatal", "natal", "bleu", "pneu", "émeu", "landau", "sarrau"];
+  const enAux = ["bail", "corail", "émail", "soupirail", "travail", "vantail", "vitrail"];
+  const enX = ["bijou", "caillou", "chou", "genou", "hibou", "joujou", "pou"];
+  if (enS.includes(bas)) return m + fin("s");
+  if (enAux.includes(bas)) return m.slice(0, -3) + fin("aux");
+  if (enX.includes(bas)) return m + fin("x");
+  if (bas.endsWith("al")) return m.slice(0, -2) + fin("aux");
+  if (/(au|eu)$/.test(bas)) return m + fin("x");
+  return m + fin("s");
+}
+function feminin(mot) {
+  const m = mot.trim(), bas = m.toLowerCase(), maj = m === m.toUpperCase(), fin = x => (maj ? x.toUpperCase() : x);
+  const r = (n, x) => m.slice(0, m.length - n) + fin(x);
+  if (bas.endsWith("e")) return m;
+  if (bas.endsWith("gu")) return m + fin("ë");
+  if (bas.endsWith("if")) return r(1, "ve");
+  if (bas.endsWith("eux")) return r(1, "se");
+  if (/(el|eil|en|on|et)$/.test(bas)) return m + fin(bas.slice(-1) + "e");
+  if (bas.endsWith("er")) return r(2, "ère");
+  if (bas.endsWith("eur")) return m + fin("e");
+  return m + fin("e");
+}
+// Format de la grille : majuscules, sans accent, lettres seulement (œ → OE, æ → AE).
+const enGrille = t => (t || "").replace(/œ/gi, "oe").replace(/æ/gi, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+// Corrige un champ en direct, en gardant le curseur au bon endroit.
+function rectifier(inp) {
+  const avant = inp.value, pos = inp.selectionStart ?? avant.length, propre = enGrille(avant);
+  if (propre === avant) return propre;
+  inp.value = propre;
+  const p = enGrille(avant.slice(0, pos)).length;
+  inp.setSelectionRange(p, p);
+  return propre;
+}
+function formesAuto(mot, nature) {
+  const m = (mot || "").trim().toUpperCase(), bas = m.toLowerCase();
+  if (normaliser(m).length < 2) return [];
+  const out = [], plus = (f, t) => { f = enGrille(f); if (f && f !== enGrille(m) && !out.some(o => o.f === f)) out.push({ f, t, d: "" }); };
+  if (nature === "nom") plus(pluriel(m), "pluriel");
+  else if (nature === "adjectif") {
+    const fe = feminin(m);
+    plus(fe, "féminin"); plus(pluriel(m), "masculin pluriel"); plus(pluriel(fe), "féminin pluriel");
+  } else if (nature === "verbe") {
+    if (bas.endsWith("er") && bas !== "aller") {
+      const st = m.slice(0, -2), g = /G$/.test(st), c = /C$/.test(st);
+      const st2 = c ? st.slice(0, -1) + "Ç" : g ? st + "E" : st;
+      plus(st + "E", "présent, je / il / elle"); plus(st + "ES", "présent, tu"); plus(st2 + "ONS", "présent, nous");
+      plus(st + "EZ", "présent, vous / impératif"); plus(st + "ENT", "présent, ils / elles");
+      plus(st + "É", "participe passé"); plus(st2 + "ANT", "participe présent");
+    } else if (bas.endsWith("ir")) {
+      const st = m.slice(0, -2);
+      plus(st + "IS", "présent, je / tu"); plus(st + "IT", "présent, il / elle"); plus(st + "ISSONS", "présent, nous");
+      plus(st + "ISSEZ", "présent, vous"); plus(st + "ISSENT", "présent, ils / elles");
+      plus(st + "I", "participe passé"); plus(st + "ISSANT", "participe présent");
+    }
+  }
+  return out;
+}
+const formesDe = e => e.formes || formesAuto(e.mot, e.nature);
+const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+const defForme = (e, fo) => fo.d || `(${majuscule(fo.t)}) ${e.def}`;
+const plInfo = e => { const fs = formesDe(e); return fs.length ? ` <span class="theme">· ${fs.map(f => echap(f.f.toLowerCase())).join(", ")}</span>` : ""; };
+const CLE_PROF = "motscroises:prof", CLE_CONTRIB = "motscroises:contrib";
+const lireLS = (cle, def) => { try { return JSON.parse(localStorage.getItem(cle)) || def; } catch (e) { return def; } };
+let prof = lireLS(CLE_PROF, { matiere: "", autre: "", nom: "" });
+let contrib = lireLS(CLE_CONTRIB, []);
+let enEdition = null, formesEdit = [], formesOtees = new Set();
+const sauverProf = () => localStorage.setItem(CLE_PROF, JSON.stringify(prof));
+const sauverContrib = () => localStorage.setItem(CLE_CONTRIB, JSON.stringify(contrib));
+const matiereProf = () => prof.matiere === "Autre" ? (prof.autre.trim() || "Autre") : prof.matiere;
+const memeEntree = (a, b) => normaliser(a.mot) === normaliser(b.mot) && a.matiere === b.matiere && a.def.trim() === b.def.trim();
+const integre = c => banque.some(b => memeEntree(b, c));
+// la banque commune + mes ajouts pas encore intégrés
+const toutes = () => banque.concat(contrib.filter(c => !integre(c)).map(c => ({ ...c, moi: true })));
+
+function grouper(entrees) {
+  const g = new Map();
+  entrees.forEach(e => {
+    const k = normaliser(e.mot);
+    if (!g.has(k)) g.set(k, { cle: k, mot: e.mot, items: [] });
+    g.get(k).items.push(e);
+  });
+  return [...g.values()].sort((a, b) => a.cle.localeCompare(b.cle));
+}
+const filtrer = (entrees, mat, niv, theme, cherche) => {
+  const q = normaliser(cherche || "");
+  const qd = (cherche || "").toLowerCase().trim();
+  return entrees.filter(e => (!mat || e.matiere === mat) && (!niv || e.niveau === niv) && (!theme || e.theme === theme)
+    && (!qd || normaliser(e.mot).includes(q) || e.def.toLowerCase().includes(qd)));
+};
+function remplirSelectMatieres(sel, entrees) {
+  const v = sel.value;
+  const presentes = [...new Set(entrees.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+  sel.innerHTML = `<option value="">Toutes matières</option>` + presentes.map(m => `<option>${echap(m)}</option>`).join("");
+  sel.value = presentes.includes(v) ? v : "";
+}
+const infos = e => `${badge(e.matiere)} <span class="niv">${echap(e.niveau)}</span>${e.theme ? ` <span class="theme">${echap(e.theme)}</span>` : ""}`;
+
+// ---------------- mode prof ----------------
+function msgProf(html, type) { $("msgProf").innerHTML = `<div class="msg"><p class="${type}">${html}</p></div>`; }
+// Profs connus : liste commune (enrichie par Claude au fil des contributions)
+// + les noms tapés dans ce navigateur (mémoire locale).
+const PROFS = ["G. Cantrelle"];
+const CLE_NOMS = "motscroises:noms", CLE_THEMES = "motscroises:themes";
+const nomsLocaux = () => lireLS(CLE_NOMS, []);
+const themesLocaux = () => lireLS(CLE_THEMES, {});
+function retenirNom(n) { const l = nomsLocaux(); if (n && !l.includes(n)) { l.push(n); localStorage.setItem(CLE_NOMS, JSON.stringify(l)); } }
+function retenirTheme(mat, t) {
+  if (!mat || !t) return;
+  const m = themesLocaux(); m[mat] = m[mat] || [];
+  if (!m[mat].includes(t)) { m[mat].push(t); localStorage.setItem(CLE_THEMES, JSON.stringify(m)); }
+}
+// Thèmes de la matière : ceux du dictionnaire + ceux tapés dans ce navigateur
+function themesDe(mat) {
+  return [...new Set([...toutes().filter(e => e.matiere === mat).map(e => e.theme), ...(themesLocaux()[mat] || [])].filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "fr"));
+}
+function listeThemes(choisi) {
+  const mat = matiereProf(), th = themesDe(mat);
+  const v = choisi !== undefined ? choisi : $("fTheme").value;
+  $("fThemeMat").textContent = mat ? `(${mat})` : "";
+  $("fThemeListe").innerHTML = `<option value="">${mat ? "— choisir —" : "— choisissez d'abord votre matière —"}</option>`
+    + th.map(t => `<option>${echap(t)}</option>`).join("") + (mat ? `<option value="__autre">Autre (nouveau thème)…</option>` : "");
+  $("fThemeListe").disabled = !mat;
+  $("fThemeListe").value = th.includes(v) ? v : "";
+  $("fTheme").value = th.includes(v) ? v : "";
+  $("fTheme").classList.add("cache");
+}
+function listeNoms() {
+  const noms = [...new Set([...PROFS, ...nomsLocaux(), prof.nom].filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  $("pNomListe").innerHTML = `<option value="">— choisir —</option>` + noms.map(n => `<option>${echap(n)}</option>`).join("")
+    + `<option value="__autre">Autre (je tape mon nom)…</option>`;
+  $("pNomListe").value = prof.nom || "";
+}
+function initProf() {
+  $("pMatiere").innerHTML = `<option value="">— choisir —</option>` + MATIERES.map(m => `<option>${m}</option>`).join("") + `<option>Autre</option>`;
+  $("pMatiere").value = prof.matiere;
+  $("pAutre").value = prof.autre;
+  listeNoms();
+  $("pNom").value = "";
+  $("pNomListe").onchange = () => {
+    const v = $("pNomListe").value;
+    if (v === "__autre") { $("pNom").classList.remove("cache"); $("pNom").value = ""; $("pNom").focus(); return; }
+    $("pNom").classList.add("cache");
+    prof.nom = v; sauverProf();
+  };
+  $("pAutre").classList.toggle("cache", prof.matiere !== "Autre");
+  $("pMatiere").onchange = () => { prof.matiere = $("pMatiere").value; $("pAutre").classList.toggle("cache", prof.matiere !== "Autre"); sauverProf(); listeThemes(""); rafraichirTout(); };
+  $("pAutre").oninput = () => { prof.autre = $("pAutre").value; sauverProf(); listeThemes(""); };
+  // nom tapé : gardé (ajouté à la liste de ce navigateur) dès qu'on quitte le champ
+  $("pNom").onchange = () => {
+    const n = $("pNom").value.trim().replace(/\s+/g, " ");
+    if (!n) return;
+    prof.nom = n; sauverProf(); retenirNom(n);
+    $("pNom").classList.add("cache"); listeNoms();
+  };
+  $("pNom").addEventListener("keydown", e => { if (e.key === "Enter") $("pNom").blur(); });
+  $("fThemeListe").onchange = () => {
+    const v = $("fThemeListe").value;
+    if (v === "__autre") { $("fTheme").value = ""; $("fTheme").classList.remove("cache"); $("fTheme").focus(); return; }
+    $("fTheme").value = v; $("fTheme").classList.add("cache");
+  };
+  // nouveau thème tapé : retenu pour la matière dans ce navigateur
+  $("fTheme").onchange = () => {
+    const t = $("fTheme").value.trim().replace(/\s+/g, " ");
+    if (!t) return;
+    retenirTheme(matiereProf(), t);
+    listeThemes(t);
+  };
+  $("fTheme").addEventListener("keydown", e => { if (e.key === "Enter") $("fTheme").blur(); });
+  listeThemes("");
+  $("fMot").oninput = () => { rectifier($("fMot")); regenFormes(); montrerDejaLa(); };
+  $("fNature").onchange = () => { formesOtees.clear(); regenFormes(); };
+  $("bFormeAjout").onclick = () => { formesEdit.push({ f: "", t: "", d: "", touche: true }); dessinerFormes(); $("blocFormes").open = true; };
+  ["bqMatiere", "bqNiveau"].forEach(id => ($(id).onchange = afficherBanque));
+  $("bqCherche").oninput = afficherBanque;
+  $("bAjouter").onclick = ajouterMot;
+  $("bAnnulerEdit").onclick = finEdition;
+  $("bExporter").onclick = exporter;
+}
+// formes en cours d'édition : les automatiques se recalculent, celles touchées par le prof sont gardées
+function regenFormes() {
+  const auto = formesAuto($("fMot").value, $("fNature").value).filter(a => !formesOtees.has(a.t));
+  const debut = enGrille($("fMot").value).slice(0, 3);
+  const gardees = formesEdit.filter(r => r.touche && debut.length >= 2 && enGrille(r.f).startsWith(debut));
+  formesEdit = auto.filter(a => !gardees.some(g => g.t === a.t)).map(a => ({ ...a, touche: false })).concat(gardees);
+  dessinerFormes();
+}
+function dessinerFormes() {
+  const tb = $("tabFormes");
+  tb.innerHTML = formesEdit.map((r, i) => `<div class="forme-bloc"><div class="forme-ligne">
+    <input type="text" data-i="${i}" data-k="f" value="${echap(r.f)}" placeholder="FORME" title="La forme du mot">
+    <input type="text" data-i="${i}" data-k="t" value="${echap(r.t)}" placeholder="ex. pluriel" title="Ce que c'est">
+    <button data-x="${i}" title="Supprimer cette forme">✕</button></div>
+    <input type="text" data-i="${i}" data-k="d" value="${echap(r.d)}" placeholder="Définition propre à cette forme (facultatif)"></div>`).join("")
+    || `<div class="vide-msg">Aucune autre forme (mot invariable, ou verbe du 3e groupe : ajoutez ses formes à la main).</div>`;
+  tb.querySelectorAll("input").forEach(inp => (inp.oninput = () => {
+    const r = formesEdit[inp.dataset.i];
+    r[inp.dataset.k] = inp.dataset.k === "f" ? rectifier(inp) : inp.value;
+    r.touche = true;
+    resumeFormes();
+  }));
+  tb.querySelectorAll("button[data-x]").forEach(bt => (bt.onclick = () => {
+    const r = formesEdit[bt.dataset.x];
+    if (!r.touche && r.t) formesOtees.add(r.t);
+    formesEdit.splice(bt.dataset.x, 1);
+    dessinerFormes();
+  }));
+  resumeFormes();
+}
+function resumeFormes() {
+  const fs = formesEdit.filter(r => r.f.trim());
+  $("resumeFormes").textContent = fs.length ? "(" + fs.map(r => r.f.toLowerCase()).join(", ") + ")" : "(aucune)";
+}
+function montrerDejaLa() {
+  const k = normaliser($("fMot").value);
+  const deja = k.length >= 2 ? toutes().filter(e => (normaliser(e.mot) === k || formesDe(e).some(f => normaliser(f.f) === k)) && !(enEdition && e.id === enEdition)) : [];
+  $("dejaLa").innerHTML = deja.length ? `<div class="boite"><b>Ce mot a déjà ${deja.length} définition${deja.length > 1 ? "s" : ""} :</b>` +
+    deja.map((e, i) => `<div class="def-ligne"><b>${i + 1}.</b> <div>${infos(e)} ${echap(e.def)}</div></div>`).join("") +
+    `<div class="aide">👇 <b>Pour en ajouter une autre, écrivez-la juste en dessous</b> : celle de votre matière, un autre sens du mot
+      (l'angle comme figure ou comme grandeur…) ou une version pour un autre niveau.</div></div>` : "";
+  // le formulaire s'adapte : nouvelle définition d'un mot existant, ou nouveau mot
+  const n = deja.length + 1, mot = $("fMot").value;
+  if (enEdition) return;
+  $("lDef").textContent = deja.length ? `Nouvelle définition de ${mot} (la ${n}e)` : "Définition";
+  $("fDef").placeholder = deja.length ? `Écrivez ici une autre définition de ${mot}…` : "Une devinette juste, qui fait chercher (façon mots croisés).";
+  $("bAjouter").textContent = deja.length ? `＋ Ajouter cette ${n}e définition` : "＋ Ajouter ce mot";
+}
+function ajouterMot() {
+  if (!prof.matiere) { msgProf("Choisissez d'abord votre matière (en haut).", "erreur"); $("pMatiere").focus(); return; }
+  if (!prof.nom) { msgProf("Indiquez d'abord votre nom (en haut).", "erreur"); $("pNomListe").focus(); return; }
+  const mot = $("fMot").value.trim().toUpperCase(), def = $("fDef").value.trim().replace(/\s+/g, " ");
+  if (normaliser(mot).length < 2) { msgProf("Le mot doit avoir au moins deux lettres.", "erreur"); $("fMot").focus(); return; }
+  if (!def) { msgProf("Il manque la définition.", "erreur"); $("fDef").focus(); return; }
+  const nature = $("fNature").value;
+  const fs = formesEdit.filter(r => r.f.trim()).map(r => ({ f: r.f.trim().toUpperCase(), t: r.t.trim() || "autre forme", d: r.d.trim().replace(/\s+/g, " ") }));
+  if (fs.some(r => normaliser(r.f).length < 2)) { msgProf("Une des formes n'est pas valable (au moins deux lettres).", "erreur"); $("blocFormes").open = true; return; }
+  const auto = formesAuto(mot, nature);
+  const commeAuto = fs.length === auto.length && fs.every((r, i) => r.f === auto[i].f && r.t === auto[i].t && !r.d);
+  if (!$("fTheme").classList.contains("cache")) $("fTheme").onchange();   // thème tapé mais pas encore validé
+  const e = { mot, def, matiere: matiereProf(), niveau: $("fNiveau").value, theme: $("fTheme").value.trim(), nature, formes: commeAuto ? null : fs };
+  retenirTheme(e.matiere, e.theme);
+  const autres = toutes().filter(x => normaliser(x.mot) === normaliser(mot) && x.id !== enEdition);
+  if (autres.some(x => x.matiere === e.matiere && x.def.trim().toLowerCase() === def.toLowerCase())) {
+    msgProf("Cette définition existe déjà pour ce mot dans votre matière.", "erreur"); return;
+  }
+  if (enEdition) {
+    Object.assign(contrib.find(c => c.id === enEdition), e);
+    msgProf(`« ${echap(mot)} » modifié.`, "ok");
+    finEdition();
+  } else {
+    contrib.push({ ...e, id: Date.now() + "-" + Math.floor(Math.random() * 1e6), date: new Date().toISOString() });
+    msgProf(`« ${echap(mot)} » ajouté` + (autres.length ? ` : c'est sa ${autres.length + 1}e définition dans la banque.` : "."), "ok");
+    $("fMot").value = ""; $("fDef").value = ""; formesEdit = []; formesOtees.clear(); dessinerFormes(); montrerDejaLa();
+  }
+  sauverContrib();
+  $("dejaLa").innerHTML = "";
+  rafraichirTout();
+  $("fMot").focus();
+}
+function editer(id) {
+  const c = contrib.find(x => x.id === id);
+  if (!c) return;
+  enEdition = id;
+  $("fMot").value = enGrille(c.mot); $("fDef").value = c.def; $("fNiveau").value = c.niveau; retenirTheme(c.matiere, c.theme); listeThemes(c.theme);
+  $("fNature").value = c.nature || "nom";
+  formesOtees.clear();
+  formesEdit = formesDe(c).map(f => ({ ...f, touche: !!c.formes }));
+  dessinerFormes();
+  $("blocFormes").open = !!c.formes;
+  $("bAjouter").textContent = "✔ Enregistrer la modification";
+  $("bAnnulerEdit").classList.remove("cache");
+  montrerDejaLa();
+  $("fDef").focus();
+}
+function finEdition() {
+  enEdition = null;
+  $("fMot").value = ""; $("fDef").value = ""; formesEdit = []; formesOtees.clear(); dessinerFormes(); montrerDejaLa();
+  $("bAjouter").textContent = "＋ Ajouter ce mot";
+  $("lDef").textContent = "Définition";
+  $("bAnnulerEdit").classList.add("cache");
+  $("dejaLa").innerHTML = "";
+}
+function supprimer(id) {
+  const c = contrib.find(x => x.id === id);
+  if (!c || !confirm(`Supprimer « ${c.mot} » de vos ajouts ?`)) return;
+  contrib = contrib.filter(x => x.id !== id);
+  sauverContrib();
+  if (enEdition === id) finEdition();
+  rafraichirTout();
+}
+function afficherMesAjouts() {
+  const a = contrib.slice().sort((x, y) => normaliser(x.mot).localeCompare(normaliser(y.mot)));
+  const nonInt = a.filter(c => !integre(c)).length;
+  $("nbAjouts").textContent = a.length ? `(${a.length}, dont ${nonInt} à envoyer)` : "";
+  $("mesAjouts").innerHTML = a.length ? a.map(c => `<div class="mot-bloc"><div class="def-ligne">
+      <div><span class="m">${echap(c.mot)}</span> ${infos(c)}${integre(c) ? ` <span class="niv" style="border-color:#2e8b3a;color:#2e8b3a">✓ intégré</span>` : ""}<br>${echap(c.def)}${plInfo(c)}</div>
+      <div class="actions-mini"><button data-edit="${c.id}">Modifier</button><button data-suppr="${c.id}">✕</button></div></div></div>`).join("")
+    : `<div class="vide-msg">Aucun ajout pour l'instant.</div>`;
+  $("mesAjouts").querySelectorAll("[data-edit]").forEach(b => (b.onclick = () => editer(b.dataset.edit)));
+  $("mesAjouts").querySelectorAll("[data-suppr]").forEach(b => (b.onclick = () => supprimer(b.dataset.suppr)));
+}
+function afficherBanque() {
+  const tout = toutes();
+  remplirSelectMatieres($("bqMatiere"), tout);
+  const vus = filtrer(tout, $("bqMatiere").value, $("bqNiveau").value, "", $("bqCherche").value);
+  const groupes = grouper(vus);
+  const parMat = {};
+  tout.forEach(e => (parMat[e.matiere] = (parMat[e.matiere] || 0) + 1));
+  $("bqCompte").innerHTML = `${grouper(tout).length} mots, ${tout.length} définitions : ` +
+    Object.keys(parMat).sort((a, b) => a.localeCompare(b, "fr")).map(m => `${badge(m)} ${parMat[m]}`).join(" &nbsp;");
+  $("bqListe").innerHTML = groupes.length ? groupes.map(g => `<div class="mot-bloc"><div class="tete"><span class="m">${echap(g.mot)}</span>` +
+    `${g.items.length > 1 ? ` <span class="nbdef">${g.items.length} définitions</span>` : ""}` +
+    `<button class="plus" data-mot="${echap(g.mot)}">＋ une autre définition</button></div>` +
+    g.items.map((e, i) => `<div class="def-ligne${e.moi ? " moi" : ""}">${g.items.length > 1 ? `<b>${i + 1}.</b>` : ""}<div>${infos(e)} ${echap(e.def)}${plInfo(e)}</div></div>`).join("") + `</div>`).join("")
+    : `<div class="vide-msg">Aucun mot ne correspond.</div>`;
+  $("bqListe").querySelectorAll("button.plus").forEach(b => (b.onclick = () => {
+    finEdition();
+    $("fMot").value = enGrille(b.dataset.mot);
+    const ex = toutes().find(x => x.mot === b.dataset.mot);
+    if (ex) $("fNature").value = ex.nature || "nom";
+    regenFormes();
+    montrerDejaLa();
+    $("fDef").focus();
+    $("fMot").scrollIntoView({ behavior: "smooth", block: "center" });
+  }));
+  listeThemes();
+}
+function exporter() {
+  const a = contrib.filter(c => !integre(c));
+  if (!a.length) { msgProf("Rien de nouveau à exporter.", "attention"); return; }
+  if (!prof.nom) { msgProf("Indiquez d'abord votre nom (en haut).", "erreur"); $("pNomListe").focus(); return; }
+  const date = new Date().toLocaleDateString("fr-FR");
+  const mats = [...new Set(a.map(c => c.matiere))];
+  const groupes = {};
+  a.forEach(c => { const k = `${c.matiere} — ${c.niveau} — ${c.theme || "sans thème"}`; (groupes[k] = groupes[k] || []).push(c); });
+  let t = `=== Contribution mots croisés ===\nMatière : ${mats.join(", ")}\nProf : ${prof.nom}\nDate : ${date}\nNombre de mots : ${a.length}\n`;
+  Object.keys(groupes).sort((x, y) => x.localeCompare(y, "fr")).forEach(k => {
+    t += `\n## ${k}\n` + groupes[k].sort((x, y) => normaliser(x.mot).localeCompare(normaliser(y.mot)))
+      .map(c => `${c.mot}${c.nature && c.nature !== "nom" ? " [" + c.nature + "]" : ""} : ${c.def}` +
+        (c.formes ? (c.formes.length ? c.formes.map(f => `\n    forme ${f.f} (${f.t}) : ${f.d || "(même définition)"}`).join("")
+                                     : `\n    (aucune autre forme)`) : "")).join("\n") + "\n";
+  });
+  t += `=== Fin de la contribution ===\n`;
+  const slug = s => normaliser(s).toLowerCase() || "prof";
+  const a2 = document.createElement("a");
+  a2.href = URL.createObjectURL(new Blob([t], { type: "text/plain;charset=utf-8" }));
+  a2.download = `contribution-${slug(mats.join("-"))}-${slug(prof.nom)}.txt`;
+  a2.click();
+  setTimeout(() => URL.revokeObjectURL(a2.href), 2000);
+  const ok = () => msgProf(`Contribution exportée (${a.length} mot${a.length > 1 ? "s" : ""}) : le fichier est enregistré et le texte est copié.`, "ok");
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, () => msgProf(`Fichier de contribution enregistré (${a.length} mots).`, "ok"));
+  else ok();
+}
+
+// ---------------- pioche dans la banque (créer une grille) ----------------
+const sansPrefixe = d => d.replace(/^\([^)]*\)\s*/, "").trim();
+const sansMatiere = (d, e) => d.startsWith("(" + e.matiere + ") ") ? d.slice(e.matiere.length + 3) : d;
+// état d'une entrée de la banque dans la liste : -1 (forme de base), n° de la forme, ou null
+function etatDans(lignes, e) {
+  const fs = formesDe(e);
+  for (const l of lignes) {
+    if (!l.cle) continue;
+    const d = sansMatiere(l.def, e);
+    const i = fs.findIndex(f => l.cle === normaliser(f.f) && d === defForme(e, f));
+    if (i >= 0) return i;
+    if (l.cle === normaliser(e.mot) && d === e.def.trim()) return -1;
+  }
+  return null;
+}
+function lignesListe() {
+  return $("liste").value.split("\n").map(raw => {
+    const i = raw.indexOf(":");
+    return i < 0 || raw.trim().startsWith("#") ? { raw } : { raw, cle: normaliser(raw.slice(0, i)), def: raw.slice(i + 1).trim() };
+  });
+}
+const ligneDe = (e, n) => {
+  const pre = $("piPrefixe").checked ? "(" + e.matiere + ") " : "";
+  const fo = n >= 0 ? formesDe(e)[n] : null;
+  return fo ? `${fo.f} : ${pre}${defForme(e, fo)}` : `${e.mot} : ${pre}${e.def}`;
+};
+function ecrireListe(lignes) { $("liste").value = lignes.map(l => l.raw).join("\n").replace(/^\n+/, ""); }
+function cocher(e, oui, n) {
+  const k = normaliser(e.mot);
+  const lignes = lignesListe().filter(l => l.cle !== k && etatDans([l], e) === null && (l.raw.trim() || l.cle));
+  if (oui) {
+    lignes.push({ raw: ligneDe(e, n) });
+    if (!$("titre").value.trim() && e.theme) $("titre").value = e.theme;
+  }
+  ecrireListe(lignes);
+  afficherPioche();
+}
+function afficherPioche() {
+  const tout = toutes();
+  remplirSelectMatieres($("piMatiere"), tout);
+  const mat = $("piMatiere").value, niv = $("piNiveau").value;
+  const themes = [...new Set(filtrer(tout, mat, niv, "", "").map(e => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  const vt = $("piTheme").value;
+  $("piTheme").innerHTML = `<option value="">Tous thèmes</option>` + themes.map(t => `<option>${echap(t)}</option>`).join("");
+  $("piTheme").value = themes.includes(vt) ? vt : "";
+  const groupes = grouper(filtrer(tout, mat, niv, $("piTheme").value, $("piCherche").value));
+  const lignes = lignesListe();
+  const etat = e => etatDans(lignes, e);
+  piocheVue = groupes;
+  $("piListe").innerHTML = groupes.length ? groupes.map((g, gi) => `<div class="mot-bloc"><span class="m">${echap(g.mot)}</span>` +
+    `${g.items.length > 1 ? ` <span class="nbdef">${g.items.length} définitions : cochez-en une</span>` : ""}` +
+    g.items.map((e, ei) => { const et = etat(e), fs = formesDe(e);
+      const fo = et !== null && et >= 0 ? fs[et] : null;
+      return `<div class="def-ligne${e.moi ? " moi" : ""}"><input type="checkbox" id="pi-${gi}-${ei}" data-g="${gi}" data-e="${ei}"${et !== null ? " checked" : ""}>
+      <label for="pi-${gi}-${ei}">${infos(e)} ${echap(fo ? sansPrefixe(defForme(e, fo)) : e.def)}</label>
+      ${et !== null && fs.length ? `<select class="forme" data-g="${gi}" data-e="${ei}" title="Forme utilisée dans la grille">
+        <option value="-1">${echap(e.mot)}</option>${fs.map((f, i) => `<option value="${i}"${i === et ? " selected" : ""}>${echap(f.f)} (${echap(f.t)})</option>`).join("")}</select>` : ""}</div>`; }).join("") + `</div>`).join("")
+    : `<div class="vide-msg">Aucun mot ne correspond. Ajoutez-en dans l'onglet « Banque de mots ».</div>`;
+  $("piListe").querySelectorAll("input[type=checkbox]").forEach(cb =>
+    (cb.onchange = () => cocher(piocheVue[cb.dataset.g].items[cb.dataset.e], cb.checked, -1)));
+  $("piListe").querySelectorAll("select.forme").forEach(sel =>
+    (sel.onchange = () => cocher(piocheVue[sel.dataset.g].items[sel.dataset.e], true, +sel.value)));
+}
+let piocheVue = [];
+function initPioche() {
+  ["piMatiere", "piNiveau", "piTheme"].forEach(id => ($(id).onchange = afficherPioche));
+  $("piCherche").oninput = afficherPioche;
+  $("liste").addEventListener("input", afficherPioche);
+  $("piTout").onclick = () => {
+    const lignes = lignesListe().filter(l => l.raw.trim() || l.cle);
+    piocheVue.forEach(g => { if (!lignes.some(l => l.cle === g.cle)) lignes.push({ raw: ligneDe(g.items[0], -1) }); });
+    if (!$("titre").value.trim() && $("piTheme").value) $("titre").value = $("piTheme").value;
+    ecrireListe(lignes); afficherPioche();
+  };
+  $("piVider").onclick = () => { if (!$("liste").value.trim() || confirm("Vider la liste de mots ?")) { $("liste").value = ""; afficherPioche(); } };
+  $("piPrefixe").onchange = () => {
+    const tout = toutes();
+    const lignes = lignesListe().map(l => {
+      if (!l.cle) return l;
+      for (const e of tout) {
+        const et = etatDans([l], e);
+        if (et !== null) return { raw: ligneDe(e, et), cle: l.cle, def: "" };
+      }
+      return l;
+    });
+    ecrireListe(lignes); afficherPioche();
+  };
+}
+function rafraichirTout() { afficherMesAjouts(); afficherBanque(); afficherPioche(); }
+
+// ---------------- onglets ----------------
+let retourJeu = false;   // en revenant d'une partie, l'élève retrouve son écran (code ou réglages)
+function ecran(nom) {
+  ["accueil", "prof", "editeur", "code", "eleve", "joueur"].forEach(id => $(id).classList.toggle("cache", id !== nom));
+  $("entete").classList.toggle("cache", nom === "accueil");
+  $("onglets").classList.toggle("cache", !["prof", "editeur", "code"].includes(nom));
+  const eleve = nom === "eleve";
+  $("modeNom").textContent = eleve ? "Élève" : "Prof";
+  $("modeNom").className = "mode" + (eleve ? "" : " prof");
+  if (eleve) vueEleve(vueEleve.courante && retourJeu ? vueEleve.courante : "portes");
+  retourJeu = false;
+  window.scrollTo(0, 0);
+}
+$("bAccueil").onclick = () => ecran("accueil");
+// Mot de passe du mode prof : seule son empreinte est dans le fichier (verrou contre les élèves, pas une vraie sécurité).
+// Pour le changer : demander à Claude, ou calculer empreinte("nouveau mot de passe") dans la console et remplacer la valeur.
+const MDP_EMPREINTE = "15j9df6mtva";
+function empreinte(t) {   // cyrb53
+  let h1 = 0xdeadbeef ^ 7, h2 = 0x41c6ce57 ^ 7;
+  for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const entrerProf = () => onglet(localStorage.getItem("motscroises:onglet") || "prof");
+$("porteProf").onclick = () => {
+  if (sessionStorage.getItem("motscroises:prof-ok") === MDP_EMPREINTE) return entrerProf();
+  $("mdp").value = ""; $("mdpErreur").textContent = "";
+  $("cadenas").classList.remove("cache");
+  $("mdp").focus();
+};
+$("bMdpAnnuler").onclick = () => $("cadenas").classList.add("cache");
+$("bMdpOk").onclick = () => {
+  if (empreinte($("mdp").value.trim()) !== MDP_EMPREINTE) { $("mdpErreur").textContent = "Mot de passe incorrect."; $("mdp").select(); return; }
+  sessionStorage.setItem("motscroises:prof-ok", MDP_EMPREINTE);
+  $("cadenas").classList.add("cache");
+  entrerProf();
+};
+$("mdp").addEventListener("keydown", e => { if (e.key === "Enter") $("bMdpOk").click(); if (e.key === "Escape") $("bMdpAnnuler").click(); });
+$("porteEleve").onclick = () => ecran("eleve");
+function onglet(nom) {
+  ecran(nom);
+  document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.onglet === nom));
+  localStorage.setItem("motscroises:onglet", nom);
+  if (nom === "editeur") { afficherPioche(); afficherApercu(); }
+  else if (nom === "code") afficherCode();
+  else { afficherBanque(); afficherMesAjouts(); }
+}
+document.querySelectorAll("#onglets button").forEach(b => (b.onclick = () => onglet(b.dataset.onglet)));
+
+// ---------------- mode élève ----------------
+const choixEl = { matiere: "", niveau: "", theme: "", taille: 10, regle: "entrainement" };
+const TAILLES = [["Petite", 6], ["Moyenne", 10], ["Grande", 15]];
+function puces(id, options, valeur, quand) {
+  $(id).innerHTML = options.map(([txt, v]) => `<button class="${v === valeur ? "oui" : ""}" data-v="${echap(String(v))}">${txt}</button>`).join("");
+  $(id).querySelectorAll("button").forEach(b => (b.onclick = () => quand(b.dataset.v)));
+}
+const reserveEleve = () => filtrer(toutes(), choixEl.matiere, choixEl.niveau, choixEl.theme, "");
+function afficherChoixEleve() {
+  const tout = toutes();
+  const mats = [...new Set(tout.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!mats.includes(choixEl.matiere)) choixEl.matiere = "";
+  const nivs = NIVEAUX.filter(n => filtrer(tout, choixEl.matiere, n, "", "").length);
+  if (!nivs.includes(choixEl.niveau)) choixEl.niveau = "";
+  const themes = [...new Set(filtrer(tout, choixEl.matiere, choixEl.niveau, "", "").map(e => e.theme).filter(Boolean))];
+  if (!themes.includes(choixEl.theme)) choixEl.theme = "";
+  // chaque choix : « Tous » par défaut, ou un paramètre choisi dans la fenêtre (overlay)
+  selecteur("elMatieres", "matiere", "Toutes les matières");
+  selecteur("elNiveaux", "niveau", "Tous les niveaux");
+  selecteur("elThemes", "theme", "Tous les thèmes");
+  puces("elTaille", TAILLES.map(([t, n]) => [`${t} (${n} mots)`, n]), choixEl.taille, v => { choixEl.taille = +v; afficherChoixEleve(); });
+  puces("elRegle", Object.entries(REGLES).map(([k, r]) => [r.nom, k]), choixEl.regle, v => { choixEl.regle = v; afficherChoixEleve(); });
+  $("elRegleTxt").textContent = REGLES[choixEl.regle].txt;
+  const n = grouper(reserveEleve()).length;
+  $("elDispo").textContent = n < 3 ? "Pas assez de mots pour ce choix : choisis autre chose." : `${n} mots disponibles pour ce choix.`;
+  $("bJouerEleve").disabled = n < 3;
+}
+const nbMots = (mat, niv, th) => grouper(filtrer(toutes(), mat, niv, th, "")).length;
+function selecteur(id, cle, tous) {
+  const v = choixEl[cle];
+  $(id).innerHTML = `<button class="sel${v ? " oui" : ""}"><span>${echap(v || tous)}</span>`
+    + (v ? `<span class="x" title="Revenir à « ${tous} »">✕</span>` : `<span>▾</span>`) + `</button>`;
+  $(id).querySelector("button").onclick = e => {
+    if (e.target.classList.contains("x")) { choixEl[cle] = ""; if (cle !== "theme") choixEl.theme = ""; afficherChoixEleve(); }
+    else ouvrirChoix(cle, tous);
+  };
+}
+let choixOuvert = null;
+function ouvrirChoix(cle, tous) {
+  choixOuvert = { cle, tous };
+  $("fcTitre").textContent = { matiere: "Choisis une matière", niveau: "Choisis ton niveau", theme: "Choisis un thème" }[cle];
+  $("voile").classList.remove("cache");
+  remplirChoix2();
+}
+function remplirChoix2() {
+  const { cle, tous } = choixOuvert;
+  const { matiere, niveau } = choixEl, tout = toutes();
+  const bouton = (txt, v, n) => `<button class="${choixEl[cle] === v ? "oui" : ""}" data-v="${echap(v)}">${echap(txt)}${n != null ? ` <small>(${n})</small>` : ""}</button>`;
+  let html = `<div class="puces">${bouton(tous, "", null)}</div>`;
+  if (cle === "matiere") {
+    const mats = [...new Set(tout.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+    html += `<div class="puces" style="margin-top:9px">${mats.map(m => bouton(m, m, nbMots(m, niveau, ""))).join("")}</div>`;
+  } else if (cle === "niveau") {
+    html += `<div class="puces" style="margin-top:9px">${NIVEAUX.filter(n => nbMots(matiere, n, "")).map(n => bouton(n, n, nbMots(matiere, n, ""))).join("")}</div>`;
+  } else {
+    // thèmes regroupés par matière, puis par niveau
+    const parMat = {};
+    filtrer(tout, matiere, niveau, "", "").forEach(e => {
+      if (!e.theme) return;
+      ((parMat[e.matiere] ||= {})[e.niveau] ||= new Set()).add(e.theme);
+    });
+    const mats = Object.keys(parMat).sort((a, b) => a.localeCompare(b, "fr"));
+    html += mats.map(m => NIVEAUX.filter(n => parMat[m][n]).map(n =>
+      `<h3>${matiere ? "" : echap(m) + " — "}${n}</h3><div class="puces">` +
+      [...parMat[m][n]].sort((a, b) => a.localeCompare(b, "fr")).map(t => bouton(t, t, nbMots(matiere || m, niveau || n, t))).join("") + `</div>`).join("")).join("")
+      || `<p class="vide-msg">Aucun thème trouvé.</p>`;
+  }
+  $("fcListe").innerHTML = html;
+  $("fcListe").querySelectorAll("button").forEach(b => (b.onclick = () => {
+    choixEl[cle] = b.dataset.v;
+    if (cle !== "theme") choixEl.theme = "";
+    fermerChoix(); afficherChoixEleve();
+  }));
+}
+function fermerChoix() { $("voile").classList.add("cache"); choixOuvert = null; }
+$("fcFermer").onclick = fermerChoix;
+$("voile").addEventListener("click", e => { if (e.target === $("voile")) fermerChoix(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && choixOuvert) fermerChoix(); });
+// ---------------- code de réglages (prof -> élèves), sans serveur ----------------
+// 8 caractères : matière (empreinte 12 bits), thème (16 bits), niveau, taille, règle + contrôle (mod 61) contre les fautes de frappe.
+const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+const CLES_REGLES = ["entrainement", "libre"];
+function hache(t, bits) {
+  if (!t) return 0;
+  let h = 2166136261;
+  for (const c of t) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % (2 ** bits - 1)) + 1;
+}
+function coder(r) {
+  let v = hache(r.matiere, 12);
+  v = v * 65536 + hache(r.theme, 16);
+  v = v * 8 + (r.niveau ? NIVEAUX.indexOf(r.niveau) + 1 : 0);
+  v = v * 4 + Math.max(0, TAILLES.findIndex(t => t[1] === r.taille));
+  v = v * 2 + Math.max(0, CLES_REGLES.indexOf(r.regle));
+  v = v * 64 + (v % 61);
+  let c = "";
+  for (let i = 0; i < 8; i++) { c = ALPHA[v % 32] + c; v = Math.floor(v / 32); }
+  return c.slice(0, 4) + "-" + c.slice(4);
+}
+function decoder(code) {
+  const c = code.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if (c.length !== 8 || [...c].some(x => !ALPHA.includes(x))) return { erreur: "Un code a 8 caractères, par exemple K7QD-M2XA." };
+  let v = 0;
+  for (const x of c) v = v * 32 + ALPHA.indexOf(x);
+  const chk = v % 64; v = Math.floor(v / 64);
+  if (v % 61 !== chk) return { erreur: "Ce code n'est pas valide : vérifie chaque caractère." };
+  const regle = CLES_REGLES[v % 2]; v = Math.floor(v / 2);
+  const taille = (TAILLES[v % 4] || TAILLES[1])[1]; v = Math.floor(v / 4);
+  const niv = v % 8; v = Math.floor(v / 8);
+  const hTh = v % 65536, hMat = Math.floor(v / 65536);
+  const tout = toutes();
+  const matiere = hMat ? [...new Set(tout.map(e => e.matiere))].find(m => hache(m, 12) === hMat) : "";
+  if (matiere === undefined) return { erreur: "Ce code vient d'une autre version du dictionnaire : demande le bon fichier à ton professeur." };
+  const niveau = niv ? NIVEAUX[niv - 1] || "" : "";
+  const theme = hTh ? [...new Set(filtrer(tout, matiere, niveau, "", "").map(e => e.theme))].find(t => hache(t, 16) === hTh) : "";
+  if (theme === undefined) return { erreur: "Ce code vient d'une autre version du dictionnaire : demande le bon fichier à ton professeur." };
+  return { matiere, niveau, theme, taille, regle, code: c.slice(0, 4) + "-" + c.slice(4) };
+}
+// côté prof
+const cdR = { matiere: "", niveau: "", theme: "", taille: 10, regle: "entrainement" };
+function options(sel, liste, val) { $(sel).innerHTML = liste.map(([t, v]) => `<option value="${echap(String(v))}"${String(v) === String(val) ? " selected" : ""}>${echap(t)}</option>`).join(""); }
+function afficherCode() {
+  const tout = toutes();
+  const mats = [...new Set(tout.map(e => e.matiere))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!mats.includes(cdR.matiere)) cdR.matiere = "";
+  options("cdMatiere", [["Toutes les matières", ""], ...mats.map(m => [m, m])], cdR.matiere);
+  const nivs = NIVEAUX.filter(n => filtrer(tout, cdR.matiere, n, "", "").length);
+  if (!nivs.includes(cdR.niveau)) cdR.niveau = "";
+  options("cdNiveau", [["Tous les niveaux", ""], ...nivs.map(n => [n, n])], cdR.niveau);
+  const themes = [...new Set(filtrer(tout, cdR.matiere, cdR.niveau, "", "").map(e => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
+  if (!themes.includes(cdR.theme)) cdR.theme = "";
+  options("cdTheme", [["Tous les thèmes", ""], ...themes.map(t => [t, t])], cdR.theme);
+  options("cdTaille", TAILLES.map(([t, n]) => [`${t} (${n} mots)`, n]), cdR.taille);
+  options("cdRegle", CLES_REGLES.map(k => [REGLES[k].nom, k]), cdR.regle);
+  $("cdRegleTxt").textContent = REGLES[cdR.regle].txt;
+  const n = grouper(filtrer(tout, cdR.matiere, cdR.niveau, cdR.theme, "")).length;
+  $("cdCode").textContent = coder(cdR);
+  $("cdDispo").textContent = n < 3 ? "⚠ Pas assez de mots pour ces réglages (3 au minimum)." : `${n} mots disponibles pour ces réglages.`;
+  $("cdDispo").style.color = n < 3 ? "#a01010" : "";
+}
+[["cdMatiere", "matiere"], ["cdNiveau", "niveau"], ["cdTheme", "theme"], ["cdTaille", "taille"], ["cdRegle", "regle"]].forEach(([id, k]) =>
+  ($(id).onchange = () => { cdR[k] = k === "taille" ? +$(id).value : $(id).value; afficherCode(); }));
+$("cdCopier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText($("cdCode").textContent); $("cdCopier").textContent = "Copié ✓"; setTimeout(() => ($("cdCopier").textContent = "Copier"), 1500); };
+// côté élève
+function vueEleve(v) {   // "portes" | "code" | "reglages"
+  $("elPortes").classList.toggle("cache", v !== "portes");
+  $("elPanCode").classList.toggle("cache", v !== "code");
+  $("elPanReglages").classList.toggle("cache", v !== "reglages");
+  vueEleve.courante = v;
+  if (v === "code") { $("elCodeMsg").textContent = ""; $("elCode").focus(); }
+  if (v === "reglages") afficherChoixEleve();
+}
+$("porteCode").onclick = () => vueEleve("code");
+$("porteReglages").onclick = () => vueEleve("reglages");
+document.querySelectorAll(".retour-choix").forEach(b => (b.onclick = () => vueEleve("portes")));
+$("bCodeOk").onclick = () => {
+  const r = decoder($("elCode").value);
+  if (r.erreur) { $("elCodeMsg").textContent = r.erreur; return; }
+  if (grouper(filtrer(toutes(), r.matiere, r.niveau, r.theme, "")).length < 3) { $("elCodeMsg").textContent = "Pas assez de mots pour ce code."; return; }
+  $("elCodeMsg").textContent = "";
+  grilleEleve(r);
+};
+$("elCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bCodeOk").click(); });
+
+function grilleEleve(reglages) {
+  const R = reglages && reglages.regle ? reglages : choixEl;
+  const groupes = grouper(filtrer(toutes(), R.matiere, R.niveau, R.theme, ""));
+  for (let i = groupes.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [groupes[i], groupes[j]] = [groupes[j], groupes[i]]; }
+  const pris = groupes.slice(0, R.taille), defs = {};
+  pris.forEach(g => {
+    const e = g.items[Math.floor(Math.random() * g.items.length)];
+    defs[g.cle] = (R.matiere ? "" : "(" + e.matiere + ") ") + e.def;
+  });
+  const { places } = disposer(Object.keys(defs));
+  const titre = [R.matiere || "Toutes matières", R.niveau, R.theme].filter(Boolean).join(" — ") + (R.code ? "  ·  code " + R.code : "");
+  lancerJeu(completer(titre, places, defs), "eleve", () => grilleEleve(R), R.regle);
+}
+$("bJouerEleve").onclick = () => grilleEleve();
+
+let courant = null;   // { titre, texte, places }  -> grille affichée dans l'aperçu
+const CLE_GRILLES = "motscroises:mesgrilles";
+
+function lireListe(texte) {
+  const defs = {}, avert = [];
+  texte.split("\n").forEach((ligne, k) => {
+    ligne = ligne.trim();
+    if (!ligne || ligne.startsWith("#")) return;
+    const i = ligne.indexOf(":");
+    if (i < 0) { avert.push(`ligne ${k + 1} sans « : » (ignorée)`); return; }
+    const mot = normaliser(ligne.slice(0, i)), def = ligne.slice(i + 1).trim();
+    if (mot.length < 2) { avert.push(`ligne ${k + 1} : mot trop court (ignoré)`); return; }
+    if (defs[mot] !== undefined) { avert.push(`${mot} est en double (seule la première ligne compte)`); return; }
+    if (!def) avert.push(`${mot} n'a pas de définition`);
+    defs[mot] = def;
+  });
+  return { defs, avert };
+}
+function message(html, type) { $("messages").innerHTML += `<p class="${type}">${html}</p>`; }
+
+function creer(nouvelle) {
+  $("messages").innerHTML = "";
+  const titre = $("titre").value.trim() || "Mots croisés";
+  const { defs, avert } = lireListe($("liste").value);
+  const mots = Object.keys(defs);
+  avert.forEach(a => message(echap(a), "attention"));
+  if (mots.length < 2) { message("Il faut au moins deux mots.", "erreur"); return; }
+  // on garde la disposition si la liste de mots n'a pas changé
+  let places = courant && courant.places;
+  const memes = places && places.map(p => p.mot).sort().join() === [...mots].sort().join();
+  let oublies = [];
+  if (nouvelle || !memes) {
+    const res = disposer(mots);
+    places = res.places; oublies = res.oublies;
+  }
+  courant = { titre, texte: $("liste").value, places };
+  if (oublies.length) message(`Non placés (aucune lettre commune possible) : <b>${oublies.join(", ")}</b>. Essayez « Autre disposition » ou changez de mot.`, "erreur");
+  else message(`${places.length} mots placés.`, "ok");
+  afficherApercu();
+  enregistrer();
+}
+function donnees() {
+  const { defs } = lireListe(courant.texte);
+  return completer(courant.titre, courant.places, defs);
+}
+function afficherApercu() {
+  if (!courant) { $("grilleApercu").style.setProperty("--C", 1); $("grilleApercu").innerHTML = `<p class="vide-msg" style="width:320px">Cochez des mots dans la banque, puis cliquez sur « Créer la grille ».</p>`; return; }
+  const md = modele(donnees());
+  const t = Math.max(18, Math.min(34, Math.floor(($("apercu").clientWidth - 40) / md.C)));
+  $("grilleApercu").style.setProperty("--ap", t + "px");
+  construire(md, $("grilleApercu"), { lettres: true, boutons: false });
+}
+
+// --- mes grilles (enregistrées dans ce navigateur)
+function lireGrilles() { try { return JSON.parse(localStorage.getItem(CLE_GRILLES)) || {}; } catch (e) { return {}; } }
+function enregistrer() {
+  if (!courant) return;
+  const g = lireGrilles();
+  g[courant.titre] = { ...courant, date: Date.now() };
+  localStorage.setItem(CLE_GRILLES, JSON.stringify(g));
+  localStorage.setItem(CLE_GRILLES + ":derniere", courant.titre);
+  remplirChoix(courant.titre);
+}
+function remplirChoix(choisi) {
+  const g = lireGrilles();
+  const noms = Object.keys(g).sort((a, b) => a.localeCompare(b, "fr"));
+  $("choixGrille").innerHTML = noms.map(n => `<option${n === choisi ? " selected" : ""}>${echap(n)}</option>`).join("")
+    || "<option>(aucune grille enregistrée)</option>";
+}
+function charger(nom) {
+  const x = lireGrilles()[nom];
+  if (!x) return;
+  courant = { titre: x.titre, texte: x.texte, places: x.places };
+  $("titre").value = x.titre; $("liste").value = x.texte;
+  $("messages").innerHTML = "";
+  localStorage.setItem(CLE_GRILLES + ":derniere", nom);
+  afficherApercu();
+  afficherPioche();
+}
+$("choixGrille").onchange = () => charger($("choixGrille").value);
+$("bNouvelle").onclick = () => {
+  courant = null; $("titre").value = ""; $("liste").value = ""; $("messages").innerHTML = "";
+  afficherApercu(); afficherPioche(); $("titre").focus();
+};
+$("bSupprimer").onclick = () => {
+  const nom = $("choixGrille").value, g = lireGrilles();
+  if (!g[nom] || !confirm(`Supprimer la grille « ${nom} » de ce navigateur ?`)) return;
+  delete g[nom];
+  localStorage.setItem(CLE_GRILLES, JSON.stringify(g));
+  const reste = Object.keys(g);
+  remplirChoix(reste[0]);
+  if (reste.length) charger(reste[0]); else $("bNouvelle").onclick();
+};
+$("bCreer").onclick = () => creer(false);
+$("bAutre").onclick = () => creer(true);
+
+const verifierCourant = () => {
+  if (!courant) { $("messages").innerHTML = ""; message("Cliquez d'abord sur « Créer la grille ».", "erreur"); return false; }
+  const titre = $("titre").value.trim() || "Mots croisés";
+  if ($("liste").value !== courant.texte || titre !== courant.titre) creer(false);
+  return true;
+};
+$("bJouer").onclick = () => { if (verifierCourant()) lancerJeu(donnees(), "editeur", null, "entrainement"); };
+$("bRetour").onclick = () => { jeu = null; document.title = "Mots croisés"; if (origineJeu === "eleve") { retourJeu = true; ecran("eleve"); } else onglet("editeur"); };
+$("bRejouer").onclick = () => relancer && relancer();
+
+// --- impression
+function imprimer(corrige) {
+  if (!verifierCourant()) return;
+  const data = donnees(), md = modele(data);
+  $("titreFiche").textContent = "Mots croisés : " + data.titre + (corrige ? " — corrigé" : "");
+  const cm = Math.min(0.85, 17.5 / md.C, 16 / md.R);
+  $("grilleFiche").style.setProperty("--cm", cm.toFixed(2) + "cm");
+  construire(md, $("grilleFiche"), { lettres: corrige, boutons: false });
+  const defs = sens => md.mots.filter(m => m.sens === sens).map(m => `<p><b>${m.n}.</b> ${echap(m.def)}</p>`).join("");
+  $("defsH").innerHTML = defs("H"); $("defsV").innerHTML = defs("V");
+  document.body.classList.add("impression");
+  window.print();
+}
+window.addEventListener("afterprint", () => document.body.classList.remove("impression"));
+$("bFiche").onclick = () => imprimer(false);
+$("bCorrige").onclick = () => imprimer(true);
+
+// --- fichier élève : cette même page, avec la grille dedans et sans l'éditeur
+$("bEleve").onclick = () => {
+  if (!verifierCourant()) return;
+  const json = JSON.stringify(donnees()).replace(/</g, "\\u003c");
+  const page = SOURCE.replace("</head>", `<script>window.GRILLE_ELEVE = ${json};<\/script>\n</head>`);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([page], { type: "text/html" }));
+  a.download = "mots-croises-" + normaliser(courant.titre).toLowerCase() + ".html";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+
+// --- LaTeX (format modeleb)
+function texte2tex(s) {
+  return s.replace(/\\/g, "\\textbackslash{}").replace(/([&%_#$])/g, "\\$1").replace(/\s*°/g, "\\,$^\\circ$").replace(/’/g, "'");
+}
+function latex(data) {
+  const md = modele(data);
+  const cote = Math.max(...[md.R, md.C]) <= 17 ? 0.8 : 0.65;
+  const L = [], f = x => x.toFixed(2);
+  const cs = Object.values(md.cases).sort((a, b) => a.r - b.r || a.c - b.c);
+  // grille pleine : cases vides en gris clair, cases fléchées en noir (lisible en noir et blanc)
+  for (let r = 0; r < md.R; r++) for (let c = 0; c < md.C; c++) {
+    const id = r + "," + c;
+    if (md.cases[id] || md.fleches[id]) continue;
+    L.push(`\\filldraw[fill=black!25,thick] (${c},${r}) rectangle (${c + 1},${r + 1});`);
+  }
+  for (const id in md.fleches) {
+    const [r, c] = id.split(",").map(Number);
+    L.push(`\\filldraw[fill=black,thick] (${c},${r}) rectangle (${c + 1},${r + 1});`);
+    if (md.fleches[id].length > 1) L.push(`\\draw[white,thick] (${c + 0.08},${r + 0.5}) -- (${c + 0.92},${r + 0.5});`);
+  }
+  cs.forEach(x => L.push(`\\draw[thick] (${x.c},${x.r}) rectangle (${x.c + 1},${x.r + 1});`));
+  cs.forEach(x => L.push(`\\ifcorrige\\node[text=red,font=\\Large\\bfseries] at (${x.c + 0.5},${f(x.r + 0.55)}) {${x.sol}};\\fi`));
+  // numéro blanc dans la case fléchée, pointe noire qui entre dans la première lettre
+  md.mots.forEach(m => {
+    const partage = md.fleches[m.depart].length > 1, { r, c, n } = m;
+    const police = partage ? "\\small\\bfseries" : "\\large\\bfseries";
+    if (m.sens === "H") {
+      const y = r + (partage ? 0.25 : 0.5);
+      L.push(`\\node[text=white,font=${police},inner sep=0pt] at (${f(c - 0.5)},${f(y)}) {${n}};`);
+      L.push(`\\fill (${c},${f(y - 0.17)}) -- (${f(c + 0.17)},${f(y)}) -- (${c},${f(y + 0.17)}) -- cycle;`);
+    } else {
+      const y = r - (partage ? 0.25 : 0.5);
+      L.push(`\\node[text=white,font=${police},inner sep=0pt] at (${f(c + 0.5)},${f(y)}) {${n}};`);
+      L.push(`\\fill (${f(c + 0.33)},${r}) -- (${f(c + 0.5)},${f(r + 0.17)}) -- (${f(c + 0.67)},${r}) -- cycle;`);
+    }
+  });
+  const defs = sens => md.mots.filter(m => m.sens === sens).map(m => `\\textbf{${m.n}.} ${texte2tex(m.def)}\\par\\smallskip`).join("\n");
+  return `\\documentclass[11pt]{article}
+% Mots croisés « ${data.titre} » — produit par l'appli Mots croisés
+% Corrigé : remplacer \\corrigefalse par \\corrigetrue
+\\PassOptionsToPackage{off}{auto-pst-pdf}
+\\input modeleb
+\\usepackage{hyperref}
+\\hypersetup{pdfprintscaling=None,hidelinks}
+\\def\\b{$\\bullet$ }
+\\usetikzlibrary{babel}
+\\newif\\ifcorrige \\corrigefalse
+\\begin{document}
+\\pagestyle{empty}
+\\vspace*{-0.8cm}
+
+\\fexo{Mots croisés : ${texte2tex(data.titre)}}{%
+\\begin{center}
+\\begin{tikzpicture}[x=${cote}cm,y=-${cote}cm]
+${L.join("\n")}
+\\end{tikzpicture}
+\\end{center}
+\\medskip
+\\begin{minipage}[t]{0.47\\linewidth}
+\\textbf{\\large Horizontalement $\\rightarrow$}\\par\\medskip
+${defs("H")}
+\\end{minipage}\\hfill
+\\begin{minipage}[t]{0.47\\linewidth}
+\\textbf{\\large Verticalement $\\downarrow$}\\par\\medskip
+${defs("V")}
+\\end{minipage}
+}
+
+\\end{document}
+`;
+}
+$("bLatex").onclick = async () => {
+  if (!verifierCourant()) return;
+  const tex = latex(donnees());
+  try { await navigator.clipboard.writeText(tex); $("messages").innerHTML = ""; message("Code LaTeX copié : collez-le dans un fichier .tex.", "ok"); }
+  catch (e) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([tex], { type: "text/plain" }));
+    a.download = "mots-croises-" + normaliser(courant.titre).toLowerCase() + ".tex";
+    a.click();
+  }
+};
+
+// =====================================================================
+//  Démarrage
+// =====================================================================
+if (window.GRILLE_ELEVE) {
+  ["accueil", "editeur", "prof", "code", "eleve", "entete"].forEach(id => $(id).remove());
+  lancerJeu(window.GRILLE_ELEVE, null);
+} else {
+  initProf();
+  initPioche();
+  const g = lireGrilles(), derniere = localStorage.getItem(CLE_GRILLES + ":derniere");
+  if (g[derniere]) { remplirChoix(derniere); charger(derniere); } else remplirChoix("");
+  rafraichirTout();
+  ecran("accueil");
+}
+window.addEventListener("resize", () => { if ($("editeur") && !$("editeur").classList.contains("cache")) afficherApercu(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+PARTI|Il s'en est allé, ou groupe politique.
+VOULU|Désiré.
+PRIE|Il implore.
+TOMBE|Il chute, ou dernière demeure.
+PREND|Il saisit.
+COUPS|De poing ou de théâtre.
+FOUS|Pièces d'échecs, ou insensés.
+VOYEZ|Vous apercevez.
+EFFET|La cause le précède.
+PRÊT|Paré, ou somme avancée.
+SINON|Autrement.
+HÔTEL|De ville, ou pour les vacances.
+GRÂCE|Élégance, ou pardon.
+SORT|Il quitte, ou destin.
+PARMI|Au milieu de.
+MONTE|Il grimpe.
+ASSIS|Pas debout.
+METS|Plats, ou je pose.
+GRAVE|Sérieux, ou pas aigu.
+SERAI|J'existerai.
+CRU|Pas cuit, ou il a fait confiance.
+TIRER|Tracer un trait, ou attirer.
+CESSE|Il arrête.
+CENT|Dix fois dix.
+BÉBÉ|Il fait ses dents.
+TENIR|Garder en main.
+TEL|___ père, ___ fils.
+AIMES|Tu adores.
+PAYER|Régler la note.
+ODEUR|Elle se sent.
+SAUF|Excepté, ou sain et ___.
+CLAIR|Pas sombre.
+DAME|Pièce d'échecs, ou femme.
+CHAUD|Pas froid.
+GAGNE|Il remporte.
+JOIE|Bonheur.
+AVIS|Opinion.
+GESTE|Mouvement de la main.
+FAIM|Elle creuse le ventre.
+SUJET|Il fait l'action, en grammaire.
+PIRE|Plus mauvais.
+BLEU|Couleur du ciel.
+NOIRE|Note qui vaut un temps.
+VENUE|Arrivée.
+SELON|D'après.
+SCÈNE|Du théâtre.
+BÊTE|Animal, ou sot.
+PLAN|Surface plate, ou carte.
+FRONT|Au-dessus des yeux.
+SÛRE|Certaine.
+CECI|Ce qui est ici.
+HONTE|Elle fait rougir.
+ROBE|Vêtement de soirée.
+COUPE|De cheveux, ou trophée.
+VINGT|Note maximale.
+BOUGE|Il remue.
+BOÎTE|Elle a un couvercle.
+FAUX|Pas vrai.
+TANTE|Sœur du père ou de la mère.
+SORS|Tu quittes la pièce.
+CAMP|De vacances.
+MURS|Ils ont des oreilles.
+AGIT|Il passe à l'action.
+CONNU|Célèbre.
+AMIE|Copine.
+TELLE|Pareille.
+FERAI|Je réaliserai.
+PHOTO|Cliché.
+JURE|Il promet solennellement.
+LÂCHE|Il laisse tomber, ou peureux.
+DENTS|Trente-deux chez l'adulte.
+GOÛT|L'un des cinq sens.
+TIENT|Il garde en main.
+AIMER|Adorer.
+AYANT|Possédant.
+IMAGE|Reflet, ou dessin.
+MOYEN|Ni grand ni petit.
+LIGNE|Droite ou brisée.
+GLACE|Eau gelée, ou miroir.
+SEULS|Sans personne, en nombre.
+DEVEZ|Vous êtes obligés.
+FINIR|Terminer.
+CHOIX|Il est difficile parfois.
+REÇU|Admis, ou ticket de caisse.
+HORS|En dehors de.
+FOLLE|Insensée.
+VRAIE|Pas fausse.
+HUIT|Couché, il dit l'infini.
+AURAI|Je posséderai.
+SENT|Il flaire.
+MISE|Posée, ou enjeu.
+CARTE|À jouer, ou de géographie.
+ADORE|Il aime beaucoup.
+POSTE|Bureau des lettres.
+VOLE|Il plane, ou il dérobe.
+JOLIE|Belle.
+CASSE|Il brise.
+VOIE|Chemin, ou rails.
+TROU|Il se creuse.
+RÔLE|D'acteur.
+SOYEZ|___ sages !
+TAS|Pile.
+SORTI|Parti dehors.
+PRISE|Électrique, ou capture.
+POSER|Déposer.
+NORD|Haut de la carte.
+IDÉES|Elles fusent.
+BONS|Pas mauvais, en nombre.
+RUES|Elles ont des numéros.
+SEPT|Jours de la semaine.
+CACHE|Il dissimule.
+PARS|Tu t'en vas.
+SANTÉ|À votre ___ !
+COURT|Pas long, ou il galope.
+FRAIS|Pas chaud, ou dépenses.
+IDIOT|Pas malin.
+POCHE|De pantalon.
+APPEL|Fait au début du cours.
+DURE|Pas molle, ou elle se prolonge.
+AURAS|Tu posséderas.
+PITIÉ|Compassion.
+JUGE|Il tranche.
+HIVER|Saison froide.
+SERAS|Tu existeras.
+CHAIR|Viande, ou de poule.
+VIS|Elle se serre au tournevis.
+FAITE|Réalisée.
+CROIT|Il pense.
+BANDE|De copains, ou dessinée.
+FOULE|Grand nombre de gens.
+FOI|Confiance.
+TENEZ|Prenez !
+TÉLÉ|Petit écran.
+LARGE|Pas étroit.
+DÉSIR|Envie.
+FILE|Il s'en va vite, ou d'attente.
+GRIS|Entre noir et blanc.
+GUÈRE|Pas beaucoup.
+CHÉRI|Bien-aimé.
+AILLE|Qu'il se rende.
+AVIEZ|Vous possédiez.
+VERT|Feu qui autorise.
+JETER|Lancer.
+HAUTE|Pas basse.
+ÉTANT|Existant.
+REPAS|Petit-déjeuner, déjeuner ou dîner.
+PONT|Il enjambe la rivière.
+ALLÉE|Chemin de parc.
+POIDS|Il se mesure sur la balance.
+REND|Il redonne.
+FORÊT|Beaucoup d'arbres.
+BALLE|De tennis.
+DOUX|Pas rugueux.
+TÂCHE|Travail à faire.
+RADIO|Elle diffuse, ou elle montre les os.
+LAIT|Blanc et nourrissant.
+SALON|Pièce pour recevoir.
+SAUVE|Il tire d'affaire.
+BEAUX|Pas laids, en nombre.
+OFFRE|Il donne.
+DOIGT|Il pointe.
+DANSE|Il valse.
+JOUES|Tu t'amuses, ou rondeurs du visage.
+RÊVES|Ils viennent la nuit.
+SERT|Il est utile.
+DOUCE|Pas rugueuse.
+JAUNE|Couleur du soleil.
+PÊCHE|Fruit, ou loisir au bord de l'eau.
+PLAGE|Sable au bord de l'eau.
+ARBRE|Il a ses racines.
+TORT|Contraire de raison.
+LEVER|Hausser, ou du soleil.
