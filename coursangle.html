@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les angles — cours</title>
+<style>
+  /* Mise en page reprise du cours LaTeX (décimaux) : bandeau de chapitre
+     rouge, titres I) rouges soulignés, blocs Définition / Propriété /
+     Exemple / Remarque aux couleurs habituelles, vocabulaire vert gras. */
+  :root{
+    --rouge:#b31b1b; --rouge-clair:#fbe6e6;
+    --vert:#2a6a2a;  --bleu:#1f3fb0; --orange:#c76400; --violet:#6a1fa8;
+    --encre:#1a1a1a; --trou:#9aa0a6;
+    --taille:22px;
+  }
+  *{box-sizing:border-box}
+  html{font-size:var(--taille)}
+  body{margin:0;background:#f1ead8;color:var(--encre);
+       font-family:"Latin Modern Roman","CMU Serif","Computer Modern",Cambria,"Times New Roman",serif;line-height:1.55}
+  main{max-width:1100px;margin:0 auto;padding:1.2rem 1.6rem 6rem}
+
+  .chapitre{background:var(--rouge-clair);border:2px solid var(--rouge);border-radius:14px;
+            text-align:center;padding:.5rem 1rem;margin:0 0 1rem;color:var(--rouge);font-weight:bold;font-size:1.6rem}
+  h2{color:var(--rouge);font-size:1.3rem;text-decoration:underline;text-underline-offset:5px;margin:1.6rem 0 .6rem}
+  .partie{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s ease}
+  .partie.ferme{grid-template-rows:0fr}
+  .partie>div{overflow:hidden;min-height:0}
+  .partie:not(.ferme)>div{overflow:visible}   /* sinon la barre du 1er bloc est coupée en haut */
+  h3{color:var(--rouge);font-size:1.08rem;text-decoration:underline;text-underline-offset:4px;margin:1.2rem 0 .5rem}
+
+  .boite{border:1.5px solid;border-radius:10px;padding:.45rem .8rem;margin:.7rem 0;background:#fff}
+  .boite>.etiquette{font-weight:bold}
+  .def{border-color:var(--vert)}    .def>.etiquette{color:var(--vert)}
+  .prop{border-color:var(--rouge)}  .prop>.etiquette{color:var(--rouge)}
+  .ex{border-color:var(--bleu)}     .ex>.etiquette{color:var(--bleu)}
+  .rem{border-color:var(--orange)}  .rem>.etiquette{color:var(--orange)}
+  .retrait{padding-left:2em}
+  .vocab{color:var(--vert);font-weight:bold}
+  p{margin:.35rem 0}
+  ul.puces{list-style:none;padding-left:0;margin:.3rem 0}
+  ul.puces>li{padding-left:1.1em;text-indent:-1.1em;margin:.25rem 0}
+  ul.puces>li::before{content:"• ";}
+
+  /* Notation d'angle : l'arc (le « chapeau ») au-dessus des trois lettres. */
+  .ang{position:relative;display:inline-block;font-style:italic;padding-top:.28em;line-height:1}
+  /* Le chapeau \widehat : un accent circonflexe étiré sur toutes les lettres. */
+  .ang::before{content:"";position:absolute;left:0;right:0;top:-.02em;height:.32em;background:currentColor;
+               -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 18 L50 1 L100 18 L100 20 L50 5 L0 20 Z'/%3E%3C/svg%3E") no-repeat center/100% 100%;
+                       mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 20' preserveAspectRatio='none'%3E%3Cpath d='M0 18 L50 1 L100 18 L100 20 L50 5 L0 20 Z'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+  .pt{font-style:italic}
+
+  /* Révélation. Un « trou » garde la place du mot (souligné), un « bloc »
+     garde sa hauteur : rien ne bouge quand on révèle. */
+  .trou{border-bottom:2px solid var(--trou);border-radius:0;cursor:pointer;padding:0 .15em}
+  .trou:not(.vu){color:transparent}
+  .trou:not(.vu) *{color:transparent!important;border-color:transparent!important}
+  .trou.vu{border-bottom-color:transparent}
+  .trou.dernier{animation:apparait .5s ease}
+
+  /* Blocs : vide (cadre vide, même hauteur), titre (étiquette seule), contenu. */
+  .blk{position:relative;border-radius:10px}
+  /* Pas d'espace fantôme : un bloc vide ne prend aucune place ; s'il est actif,
+     juste une fine ligne pointillée qui porte sa barre. */
+  .blk.vide:not(.actif){display:none}
+  .blk.vide.actif{min-height:1.4rem;outline:1.5px dashed #c9bc9c;outline-offset:2px;margin:.9rem 0 .4rem}
+  .blk.vide>*:not(.barre){display:none}
+  .blk.titre:has(>.dessin){outline:1.5px dashed #dfe2e5;outline-offset:2px}
+  .blk.titre .boite{color:transparent;max-height:2.3em;overflow:hidden}
+  .blk.titre .boite *{color:transparent!important;border-color:transparent!important}
+  .blk.titre .boite>.etiquette, .blk.titre .boite>.etiquette *{color:inherit!important}
+  .blk.titre .def>.etiquette{color:var(--vert)!important}  .blk.titre .prop>.etiquette{color:var(--rouge)!important}
+  .blk.titre .ex>.etiquette{color:var(--bleu)!important}   .blk.titre .rem>.etiquette{color:var(--orange)!important}
+  .blk.titre>.dessin{display:none}
+  .blk.titre[data-nom]:not([data-nom=""]){min-height:1.6rem}
+  .blk.titre[data-nom]:not([data-nom=""])::before{content:attr(data-nom);position:absolute;left:.6rem;top:.3rem;z-index:1;
+       font-family:system-ui,sans-serif;font-size:.65rem;color:#888}
+  .blk.titre table.natures tr:not(:first-child){display:none}
+  /* Une rangée de figures dont aucun bloc n'est visible ne prend pas de place. */
+  .figure:not(:has(.blk:not(.vide), .blk.actif)){display:none}
+
+  .blk.actif{box-shadow:-4px 0 0 0 rgba(13,71,161,.18)}
+  /* La barre attachée au bloc actif : discrète, en haut à droite. */
+  .barre{position:absolute;right:.2rem;bottom:100%;margin-bottom:.15rem;z-index:6;display:flex;gap:.15rem;align-items:center;visibility:visible;
+       font-family:system-ui,sans-serif;font-size:.5rem;background:#fff;border:1px solid #d5d9de;border-radius:7px;padding:.1rem .2rem;
+       opacity:.45;transition:opacity .2s}
+  .blk:not(.actif)>.barre{display:none}
+  .barre:hover{opacity:1}
+  .barre button:disabled{opacity:.35;cursor:default}
+  .barre button{font:inherit;cursor:pointer;border:1px solid #c9ced4;background:#fff;border-radius:5px;padding:.05rem .4rem;color:#333}
+  .barre button.on{background:#0d47a1;border-color:#0d47a1;color:#fff}
+  .barre .sep{width:.4rem}
+  body.eleve .barre, body.eleve #cmd>:not(#bEleve):not(#bQcm):not(#bilan):not(#bRecom){display:none}
+  /* ---- Accueil : choix du mode ---- */
+  #accueil{position:fixed;inset:0;background:#f1ead8;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem}
+  #accueil.on{display:flex}
+  .acTitre{background:var(--rouge-clair);border:2px solid var(--rouge);border-radius:14px;color:var(--rouge);font-weight:bold;font-size:1.6rem;padding:.4rem 2.5rem}
+  .acQuestion{font-weight:bold;margin:1.4rem 0 1rem}
+  .acChoix{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;max-width:1000px}
+  .acChoix button{all:unset;cursor:pointer;background:#fff;border:2px solid #d8cfb8;border-radius:14px;padding:1rem 1.2rem;width:15rem;display:flex;flex-direction:column;gap:.4rem;position:relative}
+  .acChoix button:hover,.acChoix button:focus-visible{border-color:var(--vert)}
+  .acChoix b{color:var(--vert);font-size:1.15rem}
+  .acChoix span{font-size:.75rem;color:#555}
+  #acOnglet{margin-top:1.4rem;font:inherit;font-size:.85rem;background:#fff;border:1.5px solid #d8cfb8;border-radius:8px;padding:.35rem .9rem;cursor:pointer;color:#555}
+  #acOnglet:hover{border-color:var(--vert);color:var(--vert)}
+  .acChoix kbd{position:absolute;top:.6rem;right:.8rem;font-family:system-ui,sans-serif;font-size:.55rem;color:#a89f88;border:1px solid #d8cfb8;border-radius:4px;padding:0 .3rem}
+  /* ---- QCM ---- */
+  #qcm{position:fixed;inset:0;background:#f1ead8;display:none;z-index:40;overflow:auto}
+  #qcm.on{display:block}
+  #qcmCorps{max-width:900px;margin:3.2rem auto 2rem;padding:0 1.5rem}
+  #qcmFermer{position:fixed;top:1rem;right:1rem;font:inherit;font-size:.7rem;cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:8px;padding:.2rem .7rem;z-index:41}
+  .qtitre{color:var(--rouge);font-weight:bold;font-size:1.3rem;margin-bottom:.8rem}
+  .qcarte{background:#fff;border:1.5px solid var(--vert);border-radius:12px;padding:1rem 1.4rem}
+  .qnum{font-family:system-ui,sans-serif;font-size:.6rem;color:#8a7f66;margin-bottom:.5rem}
+  .qenonce{font-weight:bold;margin-bottom:.9rem}
+  .qfig svg{width:9rem;height:auto;display:block;margin:0 auto .9rem}
+  .qchoix{display:flex;flex-direction:column;gap:.55rem}
+  .qchoix button{all:unset;cursor:pointer;border:1.5px solid #c9bc9c;border-radius:10px;padding:.45rem .9rem;background:#fff}
+  .qchoix button:hover{border-color:#555}
+  .qchoix button b{color:var(--bleu);margin-right:.6rem}
+  .qchoix button.bon{background:#e3f2e3;border-color:var(--vert)}
+  .qchoix button.faux{background:#fbe6e6;border-color:var(--rouge)}
+  .qchoix.fini button{cursor:default}
+  .qautre{color:var(--vert);font-weight:bold;font-size:.75rem}
+  .qbas{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-top:1rem;font-family:system-ui,sans-serif;font-size:.65rem;color:#6b6250}
+  .qbtn{font:inherit;font-family:system-ui,sans-serif;font-size:.7rem;cursor:pointer;border:1px solid #999;background:#fff;border-radius:8px;padding:.3rem .9rem}
+  .qbtn.go{background:var(--vert);border-color:var(--vert);color:#fff}
+  .qparties label{display:flex;align-items:center;gap:.6rem;background:#fff;border:1.5px solid #d8cfb8;border-radius:10px;padding:.4rem .8rem;margin:.45rem 0;cursor:pointer}
+  .qparties input{width:1.1rem;height:1.1rem}
+  .qparties small{margin-left:auto;font-family:system-ui,sans-serif;font-size:.6rem;color:#8a7f66}
+  body.eleve .blk.actif{box-shadow:none}
+  body.eleve h2{pointer-events:none}
+  /* mode élève : on clique un trou pour voir le mot, puis on dit si on le savait */
+  body.eleve .trou.su{background:#e2f1e3;color:#1b5e20;border-radius:4px}
+  body.eleve .trou.pasSu{background:#fde8d4;color:#a84300;border-radius:4px}
+  #choix{position:absolute;z-index:30;display:none;gap:.3rem;background:#fff;border:1px solid #bbb;border-radius:8px;
+         padding:.25rem;box-shadow:0 3px 10px rgba(0,0,0,.18);font-size:.85rem}
+  #choix.on{display:flex}
+  #choix button{font:inherit;cursor:pointer;border:1px solid #bbb;border-radius:6px;padding:.15rem .5rem;background:#fff}
+  #choix .oui{border-color:#2e7d32;color:#1b5e20}
+  #choix .non{border-color:#c75b00;color:#a84300}
+  #bilan,#bRecom{display:none}
+  body.eleve #bilan, body.eleve #bRecom{display:inline-block}
+  #bilan{font-size:.85rem;color:#333;padding:0 .3rem}
+  @keyframes apparait{from{background:#fff4c2}to{background:transparent}}
+
+  /* Espaces blancs pour écrire au tableau : fermés, juste un petit crayon ;
+     ouverts, une zone blanche (cadre très léger, invisible de loin). */
+  .ecrire{position:relative;margin:.3rem 0}
+  .ecrire>.zone{height:var(--h,160px);background:#fff;border:1px dashed #d8cfb8;border-radius:8px;position:relative}
+  .ecrire>.zone>.suppr{all:unset;position:absolute;right:.3rem;top:.1rem;cursor:pointer;font-family:system-ui,sans-serif;font-size:.7rem;color:#c0c4c8}
+  .ecrire>.zone>.suppr:hover{color:#b31b1b}
+  .ecrire>.zone>.taille{position:absolute;left:0;right:0;bottom:0;height:14px;cursor:ns-resize;
+       display:flex;align-items:center;justify-content:center;touch-action:none}
+  .ecrire>.zone>.taille::before{content:"";width:60px;height:4px;border-radius:2px;background:#e2e5e8}
+  .ecrire>.zone>.taille:hover::before{background:#9aa0a6}
+  .ecrire>.zone>.haut{position:absolute;right:.4rem;bottom:14px;font-family:system-ui,sans-serif;font-size:.5rem;color:#c0c4c8}
+
+  /* Tableau des natures */
+  table.natures{background:#fff;border-collapse:collapse;width:100%;table-layout:fixed;margin:.6rem 0;font-size:.85rem}
+  table.natures th,table.natures td{border:1.2px solid #333;padding:.35rem;text-align:center;vertical-align:middle}
+  table.natures th{color:var(--vert)}
+  table.natures td:first-child,table.natures th:first-child{font-weight:bold;color:var(--encre);width:15%}
+  table.natures .trou{display:inline-block;line-height:1.3}
+  table.natures svg{width:100%;max-width:120px;height:auto;display:block;margin:auto}
+
+  /* Figures */
+  .figure{display:flex;gap:1.2rem;align-items:flex-start;flex-wrap:wrap}
+  .figure>.texte{flex:1 1 420px;min-width:0}
+  .figure.paire{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:1.2rem;align-items:start}
+  .figure.paire>div{margin:0}
+  .figure.paire .boite.ex{margin-top:0}
+  .figure.paire svg.fig{display:block;width:100%}
+  .figure>.dessin{flex:0 0 auto;width:434px;max-width:100%}
+  svg.fig{max-width:100%;height:auto;border:1.5px solid #333;background:#fff;touch-action:none;user-select:none}
+  svg.fig .poignee{cursor:grab}
+  .reglage{font-family:system-ui,sans-serif;font-size:.65rem;color:#555;display:flex;gap:.5em;align-items:center;margin-top:.3rem}
+  .reglage input[type=range]{width:220px}
+  .reglage{flex-wrap:wrap}
+  .boutonsFig{margin-left:auto;display:inline-flex;gap:.4rem;white-space:nowrap}
+  .boutonsFig .rapp{margin-left:0}
+  .rapp{font:inherit;cursor:pointer;border:1px solid #b0b8c8;background:#fff;border-radius:6px;padding:.05rem .5rem;margin-left:auto}
+  .rapp.actif{background:#0d47a1;color:#fff;border-color:#0d47a1}
+
+  /* Barre de commandes : discrète, en bas à droite. */
+  #cmd{position:fixed;right:.6rem;bottom:.6rem;display:flex;gap:.3rem;align-items:center;
+       font-family:system-ui,sans-serif;font-size:.55rem;opacity:.25;transition:opacity .2s;background:#fff;
+       padding:.25rem .35rem;border:1px solid #ddd;border-radius:8px}
+  #cmd:hover{opacity:1}
+  #cmd button{font:inherit;cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:6px;padding:.15rem .45rem}
+  #cmd button:disabled{opacity:.35;cursor:default}
+  #cpt{color:#777;min-width:4.5em;text-align:center}
+  #aide{position:fixed;inset:0;background:rgba(255,255,255,.97);display:none;align-items:center;justify-content:center;
+        font-family:system-ui,sans-serif;font-size:.8rem;z-index:20}
+  #aide.on{display:flex}
+  #fermerAide{position:absolute;top:1rem;right:1rem;font:inherit;font-size:.8rem;cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:8px;padding:.2rem .7rem}
+  #fermerAide:hover{border-color:#555}
+  #aide table td{padding:.2rem .8rem}
+  #aide kbd{border:1px solid #999;border-radius:4px;padding:0 .35em;background:#f6f6f6}
+  #blanc{position:fixed;inset:0;background:#fff;display:none;z-index:30}
+  #blanc.on{display:block}
+</style>
+</head>
+<body>
+<main>
+
+<div class="chapitre">Les angles</div>
+
+<!-- ===================================================== -->
+<h2>0) Rappel : les demi-droites</h2>
+
+<div class="figure">
+  <div class="texte">
+    <div class="boite def">
+      <span class="etiquette">Notation [<span class="pt">AB</span>) : </span>
+      la demi-droite d’origine <span class="pt">A</span> qui passe par <span class="pt">B</span> se note
+      <span class="trou r">[<span class="pt">AB</span>)</span>.
+      <ul class="puces retrait">
+        <li>le crochet est du côté de <span class="trou r">l’origine <span class="pt">A</span></span> ;</li>
+        <li>la parenthèse est du côté où la demi-droite <span class="trou r">ne s’arrête pas</span>.</li>
+      </ul>
+    </div>
+    <div class="boite rem">
+      <span class="etiquette">Notation [<span class="pt">Ax</span>) : </span>
+      on peut aussi nommer une demi-droite avec une petite lettre écrite au bout du tracé :
+      [<span class="pt">Ax</span>) est la demi-droite d’origine <span class="pt">A</span> qui part
+      <span class="trou r">du côté de la lettre <span class="pt">x</span></span>.
+      <ul class="puces retrait">
+        <li><span class="pt">x</span> <span class="trou r"><span class="vocab">n’est pas un point</span></span> :
+          on ne met pas de croix, on ne peut pas mesurer de longueur « <span class="pt">Ax</span> » ;</li>
+        <li><span class="pt">x</span> indique seulement <span class="trou r">la direction et le sens</span> dans lesquels la demi-droite se prolonge.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="dessin volet r" data-titre="figure">
+    <button class="replier" title="Replier">▴</button><div class="contenu">
+    <svg class="fig" id="figDD" aria-label="Demi-droites [AB) et [Ax)"></svg>
+    <div class="reglage">On peut déplacer <i>A</i> et <i>B</i>.</div>
+  </div></div>
+</div>
+
+
+<!-- ===================================================== -->
+<h2>I) Angle : définition et notation</h2>
+
+    <div class="boite def">
+      <span class="etiquette">Définition : </span>
+      deux demi-droites <span class="trou r">de même origine</span> forment un <span class="vocab">angle</span>. Ce mot désigne :
+      <ul class="puces retrait">
+        <li>soit la <span class="trou r">portion de plan</span>, infinie, délimitée par ces deux demi-droites ;</li>
+        <li>soit leur <span class="trou r">écartement</span> : c’est une <span class="trou r">grandeur</span>, qu’on peut comparer et mesurer.</li>
+      </ul>
+      <ul class="puces retrait">
+        <li>l’origine commune est le <span class="trou r"><span class="vocab">sommet</span></span> de l’angle ;</li>
+        <li>les deux demi-droites sont les <span class="trou r"><span class="vocab">côtés</span></span> de l’angle.</li>
+      </ul>
+    </div>
+    <div class="boite prop">
+      <span class="etiquette">Mesure : </span>
+      la mesure d’un angle s’exprime en <span class="trou r"><span class="vocab">degrés</span> (°)</span> ; on la lit avec un <span class="trou r">rapporteur</span>.
+    </div>
+
+<div class="figure paire">
+  <div class="texte volet r" data-titre="exemple avec des points" style="flex:1 1 400px">
+    <button class="replier" title="Replier">▴</button><div class="contenu">
+    <div class="boite ex" data-egal="ex">
+      <span class="etiquette">Exemple : </span>
+      sommet : <span class="trou r"><span class="pt">A</span></span> ; côtés : <span class="trou r">[<span class="pt">AB</span>)</span> et <span class="trou r">[<span class="pt">AC</span>)</span>.<br>
+      L’angle se note <span class="trou r"><span class="ang">BAC</span></span> ou <span class="trou r"><span class="ang">CAB</span></span>,
+      et parfois simplement <span class="ang">A</span> s’il n’y a pas d’ambiguïté.
+    </div>
+    <svg class="fig" id="figBAC" aria-label="Angle BAC : déplacer C"></svg>
+    <div class="reglage" data-egal="reg">On peut déplacer <i>A</i>, <i>B</i> et <i>C</i>.
+      <label><input type="checkbox" id="secteurBAC" checked> portion de plan</label></div>
+    <p class="retrait">Ici, <span class="ang">BAC</span> = <span class="trou r" id="mesureBAC">44°</span></p>
+    </div>
+  </div>
+  <div class="texte volet r" data-titre="exemple avec des demi-droites" style="flex:1 1 400px">
+    <button class="replier" title="Replier">▴</button><div class="contenu">
+    <div class="boite ex" data-egal="ex">
+      <span class="etiquette">Exemple : </span>
+      sommet : <span class="trou r"><span class="pt">O</span></span> ; côtés : <span class="trou r">[<span class="pt">Ox</span>)</span> et <span class="trou r">[<span class="pt">Oz</span>)</span>.<br>
+      L’angle se note <span class="trou r"><span class="ang">xOz</span></span> ou <span class="trou r"><span class="ang">zOx</span></span>, et parfois <span class="ang">O</span>.
+    </div>
+    <svg class="fig" id="figXOY" aria-label="Angle xOz"></svg>
+    <div class="reglage" data-egal="reg">On peut déplacer <i>O</i> et tourner les côtés.</div>
+    <p class="retrait">Ici, <span class="ang">xOz</span> = <span class="trou r" id="mesureXOY">128°</span></p>
+    </div>
+  </div>
+</div>
+
+<div class="boite def">
+  <span class="etiquette">Notation : </span>
+  on écrit trois lettres surmontées d’un <span class="trou r">chapeau</span> ;
+  la lettre du <span class="trou r"><span class="vocab">sommet</span> est toujours au milieu</span>.
+</div>
+
+<!-- ===================================================== -->
+<h2>II) Nature d’un angle</h2>
+
+<table class="natures">
+  <tr><td>Figure</td>
+    <td><svg viewBox="0 0 120 120"><rect x="2" y="2" width="116" height="116" fill="none" stroke="#333" stroke-width="2"/><path d="M60 60 L115 60 M60 60 L115 59" stroke="#111" stroke-width="3"/><circle cx="60" cy="60" r="3.5" fill="#3a5bd9"/></svg></td>
+    <td><svg viewBox="0 0 120 120"><rect x="2" y="2" width="116" height="116" fill="none" stroke="#333" stroke-width="2"/><path d="M60 60 L72 60 A12 12 0 0 0 66.9 50.2 Z" fill="#d8ead8" stroke="#2a6a2a"/><path d="M60 60 L115 60 M60 60 L95 10" stroke="#111" stroke-width="3"/><circle cx="60" cy="60" r="3.5" fill="#3a5bd9"/></svg></td>
+    <td><svg viewBox="0 0 120 120"><rect x="2" y="2" width="116" height="116" fill="none" stroke="#333" stroke-width="2"/><path d="M60 60 L72 60 L72 48 L60 48 Z" fill="#d8ead8" stroke="#2a6a2a" stroke-width="2"/><path d="M60 60 L115 60 M60 60 L60 5" stroke="#111" stroke-width="3"/><circle cx="60" cy="60" r="3.5" fill="#3a5bd9"/></svg></td>
+    <td><svg viewBox="0 0 120 120"><rect x="2" y="2" width="116" height="116" fill="none" stroke="#333" stroke-width="2"/><path d="M60 60 L72 60 A12 12 0 0 0 51.5 51.5 Z" fill="#d8ead8" stroke="#2a6a2a"/><path d="M60 60 L115 60 M60 60 L18 18" stroke="#111" stroke-width="3"/><circle cx="60" cy="60" r="3.5" fill="#3a5bd9"/></svg></td>
+    <td><svg viewBox="0 0 120 120"><rect x="2" y="2" width="116" height="116" fill="none" stroke="#333" stroke-width="2"/><path d="M60 60 L76 60 A16 16 0 0 0 44 60 Z" fill="#d8ead8" stroke="#2a6a2a"/><path d="M5 60 L115 60" stroke="#111" stroke-width="3"/><circle cx="60" cy="60" r="3.5" fill="#3a5bd9"/></svg></td>
+    
+  </tr>
+  <tr><td>Nature</td>
+    <td><span class="trou r"><span class="vocab">nul</span></span></td>
+    <td><span class="trou r"><span class="vocab">aigu</span></span></td>
+    <td><span class="trou r"><span class="vocab">droit</span></span></td>
+    <td><span class="trou r"><span class="vocab">obtus</span></span></td>
+    <td><span class="trou r"><span class="vocab">plat</span></span></td></tr>
+  <tr><td>Mesure</td>
+    <td><span class="trou r">0°</span></td>
+    <td><span class="trou r">entre 0° et 90°</span></td>
+    <td><span class="trou r">90°</span></td>
+    <td><span class="trou r">entre 90° et 180°</span></td>
+    <td><span class="trou r">180°</span></td></tr>
+  <tr><td>Position des côtés</td>
+    <td>confondus</td>
+    <td></td>
+    <td>perpendiculaires</td>
+    <td></td>
+    <td>dans le prolongement l’un de l’autre</td></tr>
+</table>
+
+<!-- ===================================================== -->
+<h2>III) Bissectrice d’un angle</h2>
+
+<div class="figure">
+  <div class="texte">
+    <div class="boite def">
+      <span class="etiquette">Définition : </span>
+      deux angles sont <span class="vocab">adjacents</span> s’ils ont <span class="trou r">le même sommet</span>,
+      <span class="trou r">un côté commun</span>, et s’ils sont situés <span class="trou r">de part et d’autre</span> de ce côté.
+    </div>
+  </div>
+  <div class="dessin volet r" data-titre="angles adjacents">
+    <button class="replier" title="Replier">▴</button><div class="contenu">
+    <svg class="fig" id="figAdj" aria-label="Angles adjacents xOy et yOz"></svg>
+    <div class="reglage">On peut déplacer <i>O</i> et tourner les trois côtés.</div>
+  </div></div>
+</div>
+
+<div class="figure">
+  <div class="texte">
+    <div class="boite def">
+      <span class="etiquette">Définition : </span>
+      la <span class="vocab">bissectrice</span> d’un angle est la <span class="trou r">demi-droite</span> qui partage cet angle
+      en <span class="trou r">deux angles adjacents de même mesure</span>.
+    </div>
+    <p class="retrait">Si [<span class="pt">Oz</span>) est la bissectrice de <span class="ang">xOy</span> :
+      <span class="trou r"><span class="ang">xOz</span> = <span class="ang">zOy</span> = <span class="ang">xOy</span> ÷ 2</span></p>
+    <div class="volet r" data-titre="remarque"><button class="replier" title="Replier">▴</button><div class="contenu">
+    <div class="boite rem">
+      <span class="etiquette">Remarque : </span>
+      on dit aussi que la <em>droite</em> (<span class="pt">Oz</span>) est la bissectrice de <span class="ang">xOy</span> ;
+      on sous-entend alors que [<span class="pt">Oz</span>) est à l’intérieur de l’angle.
+    </div></div></div>
+    <div class="volet r" data-titre="exemple"><button class="replier" title="Replier">▴</button><div class="contenu">
+    <div class="boite ex">
+      <span class="etiquette">Exemple : </span>
+      <span class="ang">xOy</span> mesure 80°. Sa bissectrice [<span class="pt">Ot</span>) le partage en deux :
+      <span class="trou r">80° ÷ 2 = 40°</span>, donc
+      <span class="trou r"><span class="ang">xOt</span> = <span class="ang">tOy</span> = 40°</span>.
+      On code les deux angles de même mesure <span class="trou r">avec le même codage</span>.
+    </div></div></div>
+  </div>
+  <div class="dessin volet r" data-titre="figure : la bissectrice" data-montre="bis">
+    <button class="replier" title="Replier">▴</button><div class="contenu">
+    <svg class="fig" id="figBis" aria-label="Bissectrice de xOy"></svg>
+    <div class="reglage">On peut déplacer <i>O</i>, tourner [<i>Ox</i>) et [<i>Oy</i>) : la bissectrice suit.</div>
+  </div></div>
+</div>
+
+<!-- ===================================================== -->
+<h2>IV) Angles supplémentaires, angles opposés par le sommet</h2>
+
+<div class="figure">
+  <div class="texte">
+    <div class="boite def">
+      <span class="etiquette">Définition : </span>
+      deux angles sont <span class="vocab">supplémentaires</span> si la somme de leurs mesures est égale à
+      <span class="trou r">180°</span>.
+    </div>
+    <div class="volet r" data-titre="exemple"><button class="replier" title="Replier">▴</button><div class="contenu">
+    <div class="boite ex">
+      <span class="etiquette">Exemple : </span>
+      <span class="ang">xAB</span> et <span class="ang">BAC</span> sont adjacents et leurs côtés [<span class="pt">Ax</span>) et [<span class="pt">AC</span>)
+      sont dans le prolongement l’un de l’autre : ensemble, ils forment <span class="trou r">un angle plat</span>.
+      Leurs mesures ont pour somme <span class="trou r">180°</span> : ils sont supplémentaires.
+    </div></div></div>
+  </div>
+  <div class="dessin volet r" data-titre="figure">
+    <button class="replier" title="Replier">▴</button><div class="contenu">
+    <svg class="fig" id="figSup" aria-label="Angles supplémentaires"></svg>
+    <div class="reglage">On peut déplacer <i>A</i> et <i>B</i>.</div>
+  </div></div>
+</div>
+
+<div class="figure">
+  <div class="texte">
+    <div class="boite def">
+      <span class="etiquette">Définition : </span>
+      deux angles sont <span class="vocab">opposés par le sommet</span> s’ils ont <span class="trou r">le même sommet</span>,
+      ne sont <span class="trou r">pas adjacents</span> et sont formés par <span class="trou r">deux droites sécantes</span>.
+    </div>
+    <div class="boite prop">
+      <span class="etiquette">Propriété : </span>
+      deux angles opposés par le sommet ont <span class="trou r">la même mesure</span>.
+    </div>
+    <div class="volet r" data-titre="exemple"><button class="replier" title="Replier">▴</button><div class="contenu">
+    <div class="boite ex">
+      <span class="etiquette">Exemple : </span>
+      les droites (<span class="pt">AB</span>) et (<span class="pt">CD</span>) se coupent en <span class="pt">O</span>.
+      <span class="ang">AOD</span> et <span class="ang">BOC</span> sont opposés par le sommet, donc
+      <span class="trou r"><span class="ang">AOD</span> = <span class="ang">BOC</span></span> ;
+      de même <span class="trou r"><span class="ang">AOC</span> = <span class="ang">BOD</span></span>.
+    </div></div></div>
+  </div>
+  <div class="dessin volet r" data-titre="figure">
+    <button class="replier" title="Replier">▴</button><div class="contenu">
+    <svg class="fig" id="figOpp" aria-label="Angles opposés par le sommet"></svg>
+    <div class="reglage">On peut déplacer <i>O</i>, <i>A</i> et <i>D</i> : les mesures opposées restent égales.</div>
+  </div></div>
+</div>
+
+</main>
+
+<div id="cmd">
+  <button id="bPrec" title="Cacher la dernière partie">◀</button>
+  <span id="cpt"></span>
+  <button id="bSuiv" title="Montrer la partie suivante">▶</button>
+  <button id="bTout" title="Montrer tous les titres de partie (T)">tout révéler</button>
+  <button id="bRien" title="Tout cacher (R)">rien</button>
+  <button id="bEspace" title="Espace pour écrire sous le bloc actif (E)">espace</button>
+  <button id="bQcm" title="QCM sur les parties choisies (Q)">QCM</button>
+  <span id="bilan"></span>
+  <button id="bRecom" title="Recacher tous les mots pour recommencer">recommencer</button>
+  <button id="bEleve" title="Mode élève : tout est visible sauf les mots manquants">mode élève</button>
+  <button id="bOnglet" title="Ouvrir le cours dans un nouvel onglet">nouvel onglet ↗</button>
+  <button id="bAide" title="Aide (H)">?</button>
+</div>
+<div id="accueil">
+  <div class="acTitre">Les angles</div>
+  <div class="acQuestion">Comment veux-tu utiliser ce cours ?</div>
+  <div class="acChoix">
+    <button data-m="prof"><b>Professeur</b><span>Le cours se dévoile bloc par bloc, au vidéoprojecteur.</span><kbd>P</kbd></button>
+    <button data-m="eleve"><b>Élève</b><span>Tout le cours est visible, sauf les mots manquants : clique sur un trou pour voir le mot, puis dis si tu le savais.</span><kbd>E</kbd></button>
+    <button data-m="qcm"><b>QCM</b><span>Des questions sur les parties que tu choisis.</span><kbd>Q</kbd></button>
+  </div>
+  <button id="acOnglet" title="Ouvrir le cours dans un nouvel onglet">ouvrir dans un nouvel onglet ↗</button>
+</div>
+<div id="qcm"><button id="qcmFermer" title="Retour au cours (Échap)">× retour au cours</button><div id="qcmCorps"></div></div>
+<div id="aide"><button id="fermerAide" title="Fermer (Échap)">× fermer</button><table>
+  <tr><td>bouton « nouvel onglet ↗ »</td><td>ouvrir le cours dans un onglet à lui (utile s’il est affiché dans un cadre, sur l’ENT par exemple)</td></tr>
+  <tr><td>× de la barre du bloc</td><td>recacher ce bloc, seulement s’il est le dernier apparu de sa partie (on revient au bloc précédent ; → le remontre)</td></tr>
+  <tr><td>→ ou ▶ de la barre du bloc</td><td>montrer le bloc suivant de la partie (les mots manquants restent cachés : un clic sur un trou le révèle) ; ← ou ◀ revient au bloc précédent sans rien cacher</td></tr>
+  <tr><td><kbd>→</kbd> <kbd>Espace</kbd> <kbd>Page suivante</kbd></td><td>montrer le bloc suivant (la barre le suit)</td></tr>
+  <tr><td><kbd>←</kbd> <kbd>Page précédente</kbd></td><td>revenir au bloc précédent</td></tr>
+  <tr><td>clic sur un trou</td><td>le révéler ou le recacher</td></tr>
+  <tr><td>◀ ▶ du menu de la page</td><td>montrer ou cacher une partie : tant que son titre n’est pas montré, ses blocs restent cachés et les flèches les sautent</td></tr>
+  <tr><td>◀ ▶ en bas à droite</td><td>montrer la partie suivante (son titre) / cacher la dernière</td></tr>
+  <tr><td><kbd>T</kbd> / <kbd>R</kbd> (ou tout révéler / rien en bas)</td><td>montrer tous les titres de partie (repliées) / tout remettre à zéro</td></tr>
+  <tr><td>espace (en bas), ou <kbd>E</kbd></td><td>créer un espace pour écrire juste sous le bloc actif</td></tr>
+  <tr><td>poignée en bas de l’espace · ×</td><td>régler sa hauteur · le supprimer</td></tr>
+  <tr><td>bouton « ↺ réinit » (sous une figure)</td><td>remettre la figure comme au départ : rapporteur rangé, et la mesure écrite sous la figure redevient un trou</td></tr>
+  <tr><td>bouton « rapporteur » (sous une figure)</td><td>un point d’un côté, puis le sommet (comme dans GeoGebra), puis viser l’autre côté (← → : 1°) ; clic droit : retour ; Échap : ranger (une mesure gardée reste sur la figure, avec son arc, jusqu’à ce qu’on bouge la figure ou qu’on ressorte le rapporteur)</td></tr>
+  <tr><td>QCM (en bas), ou <kbd>Q</kbd></td><td>on coche les parties ; questions et propositions mélangées à chaque fois ; réponse avec A, B, C (ou clic), question suivante avec → ; <kbd>?qcm</kbd> dans l’adresse l’ouvre directement</td></tr>
+  <tr><td>mode élève (en bas)</td><td>tout le cours visible, sauf les mots manquants ; un clic sur un trou montre le mot, puis l’élève clique « je savais » ou « je ne savais pas » (mot en vert ou en orange, bilan en bas, « recommencer » recache tout) ; l’adresse de la page suivie de <kbd>?eleve</kbd> l’ouvre directement ainsi</td></tr>
+  <tr><td><kbd>B</kbd></td><td>écran blanc (B ou clic pour revenir)</td></tr>
+  <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>agrandir / réduire le texte</td></tr>
+</table></div>
+<div id="blanc"></div>
+
+<script>
+/* ---------------- Parties repliables sur leur titre ----------------
+   Un clic sur le titre d'une partie (I, II…) la replie ou la déplie. */
+document.querySelectorAll('main h2').forEach(h=>{
+  const corps = document.createElement('div'); corps.className = 'partie';
+  const dedans = document.createElement('div'); corps.appendChild(dedans);
+  while(h.nextSibling && !(h.nextSibling.nodeType===1 && h.nextSibling.matches('h2'))) dedans.appendChild(h.nextSibling);
+  h.after(corps);
+  h._partie = corps;
+});
+function titreDe(c){ const h = c.previousElementSibling; return h.matches('h2') ? h : h.querySelector('h2'); }
+// Une partie est ouverte quand son titre est montré (menu de la page ou barre du titre), fermée sinon.
+function basculer(h, oui){
+  const ouvrir = oui===undefined ? h._partie.classList.contains('ferme') : oui;
+  h._partie.classList.toggle('ferme', !ouvrir); h.classList.toggle('ferme', !ouvrir);
+  if(typeof maj==='function' && typeof blocs!=='undefined') maj();
+}
+const dansPartieFermee = b=>!!b.closest('.partie.ferme');
+function ouvrirPartie(m){ const c = m.closest('.partie'); if(c && c.classList.contains('ferme')){ c.classList.remove('ferme'); titreDe(c).classList.remove('ferme'); } }
+
+const cpt = document.getElementById('cpt');
+// Même hauteur pour les éléments d'une même ligne (data-egal), s'ils sont côte à côte.
+function egaliser(){
+  const groupes = {};
+  document.querySelectorAll('[data-egal]').forEach(e=>{ e.style.minHeight = ''; (groupes[e.dataset.egal] ||= []).push(e); });
+  for(const g of Object.values(groupes)){
+    const vis = g.filter(e=>e.offsetHeight > 0 && e.closest('.blk.contenu'));
+    if(vis.length < 2) continue;
+    const hauts = vis.map(e=>Math.round(e.getBoundingClientRect().top));
+    if(Math.max(...hauts) - Math.min(...hauts) > 4) continue;   // l'un sous l'autre : rien à faire
+    const h = Math.max(...vis.map(e=>e.getBoundingClientRect().height));
+    vis.forEach(e=>e.style.minHeight = h + 'px');
+  }
+}
+addEventListener('resize', egaliser);
+
+/* ---------------- Blocs ----------------
+   Chaque bloc du cours (titre de partie, encadré, figure, tableau) a trois états :
+     vide    : un cadre vide de la même hauteur (de la place pour écrire) ;
+     titre   : l'étiquette seule (« Définition : », « figure »…) ;
+     contenu : le bloc entier ; ses trous se révèlent un par un.
+   Une petite barre est attachée au bloc actif : ◀ ▶ (→ montre le bloc suivant ; pour laisser de la place, bouton « espace »).
+   ▶ (ou →) montre le bloc suivant ; ◀ (ou ←) revient en arrière sans rien cacher.
+   Au départ, tout est vide sauf le grand titre. */
+
+// Les anciens volets deviennent de simples div.
+document.querySelectorAll('.volet').forEach(v=>{
+  v.querySelector(':scope>.replier')?.remove();
+  const c = v.querySelector(':scope>.contenu'); if(c) c.replaceWith(...c.childNodes);
+  v.classList.remove('volet','r'); delete v.dataset.titre; delete v.dataset.montre;
+});
+document.querySelectorAll('.r').forEach(e=>e.classList.remove('r'));
+// Une figure seule (svg + réglages + « Ici … ») devient un bloc « dessin ».
+document.querySelectorAll('main svg.fig').forEach(svg=>{
+  if(svg.parentElement.classList.contains('dessin')) return;
+  const d = document.createElement('div'); d.className = 'dessin'; svg.before(d);
+  let n = svg; const pris = [svg];
+  while((n = n.nextElementSibling) && n.matches('.reglage, p.retrait')) pris.push(n);
+  d.append(...pris);
+});
+// Les blocs, dans l'ordre de la page.
+const blocs = [...document.querySelectorAll('main h2, main .boite, main .dessin, main table.natures, main p.retrait')]
+  .filter(e=>!e.parentElement.closest('.boite, .dessin, table'))
+  .map(e=>{
+    const w = document.createElement('div'); w.className = 'blk';
+    w.dataset.nom = e.matches('.dessin') ? 'figure' : e.matches('table') ? 'tableau' : '';
+    if(e.matches('h2')) w.classList.add('blk-titre');
+    e.before(w); w.appendChild(e); return w;
+  });
+const trousDe = b=>[...b.querySelectorAll('.trou')];
+
+
+// La barre du bloc actif : seulement ◀ ▶ ; un bloc est caché ou montré en entier (contenu),
+// ◀ ▶ (passer au bloc précédent / suivant, comme les flèches du clavier).
+let actif = 0;
+const etat = b=>b.classList.contains('contenu') ? 'contenu' : b.classList.contains('titre') ? 'titre' : 'vide';
+function poser(b, e, tousLesTrous){
+  b.classList.remove('vide','titre','contenu'); b.classList.add(e);
+  if(b.classList.contains('blk-titre')) basculer(b.querySelector('h2'), e!=='vide');
+  if(tousLesTrous) trousDe(b).forEach(t=>t.classList.add('vu'));
+  maj(); voirBloc(b);
+}
+function maj(){
+  // un bloc d'une partie pas encore montrée n'est jamais « actif » : pas de cadre ni de barre fantôme au départ
+  blocs.forEach(x=>x.classList.toggle('actif', x===blocs[actif] && !cache(x)));
+  const b = blocs[actif], e = etat(b), plein = e==='contenu' && trousDe(b).every(t=>t.classList.contains('vu'));
+  b._barre.querySelectorAll('[data-e]').forEach(k=>k.classList.toggle('on', k.dataset.e==='tout' ? plein : k.dataset.e===e && !(e==='contenu' && plein && trousDe(b).length)));
+  b._barre.querySelector('[data-n="-1"]').disabled = voisin(-1) < 0;
+  b._barre.querySelector('[data-n="1"]').disabled = voisin(1) < 0;
+  // compteur : « menu principal » tant qu'aucune partie n'est montrée, puis le numéro de la dernière partie montrée (0, I, II…)
+  const vus = titres.filter(b=>etat(b)!=='vide'), der = vus[vus.length-1];
+  boutonsInutiles(b, e, plein);
+  cpt.textContent = der ? 'partie ' + ((der.querySelector('h2').textContent.match(/^\s*([^)\s]+)\)/) || [, vus.length])[1]) : 'menu principal';
+  requestAnimationFrame(egaliser); setTimeout(egaliser, 400);
+}
+// Griser les boutons qui n'auraient aucun effet.
+function boutonsInutiles(b, e, plein){
+  const visible = !cache(b);
+  b._barre.querySelectorAll('[data-e]').forEach(k=>{
+    k.disabled = k.dataset.e==='tout' ? (e==='contenu' && plein) : k.dataset.e===e;
+  });
+  // × : seulement sur le dernier bloc apparu de sa partie (aucun bloc montré après lui dans la même partie)
+  const kx = b._barre.querySelector('[data-k]');
+  if(kx){ const part = b.closest('.partie'), i = blocs.indexOf(b);
+    kx.disabled = etat(b)==='vide' || blocs.some((x,j)=>j > i && x.closest('.partie')===part && etat(x)!=='vide'); }
+  const montres = titres.filter(t=>etat(t)!=='vide').length;
+  document.getElementById('bPrec').disabled = montres===0;
+  document.getElementById('bSuiv').disabled = montres===titres.length;
+  document.getElementById('bTout').disabled = montres===titres.length;
+  document.getElementById('bRien').disabled = montres===0 && blocs.every(x=>etat(x)==='vide') && !document.querySelector('.ecrire');
+  document.getElementById('bEspace').disabled = !visible;
+}
+function voirBloc(b){ const r = b.getBoundingClientRect();
+  if(r.bottom > innerHeight - 40 || r.top < 0) b.scrollIntoView({behavior:'smooth', block: r.height > innerHeight*.7 ? 'start' : 'center'}); }
+
+blocs.forEach((b,i)=>{
+  const barre = b._barre = document.createElement('div'); barre.className = 'barre';
+  barre.innerHTML = (b.classList.contains('blk-titre') ? ''   /* un titre de partie se gère par le menu de la page */
+      : '<button data-k="1" title="Cacher ce bloc">×</button>')   /* → montre le bloc suivant en entier ; × le recache */
+    + '<button data-n="-1" title="bloc précédent (←)">◀</button><button data-n="1" title="bloc suivant (→)">▶</button>';
+  b.appendChild(barre);
+  barre.addEventListener('click', e=>{
+    const k = e.target.closest('button'); if(!k) return; e.stopPropagation(); k.blur();
+    if(k.dataset.n) return aller(actif + +k.dataset.n);
+    if(k.dataset.k){ if(!k.disabled) cacherBloc(b); return; }
+    if(k.dataset.e==='tout') return poser(b, 'contenu', true);
+    poser(b, k.dataset.e);
+  });
+  // Un clic sur un bloc le rend actif ; un clic sur un trou le révèle ou le recache.
+  b.addEventListener('click', e=>{
+    actif = i; const t = e.target.closest('.trou');
+    if(t && etat(b)==='contenu' && !document.body.classList.contains('eleve')){ t.classList.toggle('vu'); t.classList.add('dernier'); setTimeout(()=>t.classList.remove('dernier'),600); }
+    maj();
+  });
+});
+
+// Les flèches restent dans les parties montrées : une partie pas encore montrée (menu de la page) est sautée.
+function cache(b){ return dansPartieFermee(b) || (b.classList.contains('blk-titre') && etat(b)==='vide'); }   // partie pas encore montrée
+// le bloc accessible suivant (pas = 1) ou précédent (pas = -1), ou -1 s'il n'y en a pas
+function voisin(pas){ let i = actif + pas; while(i >= 0 && i < blocs.length && cache(blocs[i])) i += pas; return i >= 0 && i < blocs.length ? i : -1; }
+// × : recacher le bloc (mots manquants compris) et revenir au bloc montré précédent ; → le remontrera.
+function cacherBloc(b){
+  b.classList.remove('titre','contenu'); b.classList.add('vide'); trousDe(b).forEach(t=>t.classList.remove('vu'));
+  const j = voisin(-1); if(j >= 0) actif = j;
+  maj(); voirBloc(blocs[actif]);
+}
+function aller(i){
+  const j = voisin(i < actif ? -1 : 1); if(j < 0) return;
+  const b = blocs[j];
+  if(etat(b)==='vide'){ b.classList.remove('vide','titre'); b.classList.add('contenu'); }   // → montre le bloc qu'on atteint
+  actif = j; maj(); voirBloc(b);
+}
+// Clavier : → montre le bloc suivant, ← revient au précédent (la barre suit le bloc actif).
+function suivant(){ aller(actif+1); }
+function precedent(){ aller(actif-1); }
+// Boutons de page : ils ne gèrent que les parties. ▶ montre le titre de la partie suivante
+// (repliée), ◀ cache le dernier montré, « tout révéler » montre tous les titres (parties repliées),
+// « rien » remet la page à zéro. Ensuite chaque bloc se règle avec sa propre barre.
+const titres = blocs.filter(b=>b.classList.contains('blk-titre'));
+function montrerTitre(b, oui){
+  b.classList.remove('vide','titre','contenu'); b.classList.add(oui ? 'contenu' : 'vide');
+  const h = b.querySelector('h2');
+  // cacher une partie recache aussi ses blocs : quand on la remontre, on repart de son début
+  if(!oui) blocs.filter(x=>h._partie.contains(x)).forEach(x=>{ x.classList.remove('titre','contenu'); x.classList.add('vide'); trousDe(x).forEach(t=>t.classList.remove('vu')); });
+  basculer(h, oui);
+}
+function partieSuivante(){ const b = titres.find(b=>etat(b)==='vide'); if(!b) return;
+  montrerTitre(b, true); actif = blocs.indexOf(b); maj(); voirBloc(b); }
+function partiePrecedente(){ const vus = titres.filter(b=>etat(b)!=='vide'); const b = vus[vus.length-1]; if(!b) return;
+  montrerTitre(b, false); actif = blocs.indexOf(vus[vus.length-2] || titres[0]); maj(); }
+function tout(oui){
+  if(oui){ titres.forEach(b=>montrerTitre(b, true)); }
+  else { effacerEspaces(); blocs.forEach(b=>{ b.classList.remove('vide','titre','contenu'); b.classList.add('vide'); trousDe(b).forEach(t=>t.classList.remove('vu')); });
+         document.querySelectorAll('main h2').forEach(h=>basculer(h, false)); actif = 0; }
+  maj();
+}
+
+document.getElementById('bEspace').onclick = e=>{ e.target.blur(); creerEspace(); };
+document.getElementById('bSuiv').onclick = partieSuivante;
+document.getElementById('bPrec').onclick = partiePrecedente;
+document.getElementById('bTout').onclick = ()=>tout(true);
+document.getElementById('bRien').onclick = ()=>tout(false);
+tout(false);
+
+// Mode élève : tout le cours visible, les mots manquants restent à trouver
+// (on ne peut pas les révéler). Ouvrir la page avec ?eleve l'active d'emblée.
+function modeEleve(oui){
+  document.body.classList.toggle('eleve', oui); effacerEspaces();
+  if(typeof recommencer==='function') recommencer();
+  document.getElementById('bEleve').textContent = oui ? 'mode professeur' : 'mode élève';
+  if(oui){ blocs.forEach(b=>{ b.classList.remove('vide','titre'); b.classList.add('contenu'); trousDe(b).forEach(t=>t.classList.remove('vu')); });
+           document.querySelectorAll('main h2').forEach(h=>basculer(h, true)); maj(); }
+  else tout(false);
+}
+document.getElementById('bEleve').onclick = e=>{ e.target.blur(); modeEleve(!document.body.classList.contains('eleve')); };
+
+// Mode élève : un clic sur un trou montre le mot, puis l'élève dit « je savais » ou « je ne savais pas ».
+// Le mot se colore (vert : su, orange : pas su) ; un nouveau clic sur le mot permet de changer d'avis.
+const choix = document.createElement('div'); choix.id = 'choix';
+choix.innerHTML = '<button class="oui">✓ je savais</button><button class="non">✗ je ne savais pas</button>';
+document.body.appendChild(choix);
+let trouChoisi = null;
+function tousLesTrous(){ return [...document.querySelectorAll('main .trou')]; }
+function bilan(){
+  const T = tousLesTrous(), su = T.filter(t=>t.classList.contains('su')).length, vus = T.filter(t=>t.classList.contains('vu')).length;
+  document.getElementById('bRecom').disabled = vus===0;   // rien à recacher
+  document.getElementById('bilan').textContent = `je savais : ${su} / ${vus} mot${vus>1?'s':''} vu${vus>1?'s':''} (sur ${T.length})`;
+}
+function fermerChoix(){ choix.classList.remove('on'); trouChoisi = null; }
+function ouvrirChoix(t){
+  trouChoisi = t; const r = t.getBoundingClientRect();
+  choix.classList.add('on');
+  const l = Math.min(r.left + scrollX, scrollX + innerWidth - choix.offsetWidth - 8);
+  choix.style.left = Math.max(scrollX + 4, l) + 'px'; choix.style.top = (r.bottom + scrollY + 6) + 'px';
+}
+document.addEventListener('click', e=>{
+  if(!document.body.classList.contains('eleve')) return;
+  if(e.target.closest('#choix')){
+    const b = e.target.closest('button'); if(!b || !trouChoisi) return;
+    trouChoisi.classList.remove('su','pasSu'); trouChoisi.classList.add(b.classList.contains('oui') ? 'su' : 'pasSu');
+    fermerChoix(); bilan(); return;
+  }
+  const t = e.target.closest('main .trou');
+  if(!t){ fermerChoix(); return; }
+  if(!t.classList.contains('vu')){ t.classList.add('vu','dernier'); setTimeout(()=>t.classList.remove('dernier'),600); bilan(); }
+  ouvrirChoix(t);
+});
+function recommencer(){ tousLesTrous().forEach(t=>t.classList.remove('vu','su','pasSu')); fermerChoix(); bilan(); }
+document.getElementById('bRecom').onclick = e=>{ e.target.blur(); recommencer(); };
+
+/* ---------------- Espaces pour écrire ----------------
+   Le bouton « espace » du menu crée une zone blanche juste sous le bloc actif.
+   On règle sa hauteur avec la poignée du bas ; × la supprime. */
+function creerEspace(){
+  const b = blocs[actif]; if(!b || cache(b)) return;
+  const e = document.createElement('div'); e.className = 'ecrire ouvert';
+  e.innerHTML = '<div class="zone"><button class="suppr" title="Supprimer cet espace">×</button><div class="taille" title="Tirer pour régler la hauteur"></div><div class="haut"></div></div>';
+  let apres = b; while(apres.nextElementSibling && apres.nextElementSibling.classList.contains('ecrire')) apres = apres.nextElementSibling;
+  apres.after(e);
+  const zone = e.firstElementChild, poignee = zone.querySelector('.taille'), haut = zone.querySelector('.haut');
+  zone.querySelector('.suppr').onclick = ()=>{ e.remove(); maj(); };
+  let y0 = null, h0 = 0;
+  poignee.addEventListener('pointerdown', ev=>{ try{ poignee.setPointerCapture(ev.pointerId); }catch(_){} y0 = ev.clientY; h0 = zone.getBoundingClientRect().height; e.classList.add('glisse'); ev.preventDefault(); });
+  poignee.addEventListener('pointermove', ev=>{ if(y0 === null) return;
+    const h = Math.max(40, Math.min(innerHeight*1.5, h0 + ev.clientY - y0));
+    e.style.setProperty('--h', Math.round(h) + 'px'); haut.textContent = Math.round(h) + ' px'; });
+  const fin = ()=>{ if(y0 === null) return; y0 = null; e.classList.remove('glisse'); haut.textContent = ''; };
+  poignee.addEventListener('pointerup', fin); poignee.addEventListener('pointercancel', fin);
+  const r = e.getBoundingClientRect(); if(r.bottom > innerHeight - 40) e.scrollIntoView({behavior:'smooth', block:'center'});
+  maj();
+}
+function effacerEspaces(){ document.querySelectorAll('.ecrire').forEach(e=>e.remove()); }
+
+
+/* ---------------- QCM ----------------
+   On choisit les parties ; les questions et l'ordre des propositions sont
+   tirés au hasard à chaque fois. « BAC^ » s'affiche BAC avec chapeau.
+   [partie, énoncé, [propositions], n° de la bonne (0, 1, 2…) ou [n°, n°] s'il y en a
+   plusieurs, figure du tableau des natures]. Avec plusieurs bonnes réponses : une
+   bonne est validée et on attend les autres ; une fausse termine la question. */
+const QUESTIONS = [
+ [0,"La demi-droite d’origine <i>A</i> qui passe par <i>B</i> se note :",["[<i>AB</i>]","[<i>AB</i>)","(<i>AB</i>)"],1],
+ [0,"Dans la notation [<i>AB</i>), le crochet est placé du côté :",["de l’origine","où la demi-droite ne s’arrête pas","du point <i>B</i>"],0],
+ [0,"Dans la notation [<i>AB</i>), la parenthèse indique que la demi-droite :",["s’arrête en <i>B</i>","ne s’arrête pas du côté de <i>B</i>","a pour origine <i>B</i>"],1],
+ [0,"La demi-droite [<i>Ax</i>) part de <i>A</i> :",["du côté de la lettre <i>x</i>","du côté opposé à la lettre <i>x</i>","dans les deux sens"],0],
+ [0,"Dans la notation [<i>Ax</i>), la lettre <i>x</i> :",["désigne un point qu’on marque d’une croix","indique la direction et le sens de la demi-droite","indique la longueur de la demi-droite"],1],
+ [0,"Que peut-on dire de la longueur « <i>Ax</i> » ?",["on la mesure avec une règle","elle n’existe pas : <i>x</i> n’est pas un point","elle vaut 1 cm"],1],
+ [1,"Vu comme une figure, un angle est :",["une droite","une portion de plan infinie","un segment"],1],
+ [1,"Le mot « angle » peut désigner :",["une portion de plan","l’écartement de deux demi-droites","un segment","un point"],[0,1]],
+ [1,"L’écartement de deux demi-droites de même origine est :",["une grandeur, qu’on peut comparer et mesurer","une longueur, qu’on mesure à la règle","une aire, qu’on mesure en cm²"],0],
+ [1,"Les deux demi-droites qui délimitent un angle :",["ont la même origine","se coupent en leur milieu","ne se touchent pas"],0],
+ [1,"L’origine commune des deux côtés d’un angle s’appelle :",["le milieu","le sommet","le centre"],1],
+ [1,"Les côtés d’un angle sont :",["des droites","des segments","des demi-droites"],2],
+ [1,"Si on prolonge les côtés d’un angle, son écartement :",["augmente","ne change pas","diminue"],1],
+ [1,"Les angles se mesurent en :",["centimètres","degrés","mètres carrés"],1],
+ [1,"Pour mesurer un angle, on utilise :",["une règle graduée","un compas","un rapporteur"],2],
+ [1,"Pour noter un angle, on écrit trois lettres surmontées :",["d’un chapeau","d’une flèche","d’un trait droit"],0],
+ [1,"Quel est le sommet de l’angle EFG^ ?",["<i>E</i>","<i>F</i>","<i>G</i>"],1],
+ [1,"Pour tracer l’angle EFG^ de 50°, on place le centre du rapporteur sur :",["<i>E</i>","<i>F</i>","<i>G</i>"],1],
+ [1,"L’angle EFG^ a pour côtés :",["[<i>FE</i>) et [<i>FG</i>)","[<i>EF</i>) et [<i>EG</i>)","[<i>GE</i>) et [<i>GF</i>)"],0],
+ [1,"Pour mesurer l’angle EFG^, on place le centre du rapporteur sur :",["<i>E</i>","<i>F</i>","<i>G</i>"],1],
+ [1,"Pour mesurer l’angle EFG^, on place le 0 d’une graduation du rapporteur sur :",["le côté [<i>FE</i>) ou le côté [<i>FG</i>)","la droite (<i>EG</i>)","le point <i>E</i> ou le point <i>G</i>"],0],
+ [1,"Le 0 du rapporteur est sur le côté [<i>FE</i>). On lit la mesure :",["sur la graduation qui part de ce 0","sur l’autre graduation","sur n’importe laquelle des deux graduations"],0],
+ [1,"L’angle EFG^ est aigu. Sur le rapporteur, son côté [<i>FG</i>) passe par les nombres 40 et 140. Sa mesure est :",["40°","140°","180°"],0],
+ [1,"Un angle a pour sommet <i>A</i> et pour côtés [<i>AB</i>) et [<i>AC</i>). Il se note :",["ABC^","BAC^","CAB^","ACB^"],[1,2]],
+ [1,"L’angle de sommet <i>O</i> et de côtés [<i>Ox</i>) et [<i>Oy</i>) se note :",["xOy^","Oxy^","yOx^","xyO^"],[0,2]],
+ [2,"Quelle est la nature de cet angle ?",["aigu","obtus","droit"],0,1],
+ [2,"Quelle est la nature de cet angle ?",["aigu","droit","plat"],1,2],
+ [2,"Quelle est la nature de cet angle ?",["droit","plat","obtus"],2,3],
+ [2,"Quelle est la nature de cet angle ?",["plat","nul","obtus"],0,4],
+ [2,"Un angle aigu mesure :",["entre 0° et 90°","90°","entre 90° et 180°"],0],
+ [2,"Un angle droit mesure :",["90°","180°","100°"],0],
+ [2,"Un angle obtus mesure :",["moins de 90°","entre 90° et 180°","plus de 180°"],1],
+ [2,"Un angle plat mesure :",["0°","90°","180°"],2],
+ [2,"Un angle nul mesure :",["0°","1°","90°"],0],
+ [2,"Un angle de 120° est :",["aigu","obtus","plat"],1],
+ [2,"Un angle de 35° est :",["aigu","droit","obtus"],0],
+ [3,"Deux angles sont adjacents s’ils :",["ont la même mesure","ont le même sommet, un côté commun, et sont de part et d’autre de ce côté","ont leurs côtés dans le prolongement l’un de l’autre"],1],
+ [3,"Deux angles adjacents sont situés, par rapport à leur côté commun :",["du même côté","de part et d’autre","l’un à l’intérieur de l’autre"],1],
+ [3,"La bissectrice d’un angle est :",["un segment","une demi-droite","un point"],1],
+ [3,"La bissectrice partage un angle en :",["deux angles adjacents de même mesure","deux angles opposés par le sommet","deux angles de mesures différentes"],0],
+ [3,"[<i>Oz</i>) est la bissectrice de xOy^. Alors xOz^ est égal à :",["xOy^ ÷ 2","xOy^ × 2","xOy^"],0],
+ [3,"Un angle mesure 80°. Sa bissectrice le partage en deux angles de :",["40°","80°","160°"],0],
+ [3,"Sur une figure, deux angles de même mesure se codent :",["avec le même codage","avec deux codages différents","avec une croix"],0],
+ [4,"Deux angles sont supplémentaires si la somme de leurs mesures est égale à :",["90°","180°","360°"],1],
+ [4,"Un angle mesure 130°. Un angle qui lui est supplémentaire mesure :",["50°","130°","230°"],0],
+ [4,"Deux angles adjacents dont les côtés extérieurs sont dans le prolongement l’un de l’autre forment ensemble :",["un angle droit","un angle plat","un angle nul"],1],
+ [4,"Deux angles opposés par le sommet ont le même sommet, ne sont pas adjacents et sont formés par :",["deux droites sécantes","deux droites parallèles","deux segments de même longueur"],0],
+ [4,"Deux angles opposés par le sommet :",["ont la même mesure","ont un côté commun","mesurent toujours 90°"],0],
+ [4,"Les droites (<i>AB</i>) et (<i>CD</i>) se coupent en <i>O</i>. L’angle opposé par le sommet à AOD^ est :",["BOC^","AOC^","BOD^"],0],
+];
+const qcm = document.getElementById('qcm'), qcmCorps = document.getElementById('qcmCorps');
+const chapeau = t=>t.replace(/(\w{3})\^/g, '<span class="ang">$1</span>');
+const melanger = a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+let Q = [], qi = 0, score = 0, repondu = false, partiesQcm = [], trouvees = [];
+function ouvrirQcm(){ qcm.classList.add('on'); qcm.scrollTop = 0; choisirParties(); }
+function fermerQcm(){ qcm.classList.remove('on'); }
+document.getElementById('qcmFermer').onclick = fermerQcm;
+document.getElementById('bQcm').onclick = e=>{ e.target.blur(); ouvrirQcm(); };
+function choisirParties(){
+  const H = [...document.querySelectorAll('main h2')];
+  const eleve = document.body.classList.contains('eleve');
+  let coche = H.map(h=>!eleve && etat(h.closest('.blk'))!=='vide');
+  if(!coche.some(Boolean)) coche = H.map(()=>true);
+  if(partiesQcm.length) coche = H.map((_,i)=>partiesQcm.includes(i));
+  qcmCorps.innerHTML = '<div class="qtitre">QCM — choisis les parties</div><div class="qparties">' +
+    H.map((h,i)=>`<label><input type="checkbox" value="${i}" ${coche[i]?'checked':''}> ${h.firstChild.textContent.trim()} <small>${QUESTIONS.filter(q=>q[0]===i).length} questions</small></label>`).join('') +
+    '</div><div class="qbas"><button class="qbtn" id="qToutes">tout cocher</button><button class="qbtn go" id="qGo">commencer</button></div>';
+  qcmCorps.querySelector('#qToutes').onclick = ()=>qcmCorps.querySelectorAll('input').forEach(c=>c.checked = true);
+  qcmCorps.querySelector('#qGo').onclick = ()=>{
+    const p = [...qcmCorps.querySelectorAll('input:checked')].map(c=>+c.value);
+    if(p.length) demarrer(p);
+  };
+}
+function demarrer(p){
+  partiesQcm = p;
+  Q = melanger(QUESTIONS.filter(q=>p.includes(q[0])).map(q=>({q, ordre: melanger([...q[2].keys()])})));
+  qi = 0; score = 0; poserQuestion();
+}
+function poserQuestion(){
+  if(qi >= Q.length) return fin();
+  const {q, ordre} = Q[qi]; repondu = false; trouvees = [];
+  const fig = q[4]!==undefined ? '<div class="qfig">'+document.querySelectorAll('table.natures svg')[q[4]].outerHTML+'</div>' : '';
+  qcmCorps.innerHTML = `<div class="qcarte"><div class="qnum">Question ${qi+1} / ${Q.length}</div>
+    <div class="qenonce">${chapeau(q[1])}</div>${fig}
+    <div class="qchoix">${ordre.map((k,i)=>`<button data-i="${i}"><b>${'ABCD'[i]})</b>${chapeau(q[2][k])}</button>`).join('')}</div></div>
+    <div class="qbas"><span>score : ${score} / ${qi}</span><span class="qautre"></span><button class="qbtn go" id="qSuiv" style="visibility:hidden">question suivante →</button></div>`;
+  qcmCorps.querySelectorAll('.qchoix button').forEach(b=>b.onclick = ()=>repondre(+b.dataset.i));
+  qcmCorps.querySelector('#qSuiv').onclick = ()=>{ qi++; poserQuestion(); };
+}
+function repondre(i){
+  if(repondu) return;
+  const {q, ordre} = Q[qi], B = qcmCorps.querySelectorAll('.qchoix button');
+  const bonnes = [].concat(q[3]).map(k=>ordre.indexOf(k));
+  if(trouvees.includes(i)) return;
+  const juste = bonnes.includes(i);
+  if(juste){ trouvees.push(i); B[i].classList.add('bon'); }
+  if(juste && trouvees.length < bonnes.length){
+    qcmCorps.querySelector('.qautre').textContent = 'Une autre réponse est juste : trouve-la.'; return;
+  }
+  repondu = true; qcmCorps.querySelector('.qautre').textContent = '';
+  if(juste) score++;
+  else { B[i].classList.add('faux'); bonnes.forEach(b=>B[b].classList.add('bon')); }
+  qcmCorps.querySelector('.qchoix').classList.add('fini');
+  qcmCorps.querySelector('.qbas span').textContent = `score : ${score} / ${qi+1}`;
+  const s = qcmCorps.querySelector('#qSuiv'); s.style.visibility = 'visible';
+  if(qi === Q.length-1) s.textContent = 'voir le résultat →';
+}
+function fin(){
+  qcmCorps.innerHTML = `<div class="qcarte" style="text-align:center"><div class="qenonce" style="font-size:1.3rem">Score : ${score} / ${Q.length}</div></div>
+    <div class="qbas"><button class="qbtn" id="qAutres">choisir d’autres parties</button><button class="qbtn go" id="qEncore">recommencer (nouveau mélange)</button></div>`;
+  qcmCorps.querySelector('#qAutres').onclick = choisirParties;
+  qcmCorps.querySelector('#qEncore').onclick = ()=>demarrer(partiesQcm);
+}
+function toucheQcm(e){
+  const k = e.key.toLowerCase();
+  if(k==='escape'){ fermerQcm(); e.preventDefault(); return; }
+  if(!qcmCorps.querySelector('.qchoix')) return;
+  const i = {a:0,b:1,c:2,d:3,'1':0,'2':1,'3':2,'4':3}[k];
+  if(i!==undefined && !repondu && i < qcmCorps.querySelectorAll('.qchoix button').length){ repondre(i); e.preventDefault(); }
+  else if(repondu && (k==='arrowright'||k==='enter'||k===' ')){ qi++; poserQuestion(); e.preventDefault(); }
+}
+/* ---------------- Accueil : choix du mode ----------------
+   Sans rien dans l'adresse, la page demande le mode. ?prof, ?eleve ou ?qcm
+   à la fin de l'adresse ouvrent directement le mode voulu. */
+const accueil = document.getElementById('accueil');
+function choisirMode(m){
+  accueil.classList.remove('on');
+  if(m==='eleve') modeEleve(true);
+  else if(m==='qcm'){ modeEleve(true); ouvrirQcm(); }
+}
+accueil.querySelectorAll('button').forEach(b=>b.onclick = ()=>choisirMode(b.dataset.m));
+{ const u = new URLSearchParams(location.search);
+  const m = ['prof','eleve','qcm'].find(x=>u.has(x));
+  if(m) choisirMode(m); else accueil.classList.add('on'); }
+
+/* ---------------- Clavier, écran blanc, taille ---------------- */
+const aide = document.getElementById('aide'), blanc = document.getElementById('blanc');
+document.getElementById('bAide').onclick = ()=>aide.classList.toggle('on');
+// Nouvel onglet : utile quand le cours est ouvert dans un cadre (ENT, aperçu…) ; le mode suit (?prof, ?eleve…).
+function nouvelOnglet(){ const w = window.open(location.href, '_blank'); if(w){ try{ w.opener = null; }catch(_){} } }
+document.getElementById('bOnglet').onclick = nouvelOnglet;
+document.getElementById('acOnglet').onclick = nouvelOnglet;
+aide.onclick = ()=>aide.classList.remove('on');
+blanc.onclick = ()=>blanc.classList.remove('on');
+let taille = 22;
+document.addEventListener('keydown', e=>{
+  if(e.target.matches && e.target.matches('input')) { if(!['ArrowRight','ArrowLeft'].includes(e.key) || e.target.type==='range') return; }
+  if(e.metaKey || e.ctrlKey || e.altKey) return;
+  if(accueil.classList.contains('on')){ const m = {p:'prof',e:'eleve',q:'qcm'}[e.key.toLowerCase()]; if(m){ choisirMode(m); e.preventDefault(); } return; }
+  if(qcm.classList.contains('on')){ toucheQcm(e); return; }
+  if(rapporteurSorti && rapporteurSorti.touche(e)){ e.preventDefault(); return; }
+  if(document.body.classList.contains('eleve') && /^(t|T|r|R|ArrowLeft|ArrowRight| |PageUp|PageDown)$/.test(e.key)) return;
+  const k = e.key;
+  if(blanc.classList.contains('on')){ if(k==='b'||k==='B'||k==='Escape'){ blanc.classList.remove('on'); e.preventDefault(); } return; }
+  if(k==='ArrowRight' || k===' ' || k==='PageDown'){ suivant(); e.preventDefault(); }
+  else if(k==='ArrowLeft' || k==='PageUp'){ precedent(); e.preventDefault(); }
+  else if(k==='t'||k==='T') tout(true);
+  else if(k==='r'||k==='R') tout(false);
+  else if(k==='e'||k==='E') creerEspace();
+  else if(k==='q'||k==='Q') ouvrirQcm();
+  else if(k==='b'||k==='B'||k==='.') blanc.classList.add('on');
+  else if(k==='h'||k==='H'||k==='?') aide.classList.toggle('on');
+  else if(k==='Escape') aide.classList.remove('on');
+  else if(k==='+'||k==='='){ taille=Math.min(40,taille+2); document.documentElement.style.setProperty('--taille',taille+'px'); egaliser(); }
+  else if(k==='-'){ taille=Math.max(14,taille-2); document.documentElement.style.setProperty('--taille',taille+'px'); egaliser(); }
+});
+
+/* ---------------- Figures ---------------- */
+const NS = 'http://www.w3.org/2000/svg';
+function el(svg, tag, attrs, txt){ const e = document.createElementNS(NS, tag);
+  for(const k in attrs) e.setAttribute(k, attrs[k]); if(txt!=null) e.textContent = txt; svg.appendChild(e); return e; }
+function croix(svg, x, y, nom, dx, dy){
+  el(svg,'path',{d:`M${x-6} ${y-6} L${x+6} ${y+6} M${x-6} ${y+6} L${x+6} ${y-6}`, stroke:'#3a5bd9','stroke-width':2.5});
+  if(nom) el(svg,'text',{x:x+dx, y:y+dy, 'font-size':22, 'font-style':'italic', fill:'#222'}, nom);
+}
+// Bout d'une demi-droite partant de (x,y) dans la direction t (radians, y vers le haut), coupée au cadre.
+function bout(svg, x, y, t){
+  const W = +svg.getAttribute('width'), H = +svg.getAttribute('height');
+  const dx = Math.cos(t), dy = -Math.sin(t); let k = 1e9;
+  if(dx>1e-9) k = Math.min(k,(W-x)/dx); if(dx<-1e-9) k = Math.min(k,-x/dx);
+  if(dy>1e-9) k = Math.min(k,(H-y)/dy); if(dy<-1e-9) k = Math.min(k,-y/dy);
+  return [x+dx*k, y+dy*k];
+}
+function secteur(cx, cy, r, t0, t1){ // de t0 à t1 dans le sens direct
+  const p = t=>[cx+r*Math.cos(t), cy-r*Math.sin(t)];
+  const [x0,y0]=p(t0), [x1,y1]=p(t1); const grand = ((t1-t0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI) > Math.PI ? 1 : 0;
+  return `M${cx} ${cy} L${x0} ${y0} A${r} ${r} 0 ${grand} 0 ${x1} ${y1} Z`;
+}
+// Outils en degrés (sens direct, y vers le haut).
+const rad = d=>d*Math.PI/180;
+const P = (O,a,l)=>({x:O.x+l*Math.cos(rad(a)), y:O.y-l*Math.sin(rad(a))});
+const dirDe = (O,p)=>Math.atan2(O.y-p.y, p.x-O.x)*180/Math.PI;
+const norm = a=>((a%360)+360)%360;
+function petit(a, b){ const d = norm(b-a); return d<=180 ? {a0:a, a1:a+d, m:d} : {a0:b, a1:b+360-d, m:360-d}; }
+const secteurD = (svg,O,a0,a1,r,at)=>el(svg,'path',{d:secteur(O.x,O.y,r,rad(a0),rad(a1)), ...at});
+function arc(svg,O,a0,a1,r,at){ const p=P(O,a0,r), q=P(O,a1,r), g=norm(a1-a0)>180?1:0;
+  return el(svg,'path',{d:`M${p.x} ${p.y} A${r} ${r} 0 ${g} 0 ${q.x} ${q.y}`, fill:'none', ...at}); }
+function codeArcs(svg,O,a0,a1,r,n,coul){ for(let i=0;i<n;i++) arc(svg,O,a0,a1,r+5*i,{stroke:coul,'stroke-width':2}); }
+function carre(svg,O,a,s,coul){ const p=P(O,a,s), q=P(p,a+90,s), u=P(O,a+90,s);
+  el(svg,'path',{d:`M${p.x} ${p.y} L${q.x} ${q.y} L${u.x} ${u.y}`, fill:'none', stroke:coul||'#111','stroke-width':2}); }
+function lettre(svg,p,txt,coul,taille){ el(svg,'text',{x:p.x, y:p.y, 'font-size':taille||22, 'font-style':'italic', fill:coul||'#222','text-anchor':'middle','dominant-baseline':'middle'}, txt); }
+// Demi-droite de O dans la direction a jusqu'au cadre, avec sa lettre près du bout.
+function rayon(svg,O,a,nom,coul,epais){
+  const [x,y] = bout(svg,O.x,O.y,rad(a));
+  el(svg,'line',{x1:O.x,y1:O.y,x2:x,y2:y,stroke:coul||'#111','stroke-width':epais||2.5});
+  if(nom){ const L = Math.hypot(x-O.x,y-O.y)-20; lettre(svg, P(P(O,a,L),a+90,16), nom, coul); }
+}
+function traitSur(svg,Q,a){ const h = P(Q,a+90,9), b = P(Q,a-90,9);
+  el(svg,'line',{x1:h.x,y1:h.y,x2:b.x,y2:b.y,stroke:'#111','stroke-width':2.5}); }
+function seg(svg,O,a,l,at){ const q=P(O,a,l); el(svg,'line',{x1:O.x,y1:O.y,x2:q.x,y2:q.y,stroke:'#111','stroke-width':2.5,...at}); return q; }
+function texte(svg,x,y,t,at){ return el(svg,'text',{x,y,'font-size':17,'font-family':'system-ui,sans-serif',fill:'#333',stroke:'#fff','stroke-width':5,'paint-order':'stroke','stroke-linejoin':'round',...at}, t); }
+const fmt = v=>(Math.round(v*10)/10).toString().replace('.',',');
+
+function fig(id, W, H){ const s = document.getElementById(id);
+  s.setAttribute('width',W); s.setAttribute('height',H); s.setAttribute('viewBox',`0 0 ${W} ${H}`); return s; }
+function svgPt(svg,e){ const r = svg.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*(+svg.getAttribute('width'))/r.width, y:(e.clientY-r.top)*(+svg.getAttribute('height'))/r.height}; }
+function borne(svg,p){ const W=+svg.getAttribute('width'), H=+svg.getAttribute('height');
+  return {x:Math.max(8,Math.min(W-8,p.x)), y:Math.max(8,Math.min(H-8,p.y))}; }
+// Poignée sur une demi-droite : à distance l de O, mais toujours dans le cadre.
+function surRayon(svg,O,a,l){ const [x,y] = bout(svg,O.x,O.y,rad(a)); return P(O,a,Math.min(l, 0.85*Math.hypot(x-O.x,y-O.y))); }
+
+/* ---------------- Rapporteur (comme dans le compagnon, sans instrument dessiné) ----------------
+   Comme dans GeoGebra : étape 1, clic sur un point d'un côté ; étape 2, clic sur le sommet
+   (la demi-droite de référence, en pointillés, passe par ce point).
+   Étape 3 : la 2e demi-droite suit la souris au degré près (← → : 1°), s'accroche aux côtés ;
+   l'angle se remplit par parts de 10° en deux tons, la mesure au bout de l'arc ; un clic la garde.
+   Clic droit : étape précédente. Échap ou le bouton : ranger. */
+const PCOL = { ref:'#37474f', ray:'#0d47a1', fillA:'rgba(255,160,0,.55)', fillB:'rgba(255,200,60,.3)',
+               sep:'#e65100', tick:'#78909c', text:'#bf360c', snap:'#ff6d00', origin:'#d32f2f' };
+const PROTO_R = 70;
+let rapporteurSorti = null;          // la figure dont le rapporteur est sorti
+// Chaque figure est construite par figure(f) : « réinitialiser » la reconstruit comme au départ.
+let figCourante = null;
+function figure(f){ const lancer = ()=>{ figCourante = lancer; try{ f(); } finally { figCourante = null; } }; lancer(); }
+
+// Figure qu'on manipule : dessiner() trace tout, prises() donne les poignées {x,y,bouge(p),vis},
+// sommets() les angles qu'on peut mesurer [{x,y,cotes:[directions en degrés]}].
+function interactif(svg, dessiner, prises, sommets){
+  const relancer = figCourante;
+  const W = +svg.getAttribute('width'), H = +svg.getAttribute('height'); let act = null;
+  const pr = { on:false, etat:'pt', A:null, S:null, ref:null, deg:0, souris:null, avert:null };
+  let etiq = null;   // mesure gardée au rapporteur, laissée sur la figure quand on le range : {S, ref, deg}
+  function trace(){
+    svg.innerHTML = ''; dessiner();
+    if(pr.on) dessinerRapporteur();
+    else if(etiq) dessinerEtiquette();
+    if(!pr.on) prises().forEach((h,i)=>{
+      const c = el(svg,'circle',{cx:h.x, cy:h.y, r:16, fill:h.vis?'rgba(0,0,0,.10)':'transparent', stroke:h.vis?'rgba(0,0,0,.25)':'none', class:'poignee'});
+      c.addEventListener('pointerdown', e=>{ try{ svg.setPointerCapture(e.pointerId); }catch(_){} act = i; e.preventDefault(); });
+    });
+    el(svg,'rect',{x:1,y:1,width:W-2,height:H-2,fill:'none',stroke:'#333','stroke-width':1.5});
+  }
+  // --- rapporteur ---
+  const procheSommet = p=>sommets().filter(S=>Math.hypot(p.x-S.x,p.y-S.y) < 30)
+                                   .sort((a,b)=>Math.hypot(p.x-a.x,p.y-a.y)-Math.hypot(p.x-b.x,p.y-b.y))[0];
+  function procheCote(S,p){ // le côté de S le plus proche du point p (à moins de 20 px)
+    let best = null, bd = 20;
+    for(const c of S.cotes){ const u = {x:Math.cos(rad(c)), y:-Math.sin(rad(c))};
+      const t = (p.x-S.x)*u.x + (p.y-S.y)*u.y; if(t < 12) continue;
+      const d = Math.abs((p.x-S.x)*u.y - (p.y-S.y)*u.x); if(d < bd){ bd = d; best = c; } }
+    return best;
+  }
+  // Le côté (d'un sommet) qui passe tout près du point p : {S, c}.
+  function coteSous(p){ for(const S of sommets()){ const c = procheCote(S,p); if(c!==null) return {S, c}; } return null; }
+  // Le sommet cliqué en p dont un côté passe par le point A : le sommet, avec ce côté en S.c.
+  function sommetPour(p, A){ const S = procheSommet(p); if(!S) return null; const c = procheCote(S, A);
+    return c===null ? null : {...S, c}; }
+  const signe = a=>{ const d = norm(a - pr.ref); return d <= 180 ? d : d - 360; };
+  function viser(p){ // angle signé depuis la référence, accroché à un côté s'il est tout près
+    let d = signe(dirDe(pr.S,p));
+    for(const c of pr.S.cotes){ const dc = signe(c); if(Math.abs(dc) > 0.5 && Math.abs(d-dc) < 4) return dc; }
+    return Math.round(d);
+  }
+  function dessinerRapporteur(){
+    const g = svg.appendChild(document.createElementNS(NS,'g'));
+    const ligne = (p,q,at)=>el(g,'line',{x1:p.x,y1:p.y,x2:q.x,y2:q.y,...at});
+    const m = pr.souris;
+    const anneau = (S,at)=>el(g,'circle',{cx:S.x,cy:S.y,r:13,fill:'none',stroke:PCOL.snap,'stroke-width':3,...at});
+    const loinDe = (S,a)=>{ const [x,y] = bout(svg,S.x,S.y,rad(a)); return {x,y}; };
+    if(m && pr.etat==='pt'){ const k = coteSous(m); if(k) ligne(k.S, loinDe(k.S,k.c), {stroke:PCOL.snap,'stroke-width':5,'stroke-opacity':.5}); }
+    if(pr.A && !pr.S){ anneau(pr.A, {r:8, fill:PCOL.snap, 'fill-opacity':.6});
+      const S = m && sommetPour(m, pr.A);
+      if(S){ anneau(S); ligne(S, loinDe(S,S.c), {stroke:PCOL.snap,'stroke-width':5,'stroke-opacity':.5}); } }
+    if(pr.S){
+      const S = pr.S, loin = a=>{ const [x,y] = bout(svg,S.x,S.y,rad(a)); return {x,y}; };
+      if(pr.ref!==null){
+        ligne(S, loin(pr.ref), {stroke:PCOL.ref,'stroke-width':3,'stroke-dasharray':'10 8'});
+        const sg = pr.deg < 0 ? -1 : 1, n = Math.abs(pr.deg), at = d=>pr.ref + sg*d, pt = (d,r)=>P(S,at(d),r);
+        for(let k = 0; k <= 180; k += 10)
+          ligne(pt(k, PROTO_R-(k%30?5:9)), pt(k, PROTO_R+(k%30?5:9)), {stroke:PCOL.tick,'stroke-width':k%30?1.5:2.5});
+        let arc = ''; for(let k = 0; k <= 36; k++){ const q = pt(k*5,PROTO_R); arc += (k?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1); }
+        el(g,'path',{d:arc,fill:'none',stroke:PCOL.tick,'stroke-width':1.5,'stroke-opacity':.6});
+        for(let a0 = 0, k = 0; a0 < n; a0 += 10, k++){
+          const a1 = Math.min(n, a0+10); let d = `M${S.x} ${S.y}`;
+          for(let i = 0; i <= 4; i++){ const q = pt(a0+(a1-a0)*i/4, PROTO_R-1); d += `L${q.x.toFixed(1)} ${q.y.toFixed(1)}`; }
+          el(g,'path',{d:d+'Z',fill:k%2?PCOL.fillB:PCOL.fillA}); ligne(S, pt(a1,PROTO_R-1), {stroke:PCOL.sep,'stroke-width':1.5});
+        }
+        if(n){ let d = ''; const sub = Math.max(2,Math.ceil(n/3));
+          for(let i = 0; i <= sub; i++){ const q = pt(n*i/sub,PROTO_R-1); d += (i?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1); }
+          el(g,'path',{d,fill:'none',stroke:PCOL.sep,'stroke-width':3}); }
+        ligne(S, loin(at(n)), {stroke:PCOL.ray,'stroke-width':4,'stroke-linecap':'round'});
+        const t = pt(n ? n/2 : 0, PROTO_R+28);
+        el(g,'text',{x:t.x,y:t.y,'text-anchor':'middle','dominant-baseline':'middle','font-size':26,'font-weight':700,fill:PCOL.text,
+          stroke:'#fff','stroke-width':6,'paint-order':'stroke','font-family':'system-ui,sans-serif'}, Math.round(n)+'°');
+      }
+      el(g,'circle',{cx:S.x,cy:S.y,r:5,fill:PCOL.origin,stroke:'#fff','stroke-width':2});
+    }
+  }
+  
+  // Étiquette classique : un petit arc et la mesure, sans le rapporteur.
+  function dessinerEtiquette(){
+    const {S, ref, deg} = etiq, n = Math.abs(deg), sg = deg < 0 ? -1 : 1, pt = (d,r)=>P(S, ref + sg*d, r);
+    let d = ''; for(let i = 0; i <= 24; i++){ const q = pt(n*i/24, 34); d += (i?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1); }
+    el(svg,'path',{d,fill:'none',stroke:PCOL.text,'stroke-width':2.5});
+    const t = pt(n/2, 58);
+    el(svg,'text',{x:t.x,y:t.y,'text-anchor':'middle','dominant-baseline':'middle','font-size':20,'font-weight':700,fill:PCOL.text,
+      stroke:'#fff','stroke-width':5,'paint-order':'stroke','font-family':'system-ui,sans-serif'}, Math.round(n)+'°');
+  }
+  function clic(p){
+    if(pr.etat==='garde'){ pr.etat = 'pt'; pr.A = null; pr.S = null; pr.ref = null; }
+    if(pr.etat==='pt'){ if(!coteSous(p)) return;            // un point sur un côté
+      pr.A = {x:p.x, y:p.y}; pr.etat = 'S'; }
+    else if(pr.etat==='S'){ const S = sommetPour(p, pr.A); if(!S) return;   // puis le sommet de ce côté
+      pr.S = S; pr.ref = S.c; pr.deg = 0; pr.etat = 'tourne'; }
+    else if(pr.etat==='tourne') pr.etat = 'garde';
+    trace();
+  }
+  function retour(){
+    if(pr.etat==='garde') pr.etat = 'tourne';
+    else if(pr.etat==='tourne'){ pr.etat = 'S'; pr.S = null; pr.ref = null; }
+    else if(pr.etat==='S'){ pr.etat = 'pt'; pr.A = null; }
+    trace();
+  }
+  function ranger(){ etiq = (pr.etat==='garde' && pr.S && pr.ref!==null) ? {S:pr.S, ref:pr.ref, deg:pr.deg} : null; pr.on = false; pr.etat = 'pt'; pr.A = null; pr.S = null; pr.ref = null; bouton.classList.remove('actif');
+    bouton.textContent = 'rapporteur'; if(rapporteurSorti === api) rapporteurSorti = null; trace(); }
+  function sortir(){ if(rapporteurSorti) rapporteurSorti.ranger(); etiq = null; pr.on = true; rapporteurSorti = api;
+    bouton.classList.add('actif'); bouton.textContent = 'ranger'; trace(); }
+  const api = { ranger,
+    touche(e){ // renvoie vrai si la touche est pour le rapporteur
+      if(e.key==='Escape'){ ranger(); return true; }
+      if(pr.etat==='tourne' && (e.key==='ArrowRight' || e.key==='ArrowLeft')){
+        const sg = pr.deg < 0 ? -1 : 1, n = Math.max(0, Math.min(180, Math.abs(pr.deg) + (e.key==='ArrowRight' ? 1 : -1)));
+        pr.deg = sg*n; trace(); return true; }
+      return false; } };
+  const bouton = document.createElement('button'); bouton.className = 'rapp'; bouton.textContent = 'rapporteur';
+  bouton.onclick = ()=>{ (pr.on ? ranger : sortir)(); bouton.blur(); };
+  const reg = svg.nextElementSibling, aReg = reg && reg.classList.contains('reglage');
+  const groupe = document.createElement('span'); groupe.className = 'boutonsFig';   // rapporteur + réinit, toujours côte à côte
+  if(aReg) reg.appendChild(groupe);
+  if(sommets && aReg) groupe.appendChild(bouton);
+  if(relancer && aReg){
+    const bRe = document.createElement('button'); bRe.className = 'rapp reinit'; bRe.textContent = '↺ réinit';
+    bRe.title = 'Remettre la figure comme au départ (et ranger le rapporteur)';
+    bRe.onclick = ()=>{ if(rapporteurSorti === api) rapporteurSorti = null;
+      const neuf = svg.cloneNode(false); svg.replaceWith(neuf);   // nouvelle figure, sans les anciens écouteurs
+      // la mesure écrite sous la figure (« Ici, … = ») redevient un trou à révéler
+      const bloc = neuf.closest('.contenu') || neuf.parentElement;
+      bloc.querySelectorAll('.trou[id^="mesure"]').forEach(t=>t.classList.remove('vu','dernier','su','pasSu'));
+      if(typeof fermerChoix==='function') fermerChoix(); if(typeof bilan==='function') bilan();
+      groupe.remove(); relancer(); };
+    groupe.appendChild(bRe);
+  }
+
+  svg.addEventListener('pointermove', e=>{
+    const p = borne(svg, svgPt(svg,e));
+    if(act!==null){ prises()[act].bouge(p); etiq = null; trace(); return; }   // la figure bouge : l'étiquette ne vaut plus
+    if(!pr.on) return;
+    pr.souris = p; if(pr.etat==='tourne') pr.deg = viser(p); trace();
+  });
+  svg.addEventListener('pointerdown', e=>{ if(!pr.on) return; e.preventDefault(); const p = svgPt(svg,e);
+    if(e.button===2) retour(); else { if(pr.etat==='tourne') pr.deg = viser(p); clic(p); } });
+  svg.addEventListener('contextmenu', e=>{ if(pr.on) e.preventDefault(); });
+  svg.addEventListener('pointerup', ()=>act=null); svg.addEventListener('pointercancel', ()=>act=null);
+  trace(); return trace;
+}
+
+// Rappel : demi-droite [AB) = [Ax).
+figure(()=>{ const s = fig('figDD', 430, 220); let A = {x:60,y:150}, B = {x:200,y:115};
+  interactif(s, ()=>{
+    const a = dirDe(A,B), rouge = '#b31b1b';
+    rayon(s, A, a, null, rouge);
+    const [ex,ey] = bout(s,A.x,A.y,rad(a)), L = Math.hypot(ex-A.x,ey-A.y)-22;
+    lettre(s, P(P(A,a,L),a+90,18), 'x', rouge, 26);
+    // Aspect des points comme dans le compagnon : petit trait perpendiculaire,
+    // sans débord à l'origine (extrémité), traversant en B (point sur la ligne).
+    traitSur(s, A, a); lettre(s, P(A,a-90,30), 'A');
+    traitSur(s, B, a); lettre(s, P(B,a+90,26), 'B');
+  }, ()=>[
+    {x:A.x, y:A.y, bouge:p=>{ if(Math.hypot(p.x-B.x,p.y-B.y)>=60) A=p; }},
+    {x:B.x, y:B.y, bouge:p=>{ if(Math.hypot(p.x-A.x,p.y-A.y)>=60) B=p; }}]);
+});
+
+// Aspect simplifié : sommet = nom seul, point sur un côté = petit trait traversant.
+const nomSommet = (s,S,g,n)=>lettre(s, P(S, g.a0+g.m/2+180, 22), n);
+const pointSur = (s,S,a,l,n,cote)=>{ const q = surRayon(s,S,a,l); traitSur(s,q,a); lettre(s,P(q,a+(cote||90),22),n); return q; };
+
+// I) L'angle BAC : on déplace A, B et C ; la mesure suit (cachée tant que le trou n'est pas révélé).
+figure(()=>{ const s = fig('figBAC', 430, 300); let A = {x:70,y:235}, B = {x:390,y:170}, C = {x:205,y:40};
+  const trace = interactif(s, ()=>{
+    const aB = dirDe(A,B), aC = dirDe(A,C), g = petit(aB, aC);
+    if(document.getElementById('secteurBAC').checked) secteurD(s,A,g.a0,g.a1,900,{fill:'#e3f0e3'});
+    secteurD(s,A,g.a0,g.a1,38,{fill:'#bcdcbc',stroke:'#2a6a2a','stroke-width':1.5});
+    rayon(s,A,aB); rayon(s,A,aC);
+    nomSommet(s,A,g,'A');
+    traitSur(s,B,aB); lettre(s, P(B,aB-90,24), 'B');
+    traitSur(s,C,aC); lettre(s, P(C,aC+90,24), 'C');
+    document.getElementById('mesureBAC').textContent = Math.round(g.m) + '°';
+  }, ()=>[
+    {x:A.x, y:A.y, bouge:p=>{ if(Math.hypot(p.x-B.x,p.y-B.y)>=40 && Math.hypot(p.x-C.x,p.y-C.y)>=40) A=p; }},
+    {x:B.x, y:B.y, bouge:p=>{ if(Math.hypot(p.x-A.x,p.y-A.y)>=40) B=p; }},
+    {x:C.x, y:C.y, bouge:p=>{ if(Math.hypot(p.x-A.x,p.y-A.y)>=40) C=p; }}],
+  ()=>[{x:A.x, y:A.y, cotes:[dirDe(A,B), dirDe(A,C)]}]);
+  document.getElementById('secteurBAC').onchange = trace;
+});
+
+// I) L'angle xOz (obtus, 128°) : on déplace O, on tourne les côtés.
+figure(()=>{ const s = fig('figXOY', 430, 300); let O = {x:215,y:258}, ax = 8, ay = 136;
+  interactif(s, ()=>{
+    const g = petit(ax, ay);
+    secteurD(s,O,g.a0,g.a1,900,{fill:'#e3f0e3'});
+    secteurD(s,O,g.a0,g.a1,34,{fill:'#bcdcbc',stroke:'#2a6a2a','stroke-width':1.5});
+    rayon(s,O,ax,'x'); rayon(s,O,ay,'z');
+    document.getElementById('mesureXOY').textContent = Math.round(g.m) + '°';
+    nomSommet(s,O,g,'O');
+  }, ()=>[
+    {x:O.x, y:O.y, bouge:p=>{ O = p; }},
+    {...surRayon(s,O,ax,200), vis:true, bouge:p=>{ ax = dirDe(O,p); }},
+    {...surRayon(s,O,ay,200), vis:true, bouge:p=>{ ay = dirDe(O,p); }}],
+  ()=>[{x:O.x, y:O.y, cotes:[ax, ay]}]);
+});
+
+// III) Angles adjacents xOy et yOz.
+figure(()=>{ const s = fig('figAdj', 430, 270); let O = {x:60,y:165}, ax = 48, ay = 12, az = -28;
+  interactif(s, ()=>{
+    const g1 = petit(ax,ay), g2 = petit(ay,az);
+    secteurD(s,O,g1.a0,g1.a1,90,{fill:'rgba(31,63,176,.25)'}); secteurD(s,O,g2.a0,g2.a1,70,{fill:'rgba(199,100,0,.30)'});
+    rayon(s,O,ax,'x'); rayon(s,O,ay,'y','#2a6a2a',3.5); rayon(s,O,az,'z');
+    nomSommet(s,O,petit(ax,az),'O');
+    const adj = (norm(ax-ay)<180) !== (norm(az-ay)<180);
+    texte(s,14,26, adj ? 'adjacents : le côté [Oy) est entre les deux angles' : 'pas adjacents : les deux angles se chevauchent',
+      {fill: adj ? '#2a6a2a' : '#b31b1b','font-weight':'bold'});
+  }, ()=>[{x:O.x, y:O.y, bouge:p=>{ O = p; }}].concat(['x','y','z'].map(n=>{ const a = {x:ax,y:ay,z:az}[n], q = surRayon(s,O,a,170);
+    return {x:q.x, y:q.y, vis:true, bouge:p=>{ const d = dirDe(O,p); if(n==='x') ax=d; else if(n==='y') ay=d; else az=d; }}; })),
+  ()=>[{x:O.x, y:O.y, cotes:[ax, ay, az]}]);
+});
+
+// III) Bissectrice : elle suit quand on tourne [Ox) et [Oy).
+figure(()=>{ const s = fig('figBis', 430, 300); let O = {x:70,y:245}, ax = 5, ay = 85;
+  interactif(s, ()=>{
+    const g = petit(ax,ay), az = g.a0 + g.m/2;
+    secteurD(s,O,g.a0,g.a1,900,{fill:'#eef3fb'});
+    rayon(s,O,ax,'x'); rayon(s,O,ay,'y'); rayon(s,O,az,'z','#1f3fb0',3);
+    codeArcs(s,O,g.a0,az,50,1,'#c0392b'); codeArcs(s,O,az,g.a1,50,1,'#c0392b');
+    const t1 = P(O,g.a0+g.m/4,85), t2 = P(O,az+g.m/4,85);
+    texte(s,t1.x,t1.y,fmt(g.m/2)+'°',{'text-anchor':'middle','dominant-baseline':'middle',fill:'#c0392b'});
+    texte(s,t2.x,t2.y,fmt(g.m/2)+'°',{'text-anchor':'middle','dominant-baseline':'middle',fill:'#c0392b'});
+    texte(s,416,288,'angle xOy : '+fmt(g.m)+'°',{fill:'#333','font-weight':'bold','text-anchor':'end'});
+    nomSommet(s,O,g,'O');
+  }, ()=>[
+    {x:O.x, y:O.y, bouge:p=>{ O = p; }},
+    {...surRayon(s,O,ax,220), vis:true, bouge:p=>{ ax = dirDe(O,p); }},
+    {...surRayon(s,O,ay,220), vis:true, bouge:p=>{ ay = dirDe(O,p); }}],
+  ()=>{ const g = petit(ax,ay); return [{x:O.x, y:O.y, cotes:[ax, ay, g.a0+g.m/2]}]; });
+});
+
+// IV) Angles supplémentaires : xAB et BAC forment un angle plat.
+figure(()=>{ const s = fig('figSup', 430, 250); let A = {x:215,y:200}, aB = 127;
+  interactif(s, ()=>{
+    const m1 = Math.round(180-aB), m2 = 180-m1;
+    secteurD(s,A,aB,180,48,{fill:'#9ccbf0'}); secteurD(s,A,0,aB,40,{fill:'#f6b98a'});
+    rayon(s,A,180,'x'); rayon(s,A,0); rayon(s,A,aB);
+    lettre(s,{x:A.x,y:A.y+24},'A');
+    pointSur(s,A,0,150,'C',-90); pointSur(s,A,aB,140,'B',-90);
+    const t1 = P(A,(aB+180)/2,72), t2 = P(A,aB/2,72);
+    texte(s,t1.x,t1.y,m1+'°',{'text-anchor':'middle','dominant-baseline':'middle',fill:'#1f5f9a','font-weight':'bold'});
+    texte(s,t2.x,t2.y,m2+'°',{'text-anchor':'middle','dominant-baseline':'middle',fill:'#b35a10','font-weight':'bold'});
+    texte(s,416,28,m1+'° + '+m2+'° = 180°',{'font-weight':'bold','text-anchor':'end'});
+  }, ()=>{ const B = surRayon(s,A,aB,140); return [
+    {x:A.x, y:A.y, bouge:p=>{ A = {x:p.x, y:Math.max(60,p.y)}; }},
+    {x:B.x, y:B.y, vis:true, bouge:p=>{ aB = Math.max(8, Math.min(172, dirDe(A,p))); }}]; },
+  ()=>[{x:A.x, y:A.y, cotes:[0, 180, aB]}]);
+});
+
+// IV) Angles opposés par le sommet.
+figure(()=>{ const s = fig('figOpp', 430, 280); let O = {x:215,y:140}, aA = 158, aD = 22;
+  interactif(s, ()=>{
+    const aB = aA+180, aC = aD+180;
+    const paires = [[aA,aD,'rgba(90,170,90,.35)'],[aB,aC,'rgba(90,170,90,.35)'],[aA,aC,'rgba(31,63,176,.20)'],[aB,aD,'rgba(31,63,176,.20)']];
+    for(const [u,v,c] of paires){ const g = petit(u,v); secteurD(s,O,g.a0,g.a1,46,{fill:c});
+      const t = P(O,g.a0+g.m/2,72); texte(s,t.x,t.y,Math.round(g.m)+'°',{'text-anchor':'middle','dominant-baseline':'middle','font-weight':'bold',fill:'#333'}); }
+    for(const a of [aA,aB,aC,aD]) rayon(s,O,a);
+    for(const [a,n] of [[aA,'A'],[aB,'B'],[aC,'C'],[aD,'D']]) pointSur(s,O,a,120,n);
+    lettre(s,P(O,petit(aA,aD).a0+petit(aA,aD).m/2,24),'O');
+  }, ()=>[
+    {x:O.x, y:O.y, bouge:p=>{ O = p; }},
+    {...surRayon(s,O,aA,120), vis:true, bouge:p=>{ const d = dirDe(O,p); if(Math.abs(norm(d-aD+90)%180-90) > 15) aA = d; }},
+    {...surRayon(s,O,aD,120), vis:true, bouge:p=>{ const d = dirDe(O,p); if(Math.abs(norm(d-aA+90)%180-90) > 15) aD = d; }}],
+  ()=>[{x:O.x, y:O.y, cotes:[aA, aA+180, aD, aD+180]}]);
+});
+
+maj();
+</script>
+</body>
+</html>
