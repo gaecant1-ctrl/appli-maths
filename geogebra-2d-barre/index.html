@@ -1066,12 +1066,12 @@
       tips:['Après un arc : Espace garde l’écartement.', 'Molette : ajuster l’écartement.',
             'Clic droit : étape précédente · Échap ou C : ranger le compas.'] },
     protoTrace:{ name:'Rapporteur tracé', what:'Tracer une demi-droite qui fait un angle donné avec une autre.',
-      steps:['Clique sur l’origine (le sommet de l’angle)', 'Clique sur un point de la 1re demi-droite',
+      steps:['Clique sur un point de la 1re demi-droite', 'Clique sur l’origine (le sommet de l’angle)',
              'Tourne la 2e demi-droite avec la souris ou ← →', 'Clique pour la tracer'],
       tips:['← → : tourner d’un degré.', 'Virage : affiche aussi l’angle dont tourne le lutin Scratch.',
             'Clic droit : étape précédente · Échap : ranger.'] },
     protoRead:{ name:'Rapporteur lecture', what:'Mesurer un angle déjà tracé.',
-      steps:['Clique sur le sommet', 'Clique sur un point du 1er côté', 'Vise le 2e côté, puis clique sur un de ses points'],
+      steps:['Clique sur un point du 1er côté', 'Clique sur le sommet', 'Vise le 2e côté, puis clique sur un de ses points'],
       tips:['La mesure suit la souris, puis reste sur la figure au 3e clic.', 'Virage : affiche aussi l’angle dont tourne le lutin Scratch.',
             'Clic droit : étape précédente · Échap : ranger.'] },
     undo:{ name:'Annuler', what:'Annuler la dernière action.', steps:['Clique : la dernière action disparaît'],
@@ -2524,8 +2524,8 @@
   // Inspiré du plateau 1 de « Le crapaud et l'ibis » : la demi-droite de
   // référence en pointillés, l'angle rempli par parts en deux tons séparées
   // par un trait, la mesure au bout de l'arc.
-  // États : pickO (clic sur l'origine) → pickA (clic sur un point de la 1re
-  // demi-droite) → turn (la 2e demi-droite tourne au degré près, avec la
+  // États (dans l'ordre de GeoGebra) : pickA (clic sur un point de la 1re
+  // demi-droite) → pickO (clic sur l'origine, le sommet) → turn (la 2e demi-droite tourne au degré près, avec la
   // souris ou ← →, de 0 à 180° de chaque côté ; un clic la crée). L'angle
   // est rempli par parts de 10° en deux tons, pour qu'on puisse les compter.
   // La demi-droite créée est liée : Ray(O, Rotate(A, n°, O)).
@@ -2542,7 +2542,7 @@
   };
   const protoLayer = document.getElementById('proto-layer');
   const PROTO_R = 80;          // rayon de l'arc, en px (lisible au projecteur)
-  const PROTO_STEPS = { pickO:1, pickA:2, turn:3 };
+  const PROTO_STEPS = { pickA:1, pickO:2, turn:3 };
 
   function placeProtoLayer(){
     const c = graphCanvas();
@@ -2557,18 +2557,18 @@
   function protoHintText(){
     const n = PROTO_STEPS[proto.state];
     const t = proto.mode === 'read' ? {
-      pickO: 'Clique sur le sommet de l’angle',
       pickA: 'Clique sur un point du 1er côté',
+      pickO: 'Clique sur le sommet de l’angle',
       turn: 'Vise le 2e côté (souris ou ← →), puis clique sur un de ses points',
     }[proto.state] : {
+      pickA: flyPointsOn ? 'Clique sur un point de la 1re demi-droite' : 'Clique sur un point existant de la 1re demi-droite',
       pickO: flyPointsOn ? 'Clique sur l’origine (le sommet de l’angle)' : 'Clique sur un point existant : l’origine (le sommet de l’angle)',
-      pickA: 'Clique sur un point de la 1re demi-droite',
       turn: 'Tourne la 2e demi-droite (souris ou ← →), puis clique pour la tracer',
     }[proto.state];
     return n ? `Étape ${n} sur 3 — ${t}` : '';
   }
   function protoHint(text, warn){
-    compassHint.textContent = (text || protoHintText()) + (proto.state !== 'pickO' ? '  ·  clic droit : retour' : '');
+    compassHint.textContent = (text || protoHintText()) + (proto.state !== 'pickA' ? '  ·  clic droit : retour' : '');
     compassHint.classList.toggle('warn', !!warn);
     compassHint.classList.add('on');
     clearTimeout(compassHint._t);
@@ -2596,7 +2596,7 @@
     placeProtoLayer();
     protoLayer.classList.add('on');
     protoButtons();
-    setProtoState('pickO');
+    setProtoState('pickA');
   }
   function putDownProtractor(){
     if(!proto.active) return;
@@ -2703,22 +2703,23 @@
     }
     ggbApplet.setUndoPoint();
     proto.O = proto.A = null; proto.deg = 0; proto.mouseDeg = null;
-    setProtoState('pickO'); // ready for another angle
+    setProtoState('pickA'); // ready for another angle
   }
 
   function onProtoClick(){
     const v = viewProps(), m = proto.mouse;
-    if(proto.state === 'pickO'){
+    // Comme dans GeoGebra : d'abord un point du 1er côté, puis le sommet.
+    if(proto.state === 'pickA'){
       const p = protoPick(m, v);
       if(!p) return protoHint('Clique sur un point existant', true);
-      proto.O = p;
-      setProtoState('pickA');
-    } else if(proto.state === 'pickA'){
-      const p = protoPick(m, v, proto.O.name);
-      if(!p) return protoHint('Clique sur un point existant', true);
-      const a = toPx(p.x, p.y, v), o = toPx(proto.O.x, proto.O.y, v);
-      if(Math.hypot(a.x - o.x, a.y - o.y) < TRACE_MIN_PX) return protoHint('Choisis un point plus loin de l’origine', true);
       proto.A = p;
+      setProtoState('pickO');
+    } else if(proto.state === 'pickO'){
+      const p = protoPick(m, v, proto.A.name);
+      if(!p) return protoHint('Clique sur un point existant', true);
+      const a = toPx(proto.A.x, proto.A.y, v), o = toPx(p.x, p.y, v);
+      if(Math.hypot(a.x - o.x, a.y - o.y) < TRACE_MIN_PX) return protoHint('Choisis un sommet plus loin du point', true);
+      proto.O = p;
       proto.deg = 0; proto.mouseDeg = null;
       setProtoState('turn');
     } else if(proto.state === 'turn'){
@@ -2760,11 +2761,11 @@
     toast(proto.double ? `Mesure : ${n}°, virage ${180 - n}°` : `Mesure : ${n}°`);
     ggbApplet.setUndoPoint();
     proto.O = proto.A = proto.B = null; proto.deg = 0; proto.mouseDeg = null;
-    setProtoState('pickO'); // ready for another angle
+    setProtoState('pickA'); // ready for another angle
   }
   function onProtoRightClick(){
-    if(proto.state === 'turn'){ proto.A = proto.B = null; setProtoState('pickA'); }
-    else if(proto.state === 'pickA'){ proto.O = null; setProtoState('pickO'); }
+    if(proto.state === 'turn'){ proto.O = proto.B = null; setProtoState('pickO'); }
+    else if(proto.state === 'pickO'){ proto.A = null; setProtoState('pickA'); }
   }
 
   protoLayer.addEventListener('pointermove', e=>{
@@ -2810,8 +2811,19 @@
     const m = proto.mouse;
     // Catch ring on the point the click would take.
     if(m && (proto.state === 'pickO' || proto.state === 'pickA')){
-      const p = snapPoint(m.x, m.y, v, proto.O && proto.O.name);
+      const p = snapPoint(m.x, m.y, v, proto.A && proto.A.name);
       if(p) s += `<circle cx="${p.px}" cy="${p.py}" r="13" fill="none" stroke="${PCOL.snap}" stroke-width="3"/>`;
+      // Sommet visé : aperçu de la demi-droite de référence, du sommet vers le point choisi.
+      if(p && proto.state === 'pickO' && proto.A){
+        const a = toPx(proto.A.x, proto.A.y, v), d = Math.hypot(a.x - p.px, a.y - p.py);
+        if(d >= TRACE_MIN_PX){ const f = farPx({x:p.px, y:p.py}, {x:(a.x - p.px)/d, y:(a.y - p.py)/d});
+          s += `<line x1="${p.px}" y1="${p.py}" x2="${f.x}" y2="${f.y}" stroke="${PCOL.ref}" stroke-width="3" stroke-dasharray="10 8" stroke-opacity=".5"/>`; }
+      }
+    }
+    // Le point choisi sur le 1er côté, tant que le sommet n'est pas choisi.
+    if(proto.A && !proto.O){
+      const a = toPx(proto.A.x, proto.A.y, v);
+      s += `<circle cx="${a.x}" cy="${a.y}" r="9" fill="${PCOL.snap}" fill-opacity=".5" stroke="${PCOL.snap}" stroke-width="2"/>`;
     }
     if(proto.O){
       const o = toPx(proto.O.x, proto.O.y, v);
