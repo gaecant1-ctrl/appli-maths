@@ -29,6 +29,7 @@ ICI = Path(__file__).resolve().parent
 APPLI = ICI / "index.html"
 NIVEAUX = ["6e", "5e", "4e", "3e"]
 NATURES = {"nom", "nom propre", "adjectif", "verbe", "autre"}
+LIM_DICO = 16383   # taille maximale du dictionnaire que retient un code de grille fixe (14 bits)
 
 
 def sans_accent(t):
@@ -229,6 +230,13 @@ def main(args):
                       html, count=1, flags=re.M)
     APPLI.write_text(html, encoding="utf-8")
     print(f"\n✅ {len(nouvelles)} définition(s) intégrée(s) dans index.html. Sauvegarde : {sauvegarde.name}")
+    # Les codes de grille fixe (18 caractères) retiennent la taille du dictionnaire sur 14 bits.
+    total = len(banque) + len(nouvelles)
+    if total > LIM_DICO:
+        print(f"\n⛔ Le dictionnaire ({total} définitions) dépasse la limite des codes de grille fixe ({LIM_DICO}) : "
+              "il faut allonger le code dans index.html (coderGraine / decoder).")
+    elif total > LIM_DICO * 0.9:
+        print(f"\n⚠ Le dictionnaire ({total} définitions) approche de la limite des codes de grille fixe ({LIM_DICO}).")
     return 0
 
 

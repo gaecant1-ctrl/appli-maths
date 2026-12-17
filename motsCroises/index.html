@@ -5,258 +5,404 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mots croisés</title>
 <style>
-  :root { --t: 52px; --ap: 30px; --cm: 0.8cm; --bleu: #1a5fb4; --jaune: #fff3b0; --jaune-fort: #ffd84d; --sable: #f6f0e4; }
+  /* =====================================================================
+     Mots croisés — charte « encre et papier »
+     Papier crème, encre presque noire, un seul accent (vermillon).
+     Titres à empattements, interface en sans-serif, codes en chasse fixe.
+     Signature : filets fins, angles nets, ombre portée décalée (comme un tampon).
+     ===================================================================== */
+  :root {
+    --t: 52px; --ap: 30px; --cm: 0.8cm;
+    --papier: #f5efe2; --carte: #fffcf5; --encre: #1f2430; --gris: #666a73; --gris-clair: #a2a3a6;
+    --filet: #d9d0bd; --filet-fort: #1f2430;
+    --nuit: #24426e; --nuit-fort: #1a3255; --nuit-doux: #e2e9f3;     /* couleur principale */
+    --ciel: #c6d8ef; --ciel-fort: #a9c3e4;                             /* case fléchée au repos */
+    --accent: #c4432b; --accent-doux: #f8e2da;                         /* vermillon */
+    --ocre: #e0ad35; --ocre-doux: #f8ebc4;                             /* ocre */
+    --mot: var(--ocre-doux); --ici: var(--ocre);                       /* mot choisi, case courante */
+    --juste: #2f7a4b; --juste-doux: #e1f0e5;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --ombre: 3px 3px 0 var(--nuit);
+    /* compatibilité avec les anciens noms */
+    --bleu: var(--encre); --jaune: var(--mot); --jaune-fort: var(--ici); --sable: var(--papier);
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #222; background: var(--sable); }
-  button { font-family: inherit; }
+  body { margin: 0; font-family: var(--sans); font-size: 16px; color: var(--encre); background: var(--papier); -webkit-font-smoothing: antialiased; }
+  button { font-family: inherit; color: inherit; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 700; letter-spacing: .005em; }
   .cache { display: none !important; }
+  body::before { content: ""; display: block; height: 5px;
+                 background: linear-gradient(90deg, var(--nuit) 0 60%, var(--ocre) 60% 80%, var(--accent) 80%); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- logo : MOTS et CROISÉS se croisent sur le O ---------- */
+  .logo { display: grid; grid-template-columns: repeat(7, var(--lc, 46px)); grid-auto-rows: var(--lc, 46px); margin: 0 0 22px; }
+  .logo span { display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--encre); margin: -0.75px;
+               background: var(--carte); font-family: var(--sans); font-weight: 800; font-size: calc(var(--lc, 46px) * .52); }
+  .logo span.h { background: var(--nuit-doux); }
+  .logo span.c { background: var(--ocre-doux); }
+  .logo span.x { background: var(--accent); color: #fff; border-color: var(--encre); }
+  .logo span.v { border: none; background: none; }
+  /* marque de l'en-tête : petite grille 2 × 2, une case noire */
+  .marque { display: inline-block; width: .8em; height: .8em; margin-right: .4em; vertical-align: -.05em; border: 1.5px solid var(--encre);
+            background: conic-gradient(var(--carte) 0 75%, var(--nuit) 0); position: relative; }
+  .marque::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--encre), var(--encre)) center / 1.5px 100% no-repeat,
+                   linear-gradient(var(--encre), var(--encre)) center / 100% 1.5px no-repeat; }
 
   /* ---------- accueil ---------- */
-  #accueil { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
-  #accueil h1 { font-size: 2.6em; margin: 0 0 6px; }
-  #accueil .sous { font-size: 1.15em; margin-bottom: 34px; }
-  .portes { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
-  .porte { width: 300px; padding: 34px 20px; border-radius: 18px; border: 3px solid var(--bleu); background: #fff; cursor: pointer;
-           display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: inherit; color: #222;
-           box-shadow: 0 4px 14px rgba(0,0,0,.08); transition: transform .1s; }
-  .porte:hover { transform: translateY(-3px); background: #f3f7fd; }
-  .porte .ico { font-size: 3.4em; line-height: 1; }
-  .porte b { font-size: 1.8em; color: var(--bleu); }
-  .porte span:last-child { font-size: 1.05em; color: #555; }
-  .porte.prof { border-color: #8a5a2b; } .porte.prof b { color: #8a5a2b; } .porte.prof:hover { background: #fbf6f0; }
-  #cadenas { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 20; }
-  #cadenas .panneau { width: 340px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+  #accueil { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+  #accueil .sous { font-family: var(--serif); font-style: italic; font-size: 1.15em; color: var(--gris); margin: 0 0 34px; }
+  .portes { display: flex; gap: 28px; flex-wrap: wrap; justify-content: center; }
+  /* porte : un seul filet de la couleur de la porte, bandeau du haut et ombre dans la même couleur */
+  .porte { --pc: var(--nuit); width: 270px; padding: 32px 22px 26px; border: 1.5px solid var(--pc); border-radius: 0; background: var(--carte); cursor: pointer;
+           display: flex; flex-direction: column; align-items: center; gap: 8px;
+           box-shadow: inset 0 6px 0 var(--pc), 4px 4px 0 var(--pc); transition: transform .08s, box-shadow .08s; }
+  .porte.prof { --pc: var(--accent); }
+  .porte:hover { transform: translate(-2px, -2px); box-shadow: inset 0 6px 0 var(--pc), 6px 6px 0 var(--pc); background: #fff; }
+  .porte:active { transform: translate(2px, 2px); box-shadow: inset 0 6px 0 var(--pc), 2px 2px 0 var(--pc); }
+  .porte b { color: var(--pc); }
+  .porte b { font-family: var(--serif); font-size: 1.9em; }
+  .porte span { font-size: .95em; color: var(--gris); }
+  .porte::after { content: ""; width: 34px; height: 3px; background: var(--ocre); margin-top: auto; }
+  .porte span { margin-bottom: 14px; }
+  #cadenas { position: fixed; inset: 0; background: rgba(28,27,25,.45); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  #cadenas .panneau { width: 340px; box-shadow: var(--ombre); border: 1.5px solid var(--encre); }
   #cadenas h2 { margin-top: 2px; }
-  .erreur-mdp { color: #a01010; min-height: 1.2em; margin: 6px 0 0; }
-  .mode { font-size: .6em; vertical-align: middle; padding: 3px 10px; border-radius: 12px; background: var(--bleu); color: #fff; }
-  .mode.prof { background: #8a5a2b; }
+  .erreur-mdp { color: var(--accent); min-height: 1.2em; margin: 6px 0 0; }
+  .mode { font-family: var(--sans); font-size: .5em; font-weight: 600; vertical-align: middle; padding: 3px 9px; border: 1.5px solid var(--encre);
+          border-radius: 2px; letter-spacing: .08em; text-transform: uppercase; }
+  .mode { color: var(--nuit); border-color: var(--nuit); }
+  .mode.prof { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .credit { font-size: .75em; color: var(--gris-clair); text-align: center; margin-top: 30px; }
+  .credit a { color: inherit; }
+
+  /* ---------- en-tête et onglets ---------- */
+  #entete { display: flex; align-items: flex-end; gap: 26px; padding: 16px 24px 0; flex-wrap: wrap; border-bottom: 1.5px solid var(--nuit); margin: 0 0 4px; }
+  #entete h1 { color: var(--nuit); }
+  #entete h1 { margin: 0 0 10px; font-size: 1.55em; }
+  #entete #bAccueil { margin-bottom: 10px; }
+  #onglets { display: flex; gap: 2px; }
+  #onglets button { font-size: 1em; padding: 10px 16px 9px; border: none; border-bottom: 3px solid transparent; background: none; cursor: pointer; color: var(--gris); }
+  #onglets button:hover { color: var(--encre); }
+  #onglets button.actif { color: var(--nuit); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* ---------- éléments communs ---------- */
+  .panneau { background: var(--carte); border: 1px solid var(--filet); border-radius: 2px; padding: 16px 20px; }
+  .panneau h2 { font-size: 1.25em; margin: 2px 0 10px; color: var(--nuit); }
+  .cd-reglages, .choix-eleve, #prof .cols > .panneau { border-top: 3px solid var(--nuit); }
+  .sous { color: var(--gris); margin: 0 0 14px; }
+  label { font-size: .78em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); display: block; margin: 12px 0 5px; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    font: inherit; font-size: 1em; padding: 8px 10px; border: 1.5px solid var(--filet); border-radius: 2px; width: 100%; background: #fff; color: var(--encre); }
+  input:focus, select:focus, textarea:focus { border-color: var(--nuit); outline: none; box-shadow: 0 0 0 3px var(--nuit-doux); }
+  textarea { height: 380px; font-family: var(--mono); font-size: .95em; line-height: 1.45; resize: vertical; }
+  .aide { color: var(--gris); font-size: .9em; margin: 4px 0; line-height: 1.45; }
+  .compte { color: var(--gris); font-size: .9em; margin: 8px 0; }
+  .vide-msg { color: var(--gris); font-style: italic; padding: 10px; }
+  .barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .barre button, .bt, #outils button { font-size: .95em; padding: 8px 14px; border: 1.5px solid var(--encre); border-radius: 2px; background: var(--carte);
+                                        cursor: pointer; transition: background .1s; }
+  .barre button:hover, .bt:hover, #outils button:hover { background: var(--nuit-doux); border-color: var(--nuit); }
+  .barre button.principal, .bt.principal { background: var(--nuit); border-color: var(--nuit); color: #fff; font-weight: 600; }
+  .barre button.principal:hover, .bt.principal:hover { background: var(--accent); border-color: var(--accent); }
+  button.gros { margin-top: 20px; font-size: 1.25em; font-weight: 600; padding: 13px 44px; border: 1.5px solid var(--encre); border-radius: 2px;
+                background: var(--nuit); border-color: var(--nuit); color: #fff; cursor: pointer; box-shadow: 3px 3px 0 var(--ocre); transition: transform .08s, box-shadow .08s; }
+  button.gros:hover { background: var(--accent); }
+  button.gros:hover { border-color: var(--accent); }
+  button.gros:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ocre); }
+  button.gros:disabled { background: var(--gris-clair); border-color: var(--gris-clair); box-shadow: none; cursor: default; }
+  .petit { font-size: .85em; padding: 4px 9px !important; }
+  #messages p, .msg p { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid; background: var(--carte); }
+  #messages .ok, .msg .ok { border-color: var(--juste); color: var(--juste); }
+  #messages .attention, .msg .attention { border-color: var(--ici); color: #6b5200; }
+  #messages .erreur, .msg .erreur { border-color: var(--accent); color: var(--accent); }
 
   /* ---------- mode élève ---------- */
-  #eleve { padding: 14px 22px 30px; }
-  .choix-eleve { max-width: 860px; margin: 0 auto; padding: 18px 26px 24px; }
-  .choix-eleve h2 { font-size: 1.25em; margin: 18px 0 8px; }
-  .choix-eleve h2:first-child { margin-top: 4px; }
-  .puces { display: flex; flex-wrap: wrap; gap: 9px; }
-  .puces button { font-size: 1.12em; padding: 11px 18px; border-radius: 26px; border: 2px solid #bbb; background: #fff; cursor: pointer; font-family: inherit; }
-  .puces button:hover { border-color: var(--bleu); }
-  .puces button.oui { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+  #eleve { padding: 18px 24px 30px; }
+  .choix-eleve { max-width: 860px; margin: 0 auto; padding: 22px 28px 26px; }
+  .choix-eleve h2 { font-family: var(--sans); font-size: .78em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--nuit); margin: 20px 0 8px; }
+  .choix-eleve h2:first-child, .choix-eleve h2.petit { margin-top: 4px; }
+  .avec-code h2 { font-family: var(--serif); font-size: 1.4em; letter-spacing: 0; text-transform: none; color: var(--encre); }
+  .puces { display: flex; flex-wrap: wrap; gap: 8px; }
+  .puces button { font-size: 1.02em; padding: 9px 16px; border: 1.5px solid var(--filet); border-radius: 2px; background: var(--carte); cursor: pointer; }
+  .puces button:hover { border-color: var(--nuit); background: var(--nuit-doux); }
+  .puces button.oui { border-color: var(--nuit); background: var(--nuit); color: #fff; font-weight: 600; }
   .selecteurs { display: flex; gap: 16px; flex-wrap: wrap; }
   .selecteurs > div { flex: 1 1 200px; }
   .puces button.sel { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .puces button.sel.oui { background: #eef4fd; color: #1a5fb4; }
-  .puces button.sel .x { font-weight: normal; color: #888; padding: 0 4px; }
-  #voile { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 14px; }
-  .fenetre-choix { width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+  .puces button.sel.oui { background: var(--nuit-doux); color: var(--nuit); border-color: var(--nuit); box-shadow: inset 4px 0 0 var(--ocre); }
+  .puces button.sel .x { font-weight: normal; color: var(--gris); padding: 0 4px; }
+  #voile { position: fixed; inset: 0; background: rgba(28,27,25,.45); z-index: 20; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 14px; }
+  .fenetre-choix { width: min(760px, 100%); max-height: 86vh; display: flex; flex-direction: column; border: 1.5px solid var(--encre); box-shadow: var(--ombre); }
   .fc-tete { display: flex; justify-content: space-between; align-items: center; }
   .fc-tete h2 { margin: 0; }
   #fcListe { overflow: auto; margin-top: 12px; }
-  #fcListe h3 { margin: 12px 0 6px; font-size: 1em; color: #555; }
-  #fcListe .puces button small { color: #888; font-weight: normal; }
-  #fcListe .puces button.oui small { color: #dfe9f7; }
-  .code-prof { max-width: 820px; margin: 0 auto; }
-  .code-prof .ligne { margin-bottom: 10px; }
-  .code-boite { display: flex; align-items: center; gap: 14px; margin: 16px 0 6px; padding: 14px 18px; background: #fff8e1; border: 2px dashed #e0a800; border-radius: 12px; font-size: 1.2em; }
-  .code-boite b { font-size: 1.9em; letter-spacing: 4px; font-family: "Courier New", monospace; }
-  .avec-code h2 { margin-top: 4px; }
+  #fcListe h3 { margin: 14px 0 6px; font-size: 1em; color: var(--gris); }
+  #fcListe .puces button small { color: var(--gris); font-weight: normal; }
+  #fcListe .puces button.oui small { color: var(--filet); }
   .code-saisie { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
-  #eleve .code-saisie input#elCode { flex: none; width: 300px; font-size: 1.7em; letter-spacing: 4px; font-family: "Courier New", monospace; text-transform: uppercase; width: 290px; padding: 8px 12px; }
+  #eleve .code-saisie input#elCode { flex: none; width: min(100%, 560px); font-family: var(--mono); font-size: 1.45em; letter-spacing: 3px;
+                                     text-transform: uppercase; padding: 10px 14px; border: 1.5px solid var(--encre); }
   .code-saisie .gros { margin-top: 0; }
   .el-portes { min-height: 60vh; align-items: center; }
   .retour-choix { float: right; }
-  .choix-eleve h2.petit { font-size: 1.1em; }
-  .mode-saisie { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 8px 12px; border-radius: 8px; font-size: 1.02em;
-                 background: #eef4fd; border: 2px solid #9bb8e3; }
-  .mode-saisie.def { background: #eaf6ec; border-color: #7cc08a; }
-  .mode-saisie.mot { background: #f4ecfb; border-color: #b393d8; }
-  .mode-saisie.edit { background: #fff4e0; border-color: #e0a800; }
-  .mode-saisie .txt { flex: 1; }
-  .mode-saisie button { flex: none; border: 1px solid #999; background: #fff; border-radius: 6px; cursor: pointer; padding: 3px 9px; }
-  .style-devinette { background: #fff8e1; border-left: 4px solid #e0a800; padding: 8px 12px; margin: 6px 0 12px; }
-  .ouv { font-size: .8em; letter-spacing: -1px; color: #b0b0b0; margin-left: 4px; white-space: nowrap; }
-  .ouv.o2 { color: #d08a00; } .ouv.o3 { color: #c01c28; }
-  .credit { font-size: .75em; color: #8a8170; text-align: center; margin-top: 18px; }
-  .credit a { color: inherit; }
-  .regle-txt { background: #f4f7fb; border-left: 4px solid var(--bleu); padding: 8px 12px; margin: 10px 0 0; line-height: 1.4; }
-  .regle-badge { font-size: .95em; padding: 4px 11px; border-radius: 14px; background: #eef4fd; border: 1px solid #bcd3f3; white-space: nowrap; }
-  button.gros { margin-top: 16px; font-size: 1.5em; padding: 14px 40px; border-radius: 14px; border: none; background: #2e8b3a; color: #fff;
-                font-weight: bold; cursor: pointer; font-family: inherit; }
-  button.gros:hover { background: #24702e; }
-  button.gros:disabled { background: #aaa; cursor: default; }
+  .regle-badge { font-size: .8em; font-weight: 600; padding: 4px 10px; border: 1.5px solid var(--juste); color: var(--juste); background: var(--juste-doux); border-radius: 2px; white-space: nowrap;
+                 letter-spacing: .06em; text-transform: uppercase; }
 
-  /* ---------- en-tête et onglets ---------- */
-  #entete { display: flex; align-items: center; gap: 22px; padding: 14px 22px 0; flex-wrap: wrap; }
-  #entete h1 { margin: 0; font-size: 1.6em; }
-  #onglets { display: flex; gap: 6px; }
-  #onglets button { font-size: 1.05em; padding: 9px 16px; border: 2px solid #bbb; border-radius: 9px; background: #fff; cursor: pointer; }
-  #onglets button.actif { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
+  /* ---------- grille pour la classe : réglages à gauche, code et grille à droite ---------- */
+  .cd-cols { display: flex; gap: 22px; align-items: flex-start; padding: 18px 24px 30px; }
+  .cd-reglages { flex: 0 0 300px; position: sticky; top: 12px; }
+  .cd-reglages label:first-of-type { margin-top: 0; }
+  .cd-reglages select { width: 100%; }
+  .cd-grille { flex: 1; min-width: 0; }
+  .code-boite { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin: 0 0 6px; padding: 14px 18px;
+                background: var(--ocre-doux); border: 1.5px solid var(--encre); border-radius: 2px; box-shadow: 3px 3px 0 var(--ocre); }
+  .code-boite span { font-size: .78em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); }
+  .code-boite b { font-family: var(--mono); font-size: 1.6em; letter-spacing: 3px; color: var(--nuit); }
+  .cd-grille > .aide { margin: 10px 0 14px; }
+  @media (max-width: 760px) { .cd-cols { flex-direction: column; } .cd-reglages { position: static; flex: none; width: 100%; } }
+  #cdApercu { display: grid; grid-template-columns: repeat(var(--C), var(--ap)); grid-auto-rows: var(--ap); margin: 14px 0; overflow: auto; --s: calc(var(--ap) * .17); }
+  #cdApercu .case { font-size: calc(var(--ap) * .55); cursor: default; }
+  #cdApercu .fleche { font-size: calc(var(--ap) * .42); }
+  #cdApercu .deux .fleche { font-size: calc(var(--ap) * .3); }
 
-  /* ---------- éditeur ---------- */
-  #editeur, #prof { padding: 14px 22px 30px; }
-  .sous { color: #666; margin: 0 0 14px; }
+  /* ---------- prof : enrichir le dictionnaire ---------- */
+  #prof { padding: 18px 24px 30px; }
   .cols { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
-  .panneau { background: #fff; border-radius: 10px; padding: 14px 18px; }
-  .panneau h2 { font-size: 1.2em; margin: 2px 0 8px; }
-  #pioche { flex: 1 1 400px; max-width: 560px; }
-  #saisie { flex: 1 1 380px; max-width: 560px; }
-  #apercu { flex: 1 1 380px; }
-
-  /* ---------- banque : étiquettes de matière, listes ---------- */
-  .mat { display: inline-block; font-size: .78em; font-weight: bold; padding: 2px 7px; border-radius: 10px; color: #fff; background: #777; white-space: nowrap; vertical-align: 1px; }
-  .niv { display: inline-block; font-size: .78em; padding: 1px 6px; border-radius: 10px; border: 1px solid #aaa; color: #555; white-space: nowrap; }
-  .theme { color: #777; font-size: .85em; font-style: italic; }
+  #prof .cols > .panneau { flex: 1 1 440px; max-width: 860px; margin: 0 auto; }
+  .style-devinette { max-width: 860px; margin: 6px auto 16px; padding: 10px 14px; border-left: 3px solid var(--ocre); background: var(--ocre-doux); }
+  #prof > .sous { max-width: 860px; margin: 0 auto 10px; }
+  .mode-saisie { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; padding: 8px 12px; border-left: 3px solid var(--encre); background: #f8f5ec; font-size: 1em; }
+  .mode-saisie.def { border-color: var(--juste); }
+  .mode-saisie.mot { border-color: var(--gris); }
+  .mode-saisie.edit { border-color: var(--accent); }
+  .mode-saisie .txt { flex: 1; }
+  .mode-saisie button { flex: none; border: 1px solid var(--filet); background: var(--carte); border-radius: 2px; cursor: pointer; padding: 3px 9px; }
+  .mat { display: inline-block; font-size: .74em; font-weight: 600; padding: 1px 7px; border: 1px solid currentColor; border-radius: 2px; white-space: nowrap;
+         vertical-align: 1px; letter-spacing: .03em; background: var(--carte); }
+  .niv { display: inline-block; font-size: .74em; padding: 1px 6px; border: 1px solid var(--filet); border-radius: 2px; color: var(--gris); white-space: nowrap; }
+  .theme { color: var(--gris); font-size: .85em; font-style: italic; font-family: var(--serif); }
+  label .theme { text-transform: none; letter-spacing: 0; font-weight: normal; font-size: 1.1em; }
+  .ouv { font-size: .8em; letter-spacing: -1px; color: var(--gris-clair); margin-left: 4px; white-space: nowrap; }
+  .ouv.o2 { color: #a07a10; } .ouv.o3 { color: var(--accent); }
   .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
   .filtres select, .filtres input { width: auto; flex: 1 1 120px; font-size: .95em; padding: 6px 8px; }
-  .liste-mots { max-height: 520px; overflow: auto; border: 1px solid #e3e3e3; border-radius: 8px; }
-  .mot-bloc { padding: 8px 10px; border-bottom: 1px solid #eee; }
+  .liste-mots { max-height: 520px; overflow: auto; border: 1px solid var(--filet); }
+  .mot-bloc { padding: 8px 10px; border-bottom: 1px solid var(--filet); }
   .mot-bloc:last-child { border-bottom: none; }
-  .mot-bloc .m { font-weight: bold; font-size: 1.05em; letter-spacing: .5px; }
-  .def-ligne { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0 2px 4px; line-height: 1.35; }
-  .def-ligne input[type=checkbox] { width: 20px; height: 20px; margin: 1px 0 0; flex: none; cursor: pointer; }
-  .def-ligne label { font-weight: normal; margin: 0; display: inline; cursor: pointer; }
-  .def-ligne.moi { background: #fff8e0; border-radius: 6px; }
-  .compte { color: #555; font-size: .92em; margin: 6px 0; }
-  .petit { font-size: .85em; padding: 4px 9px !important; }
-  #prof .cols > .panneau { flex: 1 1 440px; max-width: 860px; margin: 0 auto; }
+  .mot-bloc .m { font-weight: 700; letter-spacing: .06em; }
+  .mot-bloc .tete { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .def-ligne { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0 2px 4px; line-height: 1.4; }
+  .def-ligne input[type=checkbox] { width: 18px; height: 18px; margin: 2px 0 0; flex: none; cursor: pointer; accent-color: var(--encre); }
+  .def-ligne label { font-size: 1em; font-weight: normal; letter-spacing: 0; text-transform: none; color: var(--encre); margin: 0; display: inline; cursor: pointer; }
+  .def-ligne.moi { background: var(--mot); }
+  #mesAjouts .def-ligne { justify-content: space-between; }
+  #mesAjouts .actions-mini { flex-wrap: wrap; justify-content: flex-end; max-width: 300px; }
+  .actions-mini { display: flex; gap: 4px; flex: none; }
+  .actions-mini button, button.plus { font-size: .82em; padding: 3px 8px; border: 1px solid var(--filet); border-radius: 2px; background: var(--carte); cursor: pointer; }
+  .actions-mini button:hover, button.plus:hover { border-color: var(--encre); }
+  button.plus { margin-left: auto; }
+  .def-ligne button.plus { flex: none; }
+  .def-ligne button.autre-mot { opacity: .55; }
+  .def-ligne:hover button.autre-mot { opacity: 1; }
+  .nbdef { font-size: .78em; color: var(--gris); border: 1px solid var(--filet); padding: 0 7px; }
+  .pl-on { color: var(--gris); font-size: .85em; }
   .banque-repli { max-width: 860px; margin: 18px auto 0; }
   .banque-repli summary { cursor: pointer; list-style: none; }
   .banque-repli summary::-webkit-details-marker { display: none; }
   .banque-repli summary h2 { display: inline; margin: 0; }
-  .banque-repli summary::before { content: "▸ "; font-size: 1.2em; }
+  .banque-repli summary::before { content: "▸ "; color: var(--accent); }
   .banque-repli[open] summary::before { content: "▾ "; }
   .banque-repli[open] summary { margin-bottom: 10px; }
-  #mesAjouts .actions-mini { flex-wrap: wrap; justify-content: flex-end; max-width: 300px; }
-  #prof textarea { height: 110px; font-family: inherit; font-size: 1em; }
-  .ligne2 { display: flex; gap: 10px; }
+  #prof textarea { height: 110px; font-family: var(--sans); font-size: 1em; }
+  .ligne2 { display: flex; gap: 12px; }
   .ligne2 > div { flex: 1; }
   #dejaLa { margin-top: 8px; }
-  #blocFormes { margin-top: 10px; background: #f7f7f7; border-radius: 8px; padding: 6px 10px; }
-  #blocFormes summary { cursor: pointer; font-weight: bold; }
+  #dejaLa .boite { background: #f8f5ec; border-left: 3px solid var(--encre); padding: 8px 12px; }
+  #blocFormes { margin-top: 10px; background: #f8f5ec; padding: 6px 10px; }
+  #blocFormes summary { cursor: pointer; font-weight: 600; }
   #tabFormes { margin: 6px 0; }
-  .forme-bloc { background: #fff; border: 1px solid #ddd; border-radius: 7px; padding: 5px 6px; margin-bottom: 5px; }
+  .forme-bloc { background: var(--carte); border: 1px solid var(--filet); padding: 5px 6px; margin-bottom: 5px; }
   .forme-ligne { display: flex; gap: 5px; align-items: center; }
-  .forme-bloc input { font-size: .95em; padding: 4px 7px; border-width: 1.5px; }
-  .forme-ligne input[data-k=f] { flex: 1 1 45%; font-weight: bold; letter-spacing: .5px; }
-  .forme-ligne input[data-k=t] { flex: 1 1 45%; color: #555; }
+  .forme-bloc input { font-size: .95em; padding: 4px 7px; }
+  .forme-ligne input[data-k=f] { flex: 1 1 45%; font-weight: 700; letter-spacing: .05em; }
+  .forme-ligne input[data-k=t] { flex: 1 1 45%; color: var(--gris); }
   .forme-bloc input[data-k=d] { margin-top: 4px; }
-  .forme-bloc button { flex: none; border: 1px solid #aaa; background: #fff; border-radius: 6px; cursor: pointer; padding: 3px 8px; }
-  select.forme { width: auto; font-size: .85em; padding: 2px 4px; border-width: 1.5px; flex: none; max-width: 190px; }
-  #dejaLa .boite { background: #eef4fd; border: 1px solid #bcd3f3; border-radius: 8px; padding: 8px 11px; }
-  #mesAjouts .def-ligne { justify-content: space-between; }
-  .actions-mini { display: flex; gap: 4px; flex: none; }
-  .actions-mini button { font-size: .85em; padding: 3px 8px; border: 1px solid #aaa; border-radius: 6px; background: #fff; cursor: pointer; }
-  .vide-msg { color: #888; font-style: italic; padding: 10px; }
-  .mot-bloc .tete { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .nbdef { font-size: .8em; color: #7a4b00; background: #fdecc8; border-radius: 10px; padding: 1px 8px; }
-  button.plus { margin-left: auto; font-size: .8em; padding: 2px 8px; border: 1px solid #9bb8e3; color: var(--bleu); background: #fff; border-radius: 6px; cursor: pointer; }
-  button.plus:hover { background: #eef4fd; }
-  .def-ligne button.plus { flex: none; }
-  .def-ligne button.autre-mot { opacity: .55; }
-  .def-ligne:hover button.autre-mot { opacity: 1; }
-  .pl-on { color: #7a4b00; font-size: .85em; }
-  label { font-weight: bold; display: block; margin: 8px 0 4px; }
-  input[type=text], select { font-size: 1.05em; padding: 7px 9px; border: 2px solid #bbb; border-radius: 7px; width: 100%; }
-  textarea { width: 100%; height: 380px; font-family: Menlo, Consolas, monospace; font-size: .95em; line-height: 1.45;
-             padding: 9px; border: 2px solid #bbb; border-radius: 7px; resize: vertical; }
-  .aide { color: #666; font-size: .9em; margin: 4px 0; }
-  .barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-  .barre button, .bt { font-size: 1em; padding: 8px 13px; border-radius: 8px; border: 2px solid #888; background: #fff; cursor: pointer; }
-  .barre button:hover, .bt:hover { background: #eee; }
-  .barre button.principal, .bt.principal { border-color: var(--bleu); background: var(--bleu); color: #fff; font-weight: bold; }
-  .barre button.principal:hover { background: #154c91; }
-  .mesgrilles { display: flex; gap: 8px; align-items: center; }
-  .mesgrilles select { flex: 1; }
-  #messages p, .msg p { margin: 8px 0 0; padding: 8px 11px; border-radius: 7px; }
-  #messages .ok, .msg .ok { background: #e8f6ea; color: #1f6b2a; }
-  #messages .attention, .msg .attention { background: #fdecc8; color: #7a4b00; }
-  #messages .erreur, .msg .erreur { background: #fde2e2; color: #a01010; }
-  #grilleApercu { display: grid; grid-template-columns: repeat(var(--C), var(--ap)); grid-auto-rows: var(--ap); margin: 10px 0; overflow: auto; }
-  #grilleApercu .case { font-size: calc(var(--ap) * .55); cursor: default; }
-  #grilleApercu { --s: calc(var(--ap) * .17); }
-  #grilleApercu .fleche { font-size: calc(var(--ap) * .42); }
-  #grilleApercu .deux .fleche { font-size: calc(var(--ap) * .3); }
+  .forme-bloc button { flex: none; border: 1px solid var(--filet); background: var(--carte); cursor: pointer; padding: 3px 8px; }
+  select.forme { width: auto; font-size: .85em; padding: 2px 4px; flex: none; max-width: 190px; }
 
-  /* ---------- éléments de grille communs : toutes les cases ont la même taille ---------- */
-  .case, .fleches, .noire { border: 2px solid #222; margin: -1px 0 0 -1px; }
-  .case { background: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; position: relative; }
-  .noire { background: #000; }
-  /* case fléchée : couleur vive, numéro blanc, pointe qui sort par le bord et entre dans le mot */
-  .fleches { display: flex; flex-direction: column; position: relative; z-index: 2; background: #222; }
-  .fleche { --fc: #1a5fb4; flex: 1; width: 100%; min-height: 0; border: none; border-radius: 0; background: var(--fc); color: #fff;
-            padding: 0; font-weight: bold; display: flex; align-items: center; justify-content: center; font-family: inherit; }
-  .fleches.deux .fleche + .fleche { border-top: 2px solid #fff; }
-  .pointe { position: absolute; width: 0; height: 0; border-style: solid; border-color: transparent; pointer-events: none; }
+  /* ---------- grille : cases de même taille, filets d'encre ---------- */
+  .case, .fleches, .noire { border: 1.5px solid var(--encre); margin: -0.75px 0 0 -0.75px; }
+  .case { background: #fff; display: flex; align-items: center; justify-content: center; font-family: var(--sans); font-weight: 700; position: relative; }
+  /* case inactive : noire */
+  .noire { background: var(--encre); }
+  /* case fléchée : encre, numéro clair, pointe qui sort par le bord et entre dans le mot */
+  .fleches { display: flex; flex-direction: column; position: relative; z-index: 2; background: var(--ciel); }
+  .fleche { --fc: var(--ciel); flex: 1; width: 100%; min-height: 0; border: none; border-radius: 0; background: var(--fc); color: var(--nuit);
+            padding: 0; font-family: var(--sans); font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .fleches.deux .fleche + .fleche { border-top: 1.5px solid var(--carte); }
+  /* chaque case fléchée a son propre cadre clair : deux cases voisines ne se fondent plus */
+  .fleches::after { content: ""; position: absolute; inset: 2px; border: 1.5px solid var(--carte); pointer-events: none; }
+  .pointe { position: absolute; width: 0; height: 0; border-style: solid; border-color: transparent; pointer-events: none;
+            /* contour de la pointe */
+            filter: drop-shadow(1px 0 0 var(--encre)) drop-shadow(-1px 0 0 var(--encre)) drop-shadow(0 1px 0 var(--encre)) drop-shadow(0 -1px 0 var(--encre)); }
   .pointe.h { left: 100%; top: calc(50% - var(--s)); border-width: var(--s) 0 var(--s) var(--s); border-left-color: var(--fc); }
   .pointe.v { top: 100%; left: calc(50% - var(--s)); border-width: var(--s) var(--s) 0 var(--s); border-top-color: var(--fc); }
   .fleches.deux .pointe.h { top: calc(25% - var(--s)); }
 
   /* ---------- jeu ---------- */
-  #joueur header { padding: 14px 22px 0; display: flex; align-items: center; gap: 16px; }
-  #joueur h1 { margin: 0; font-size: 1.7em; }
-  #bandeau { margin: 12px 22px; min-height: 3.6em; padding: 12px 18px; background: #fff; border-radius: 10px;
-             border: 3px solid #ddd; font-size: 1.35em; line-height: 1.35; display: flex; align-items: center; gap: 14px;
-             position: sticky; top: 8px; z-index: 5; }
-  #bandeau.actif { border-color: var(--bleu); }
-  #bandeau .fl { font-size: 1.6em; color: var(--bleu); font-weight: bold; min-width: 1.2em; text-align: center; }
-  #bandeau .lg { color: #777; font-size: .8em; white-space: nowrap; }
-  #bandeau.bravo { border-color: #2e8b3a; background: #e8f6ea; font-weight: bold; }
-  #joueur main { display: flex; gap: 26px; padding: 4px 22px 22px; align-items: flex-start; flex-wrap: wrap; }
-  #grilleJeu { display: grid; grid-template-columns: repeat(var(--C), var(--t)); grid-auto-rows: var(--t); user-select: none; }
+  #joueur header { padding: 16px 24px 12px; display: flex; align-items: center; gap: 16px; border-bottom: 1.5px solid var(--nuit); }
+  #joueur h1 { margin: 0; font-size: 1.55em; flex: 0 1 auto; color: var(--nuit); }
+  #bRejouer { margin-left: auto; }
+  /* bandeau de définition : cadre bleu nuit et ombre décalée ; la flèche reprend la case rouge cliquée */
+  #bandeau { margin: 14px 24px; min-height: 3.4em; padding: 10px 18px 10px 10px; background: #fff; border: 1.5px solid var(--nuit);
+             box-shadow: 4px 4px 0 var(--nuit); font-size: 1.3em; line-height: 1.35; display: flex; align-items: center; gap: 14px;
+             position: sticky; top: 8px; z-index: 5; color: var(--encre); }
+  #bandeau:not(.actif):not(.bravo) { color: var(--gris); padding-left: 18px; }
+  #bandeau .fl { flex: none; width: 1.7em; height: 1.7em; display: flex; align-items: center; justify-content: center;
+                 background: var(--accent); color: #fff; font-size: 1.1em; font-weight: 700; }
+  #bandeau .fl:empty { display: none; }
+  #bandeau b { color: var(--nuit); }
+  #bandeau .lg { color: var(--gris); font-size: .8em; white-space: nowrap; }
+  #bandeau.bravo { border-color: var(--juste); box-shadow: 4px 4px 0 var(--juste); background: var(--juste-doux); color: var(--juste);
+                   font-family: var(--serif); font-weight: 700; padding-left: 18px; }
+  #joueur main { display: flex; gap: 24px; padding: 4px 24px 24px; align-items: flex-start; flex-wrap: wrap; }
+  /* colonne de commandes : à droite de la grille, ou dessous (classe cmd-bas) — taille() choisit ce qui laisse la plus grande grille */
+  #commandes { display: flex; flex-direction: column; gap: 12px; width: var(--cmd, 474px); max-width: 100%; position: sticky; top: 100px; }
+  #commandes .aide { margin: 0; }
+  #joueur.cmd-bas main { flex-direction: column; }
+  #joueur.cmd-bas #commandes { position: static; width: max(var(--lg, 320px), 320px); }
+  #grilleJeu { display: grid; grid-template-columns: repeat(var(--C), var(--t)); grid-auto-rows: var(--t); user-select: none; --s: calc(var(--t) * .17); }
   #grilleJeu .case { font-size: calc(var(--t) * .55); cursor: pointer; }
-  #grilleJeu .case.mot { background: var(--jaune); }
-  #grilleJeu .case.ici { background: var(--jaune-fort); box-shadow: inset 0 0 0 3px var(--bleu); }
-  #grilleJeu .case.faux { color: #c01c28; background: #fde2e2; }
-  #grilleJeu .case.faux.ici { background: #f9c6c6; }
-  #grilleJeu .case.donnee { color: var(--bleu); }
-  #grilleJeu { --s: calc(var(--t) * .17); }
+  #grilleJeu .case.mot { background: var(--mot); }
+  #grilleJeu .case.ici { background: var(--ici); box-shadow: inset 0 0 0 2.5px var(--encre); }
+  #grilleJeu .case.faux { color: var(--accent); background: var(--accent-doux); }
+  #grilleJeu .case.faux.ici { background: #efc3b8; }
+  #grilleJeu .case.donnee { color: var(--gris); }
   #grilleJeu .fleche { cursor: pointer; font-size: calc(var(--t) * .42); }
   #grilleJeu .deux .fleche { font-size: calc(var(--t) * .3); }
-  #grilleJeu .fleche:hover { --fc: #2f78d6; }
-  #grilleJeu .fleche.juste { --fc: #2e8b3a; }
-  #grilleJeu .fleche.choisie { --fc: #f5b800; color: #222; }
-  #grilleJeu .fleche.exemple { --fc: #c01c28; }
-  #grilleJeu .fleche.exemple.choisie { --fc: #c01c28; color: #fff; box-shadow: inset 0 0 0 3px #f5b800; }
-  #grilleJeu .fleche.juste.choisie { --fc: #2e8b3a; color: #fff; box-shadow: inset 0 0 0 3px #f5b800; }
-  #outils { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
-  #outils button { font-size: 1.05em; padding: 9px 14px; border-radius: 8px; border: 2px solid #888; background: #fff; cursor: pointer; }
-  #outils button:hover { background: #eee; }
-  #outils button.principal { border-color: var(--bleu); color: var(--bleu); font-weight: bold; }
-  #clavier { margin-top: 14px; display: none; }
-  #clavier.ouvert { display: block; }
-  #clavier div { display: flex; gap: 6px; margin-bottom: 6px; }
-  #clavier button { width: 46px; height: 50px; font-size: 1.3em; font-weight: bold; border-radius: 8px; border: 2px solid #999; background: #fff; cursor: pointer; }
-  #clavier button.large { width: 96px; }
-  #joueur aside { flex: 1 1 300px; max-width: 520px; background: #fff; border-radius: 10px; padding: 6px 18px 14px; }
-  #joueur aside h2 { font-size: 1.15em; margin: 14px 0 6px; }
+  #grilleJeu .fleche:hover { --fc: var(--ciel-fort); }
+  #grilleJeu .fleche.juste { --fc: var(--juste); color: #fff; }
+  /* case cliquée : rouge ; mot juste (mode « Tout de suite ») : vert, même cliqué (cadre rouge) */
+  #grilleJeu .fleche.choisie { --fc: var(--accent); color: #fff; }
+  #grilleJeu .fleche.exemple { --fc: #7a2417; color: #fff; }
+  #grilleJeu .fleche.exemple.choisie { --fc: var(--accent); }
+  #grilleJeu .fleche.juste.choisie { --fc: var(--juste); color: #fff; box-shadow: inset 0 0 0 3px var(--accent); }
+  #outils { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* ---------- grille complète et juste ---------- */
+  #grilleJeu { position: relative; }
+  /* vague dorée : chaque case lettre passe en or, de la case en haut à gauche vers le bas à droite */
+  #grilleJeu.gagne .case { animation: vague .7s var(--d, 0ms) both; }
+  #grilleJeu.gagne .fleche { animation: vague-fl .7s var(--d, 0ms) both; }
+  @keyframes vague {
+    0%   { background: #fff; color: var(--encre); transform: none; }
+    35%  { background: #fff4c8; color: var(--encre); transform: scale(1.14); box-shadow: 0 0 0 2px #fff, 0 0 14px 4px #f2c94c; z-index: 3; }
+    100% { background: #e9bd45; color: #4a3300; transform: none; box-shadow: inset 0 2px 0 #f7dc8a, inset 0 -2px 0 #b88a1c; }
+  }
+  @keyframes vague-fl { 100% { background: var(--juste); color: #fff; } }
+  #grilleJeu .tampon { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #grilleJeu .tampon > div { pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: .5em 1.2em .6em; background: rgba(255,252,245,.94); color: var(--juste); border: 4px solid var(--juste); outline: 1.5px solid var(--juste); outline-offset: 3px;
+    box-shadow: 8px 8px 0 rgba(31,36,48,.85); transform: rotate(-6deg); animation: tampon .45s var(--d, 0ms) cubic-bezier(.2,1.6,.4,1) both; }
+  #grilleJeu .tampon b { font-family: var(--serif); font-size: calc(var(--t) * 1.15); line-height: 1; text-transform: uppercase; letter-spacing: .06em; }
+  #grilleJeu .tampon span { font-size: calc(var(--t) * .32); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  @keyframes tampon { 0% { opacity: 0; transform: rotate(-14deg) scale(2.4); } 100% { opacity: 1; transform: rotate(-6deg) scale(1); } }
+  @media (prefers-reduced-motion: reduce) { #grilleJeu.gagne .case, #grilleJeu .tampon > div { animation-duration: 1ms; animation-delay: 0ms; } }
+  #joueur aside { flex: 1 1 300px; max-width: 520px; background: var(--carte); border: 1px solid var(--filet); padding: 8px 18px 14px; }
+  #joueur aside h2 { font-size: 1.1em; margin: 14px 0 6px; }
   #joueur aside ul { list-style: none; margin: 0; padding: 0; }
-  #joueur aside li { padding: 7px 8px; border-radius: 6px; cursor: pointer; line-height: 1.35; font-size: 1.05em; }
-  #joueur aside li:hover { background: #f1f1f1; }
-  #joueur aside li.choisie { background: var(--jaune); }
-  #joueur aside li.cachee .d { color: #aaa; font-style: italic; }
-  #joueur aside li.juste .d { color: #2e8b3a; }
-  #joueur aside li b { color: var(--bleu); margin-right: 4px; }
+  #joueur aside li { padding: 6px 8px; cursor: pointer; line-height: 1.4; }
+  #joueur aside li:hover { background: #f3eee2; }
+  #joueur aside li.choisie { background: var(--mot); }
+  #joueur aside li.cachee .d { color: var(--gris-clair); font-style: italic; }
+  #joueur aside li.juste .d { color: var(--juste); }
+  #joueur aside li b { margin-right: 4px; color: var(--nuit); }
   #joueur aside .aide { margin: 10px 0 0; }
+  /* hors mode fiche, la liste de toutes les définitions est inutile : le bandeau affiche celle du mot choisi */
+  #joueur.sans-liste aside { display: none; }
+
+  /* clavier à l'écran : fenêtre flottante, déplaçable (barre de titre) et redimensionnable (coin en bas à droite) */
+  /* aux couleurs de l'appli : cadre et barre bleu nuit, touches blanches, effacement en vermillon, appui en ocre */
+  #clavier { display: none; position: fixed; z-index: 15; left: 20px; top: 200px; width: 520px; height: 230px;
+             min-width: 220px; min-height: 120px; flex-direction: column; padding: 0 8px 8px;
+             background: var(--ciel); border: 1.5px solid var(--nuit); border-radius: 0; box-shadow: 4px 4px 0 var(--nuit); }
+  #clavier.ouvert { display: flex; }
+  #clavier .barre { margin: 0 -8px 0; display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; cursor: move; user-select: none; touch-action: none;
+                    background: var(--nuit); color: #fff; font-size: .78em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+                    border-bottom: 3px solid var(--ocre); }
+  #clavier .barre span { flex: 1; }
+  #clavier .barre button { width: 26px; height: 22px; padding: 0; border: 1px solid #fff; border-radius: 0; background: transparent; color: #fff;
+                           cursor: pointer; font-size: .95em; line-height: 1; }
+  #clavier .barre button:hover { background: var(--accent); border-color: var(--accent); }
+  /* touches carrées : côté = le plus petit de (largeur / 10 touches) et (hauteur / 3 rangées) */
+  #clavier .touches { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; container-type: size; }
+  #clavier .touches > div { --k: min((100cqw - 54px) / 10, (100cqh - 18px) / 3.75); flex: none; display: flex; gap: 6px; justify-content: center; }
+  #clavier .touches button { flex: none; width: var(--k); height: var(--k); padding: 0; font-family: var(--sans); font-weight: 700;
+                             font-size: max(11px, calc(var(--k) * .46)); color: var(--nuit); border: 1.5px solid var(--nuit); border-radius: 0; background: #fff;
+                             box-shadow: 0 2px 0 var(--nuit); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  #clavier .touches button:hover { background: var(--nuit-doux); }
+  #clavier .touches button.large { width: calc(var(--k) * 2 + 6px); color: var(--accent); border-color: var(--accent); box-shadow: 0 2px 0 var(--accent); }
+  /* rangée des commandes (Effacer le mot, Tout effacer) sous les lettres */
+  #clavier .touches > div.cmds button { width: calc(var(--k) * 5 + 24px); height: calc(var(--k) * .75); font-size: max(10px, calc(var(--k) * .3)); font-weight: 600;
+                                        background: var(--nuit); color: #fff; }
+  #clavier .touches > div.cmds button:hover { background: var(--accent); border-color: var(--accent); box-shadow: 0 2px 0 #7a2417; }
+  #clavier .touches button:active { background: var(--ici); color: var(--encre); transform: translateY(2px); box-shadow: none; }
+  /* clavier ouvert : ces boutons sont dans la fenêtre, on ne les répète pas sous la grille */
+  #joueur.clav-ouvert #bEffMot, #joueur.clav-ouvert #bTout { display: none; }
+  #clavier .poignee { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; touch-action: none;
+                      background: linear-gradient(135deg, transparent 50%, var(--nuit) 50%, var(--nuit) 58%, transparent 58%, transparent 70%, var(--nuit) 70%, var(--nuit) 78%, transparent 78%); }
+
+  /* ---------- écran tactile ---------- */
+  body.tactile .aide-pc { display: none; }
+  body.tactile #joueur header { padding: 10px 16px; }
+  body.tactile #joueur h1 { font-size: 1.3em; }
+  body.tactile #bandeau { margin: 10px 16px; padding: 8px 14px; font-size: 1.15em; min-height: 3em; }
+  body.tactile #joueur main { padding: 0 16px 16px; }
+  @media (max-width: 699px) {
+    body.tactile #joueur main { padding-bottom: 190px; }
+    #joueur header { padding: 10px; gap: 8px; flex-wrap: wrap; }
+    #joueur h1 { font-size: 1.15em; }
+    #bandeau { margin: 8px 6px; padding: 8px 10px; font-size: 1.05em; min-height: 3em; gap: 8px; }
+    #joueur main { padding: 4px 6px 22px; gap: 14px; }
+    .logo { --lc: 38px; }
+  }
 
   /* ---------- fiche imprimée ---------- */
   #fiche { display: none; }
   @media print {
-    @page { size: A4 portrait; margin: 1.3cm; }
+    @page { size: A4 landscape; margin: 1cm; }
     body { background: #fff; }
     body.impression > *:not(#fiche) { display: none !important; }
-    body.impression #fiche { display: block; font-family: "Latin Modern Roman", "Times New Roman", serif; color: #000; }
+    body::before { display: none; }
+    body.impression #fiche { display: block; font-family: var(--serif); color: #000; }
     #fiche h1 { font-size: 15pt; margin: 0 0 .4cm; border-bottom: 1.5px solid #000; padding-bottom: .15cm; }
     #fiche .nom { float: right; font-size: 11pt; font-weight: normal; }
-    #grilleFiche { display: grid; grid-template-columns: repeat(var(--C), var(--cm)); grid-auto-rows: var(--cm); margin: .3cm auto .6cm; width: max-content; }
-    /* papier (imprimante noir et blanc) : case fléchée noire, case vide gris clair */
-    #grilleFiche { --s: calc(var(--cm) * .17); }
+    /* paysage : grille en haut à gauche, « Verticalement » à côté, « Horizontalement » dessous */
+    #fiche .fiche-corps { display: grid; grid-template-columns: max-content 1fr; grid-template-areas: "g v" "h h"; gap: .5cm .8cm; align-items: start; }
+    #grilleFiche { grid-area: g; display: grid; grid-template-columns: repeat(var(--C), var(--cm)); grid-auto-rows: var(--cm); margin: .1cm 0 0; width: max-content; --s: calc(var(--cm) * .17); }
+    /* papier (imprimante noir et blanc), comme à l'écran mais en gris pour économiser l'encre :
+       case inactive gris foncé, case fléchée gris clair avec numéro noir */
     #grilleFiche * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     #grilleFiche .case, #grilleFiche .fleches, #grilleFiche .noire { border: 1.5px solid #000; }
-    #grilleFiche .case { font-size: calc(var(--cm) * .55); color: #c00; font-family: Arial, sans-serif; }
-    #grilleFiche .noire { background: #c4c4c4; }
-    #grilleFiche .fleche { --fc: #000; font-size: calc(var(--cm) * .42); font-family: Arial, sans-serif; }
+    #grilleFiche .case { font-size: calc(var(--cm) * .55); color: #b8321f; font-family: Arial, sans-serif; }
+    #grilleFiche .noire { background: #7a7a7a; }
+    #grilleFiche .fleches { background: #e0e0e0; }
+    #grilleFiche .fleche { --fc: #e0e0e0; color: #000; font-size: calc(var(--cm) * .42); font-family: Arial, sans-serif; }
     #grilleFiche .deux .fleche { font-size: calc(var(--cm) * .3); }
-    #fiche .defs { display: flex; gap: .8cm; font-size: 11pt; line-height: 1.3; }
-    #fiche .defs > div { flex: 1; }
+    #grilleFiche .fleches::after { display: none; }
+    #grilleFiche .pointe { filter: drop-shadow(1px 0 0 #000) drop-shadow(-1px 0 0 #000) drop-shadow(0 1px 0 #000) drop-shadow(0 -1px 0 #000); }
+    #fiche .defs { display: contents; font-size: 10pt; line-height: 1.25; }
+    #fiche .defs > div { font-size: 9.5pt; line-height: 1.22; column-gap: .6cm; min-width: 0; }
+    #fiche .defs > div:first-child { grid-area: h; columns: 4; border-top: 1px solid #000; padding-top: .2cm; }
+    #fiche .defs > div:last-child { grid-area: v; columns: 2; }
+    #fiche .defs > div > h2 { column-span: all; }
+    #fiche .defs p { break-inside: avoid; }
+    #fiche .defs h2 { break-after: avoid; }
     #fiche h2 { font-size: 12pt; margin: 0 0 .2cm; }
+    #fiche #codeFiche { font-size: 11pt; margin: -.2cm 0 .2cm; }
+    #fiche #codeFiche b { font-family: "Courier New", monospace; font-size: 13pt; letter-spacing: 2px; }
     #fiche p { margin: 0 0 .17cm; }
   }
 </style>
@@ -265,16 +411,16 @@
 
 <!-- ======================= ACCUEIL : deux portes ======================= -->
 <section id="accueil">
-  <h1>Mots croisés</h1>
+  <h1 class="logo" aria-label="Mots croisés"><span class="v"></span><span class="v"></span><span class="h">M</span><span class="v"></span><span class="v"></span><span class="v"></span><span class="v"></span><span class="c">C</span><span class="c">R</span><span class="x">O</span><span class="c">I</span><span class="c">S</span><span class="c">É</span><span class="c">S</span><span class="v"></span><span class="v"></span><span class="h">T</span><span class="v"></span><span class="v"></span><span class="v"></span><span class="v"></span><span class="v"></span><span class="v"></span><span class="h">S</span><span class="v"></span><span class="v"></span><span class="v"></span><span class="v"></span></h1>
   <p class="sous">Le dictionnaire de toutes les matières, en mots croisés.</p>
   <div class="portes">
-    <button class="porte" id="porteEleve"><span class="ico">🎒</span><b>Élève</b><span>Je joue aux mots croisés</span></button>
-    <button class="porte prof" id="porteProf"><span class="ico">👩‍🏫</span><b>Prof</b><span>J'enrichis le dictionnaire, je prépare des fiches</span></button>
+    <button class="porte" id="porteEleve"><b>Élève</b><span>Je joue aux mots croisés</span></button>
+    <button class="porte prof" id="porteProf"><b>Prof</b><span>J'enrichis le dictionnaire, je prépare des grilles</span></button>
   </div>
   <p class="credit">Petits mots de remplissage choisis avec <a href="http://www.lexique.org" target="_blank" rel="noopener">Lexique</a> (New, Pallier et al.), licence CC BY-SA 4.0.</p>
   <div id="cadenas" class="cache">
     <div class="panneau">
-      <h2>🔒 Mode prof</h2>
+      <h2>Mode prof</h2>
       <label for="mdp">Mot de passe</label>
       <input type="password" id="mdp" autocomplete="off">
       <p id="mdpErreur" class="erreur-mdp"></p>
@@ -284,19 +430,18 @@
 </section>
 
 <header id="entete" class="cache">
-  <button class="bt" id="bAccueil" title="Revenir à l'accueil">⌂ Accueil</button>
-  <h1>Mots croisés <span id="modeNom" class="mode"></span></h1>
+  <button class="bt" id="bAccueil" title="Revenir à l'accueil">Accueil</button>
+  <h1><span class="marque"></span>Mots croisés <span id="modeNom" class="mode"></span></h1>
   <nav id="onglets">
-    <button data-onglet="prof">📚 Enrichir le dictionnaire</button>
-    <button data-onglet="editeur">🧩 Créer une fiche</button>
-    <button data-onglet="code">🎟 Code pour la classe</button>
+    <button data-onglet="prof">Enrichir le dictionnaire</button>
+    <button data-onglet="code">Grille pour la classe</button>
   </nav>
 </header>
 
 <!-- ======================= MODE PROF : banque commune ======================= -->
 <section id="prof" class="cache">
   <p class="sous">Chaque prof ajoute le vocabulaire de sa matière, voit celui des collègues, puis exporte sa contribution.</p>
-  <p class="aide style-devinette">✍ <b>Écrivez des définitions de mots croisés, pas de cours</b> : juste, mais qui fait chercher.
+  <p class="aide style-devinette"><b>Écrivez des définitions de mots croisés, pas de cours</b> : juste, mais qui fait chercher.
     Les lettres croisées aident l'élève à trouver. Par exemple, PYTHAGORE : « Un incontournable du triangle rectangle ».
     Évitez seulement ce qui est faux ou ce qui donne la réponse.</p>
   <div class="cols">
@@ -330,7 +475,7 @@
         <p class="aide">Proposées automatiquement selon la nature du mot : vérifiez-les, corrigez-les, supprimez celles qui ne vont pas.
           La définition d'une forme est facultative : sinon, celle du mot est reprise avec la forme entre parenthèses.</p>
         <div id="tabFormes"></div>
-        <button class="bt petit" id="bFormeAjout">＋ une autre forme</button>
+        <button class="bt petit" id="bFormeAjout">+ une autre forme</button>
       </details>
       <div class="ligne2">
         <div>
@@ -344,21 +489,21 @@
         </div>
       </div>
       <div class="barre">
-        <button class="principal" id="bAjouter">＋ Ajouter ce mot</button>
+        <button class="principal" id="bAjouter">Ajouter ce mot</button>
         <button id="bAnnulerEdit" class="cache">Annuler la modification</button>
       </div>
       <div id="msgProf"></div>
       <h2 style="margin-top:18px">Mes ajouts <span id="nbAjouts" class="theme"></span></h2>
       <div id="mesAjouts" class="liste-mots"></div>
       <div class="barre">
-        <button class="principal" id="bExporter">⬆ Exporter ma contribution</button>
+        <button class="principal" id="bExporter">Exporter ma contribution</button>
       </div>
       <p class="aide">L'export copie le texte et enregistre un fichier <b>.txt</b> : envoyez-le par la messagerie de l’ENT au collègue qui centralise le dictionnaire.
         Vos ajouts restent dans ce navigateur, même après l'export.</p>
     </div>
   </div>
   <details id="blocBanque" class="panneau banque-repli">
-      <summary><h2>📚 Toute la banque commune <span id="bqResume" class="theme"></span></h2></summary>
+      <summary><h2>Toute la banque commune <span id="bqResume" class="theme"></span></h2></summary>
       <div class="filtres">
         <select id="bqMatiere"></select>
         <select id="bqNiveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
@@ -366,125 +511,76 @@
       </div>
       <div id="bqCompte" class="compte"></div>
       <div id="bqListe" class="liste-mots"></div>
-      <p class="aide"><b>＋ définition</b> : une autre définition pour ce mot · <b>＋ mot</b> : un autre mot pour cette définition.<br>
+      <p class="aide"><b>+ définition</b> : une autre définition pour ce mot · <b>+ mot</b> : un autre mot pour cette définition.<br>
         Sur fond jaune : vos ajouts, pas encore intégrés à la banque commune.</p>
   </details>
 </section>
 
 <!-- ======================= CODE POUR LA CLASSE ======================= -->
 <section id="code" class="cache">
-  <div class="panneau code-prof">
-    <h2>Code pour la classe</h2>
-    <p class="aide">Choisissez les réglages : l'appli donne un code. Les élèves le tapent dans « J'ai un code » et jouent avec ces réglages,
-      sans pouvoir les changer. Chaque grille est tirée au hasard dans ce cadre.</p>
-    <div class="ligne">
-      <div><label for="cdMatiere">Matière</label><select id="cdMatiere"></select></div>
-      <div><label for="cdNiveau">Niveau</label><select id="cdNiveau"></select></div>
-      <div style="flex:2"><label for="cdTheme">Thème</label><select id="cdTheme"></select></div>
+  <div class="cd-cols">
+    <!-- à gauche : les réglages (les mêmes que les élèves) -->
+    <div class="panneau cd-reglages">
+      <h2>Réglages</h2>
+      <label for="cdMatiere">Matière</label><select id="cdMatiere"></select>
+      <label for="cdNiveau">Niveau</label><select id="cdNiveau"></select>
+      <label for="cdTheme">Thème</label><select id="cdTheme"></select>
+      <label for="cdDiff">Difficulté</label><select id="cdDiff"></select>
+      <label for="cdRegle">Correction</label><select id="cdRegle"></select>
+      <label for="cdCache">Thème visible</label><select id="cdCache"></select>
+      <label for="cdGrille">Grille</label><select id="cdGrille"></select>
+      <p id="cdDispo" class="compte"></p>
+      <p id="cdLimite" class="erreur-mdp"></p>
     </div>
-    <div class="ligne">
-      <div><label for="cdTaille">Taille</label><select id="cdTaille"></select></div>
-      <div><label for="cdDiff">Difficulté</label><select id="cdDiff"></select></div>
-      <div><label for="cdRegle">Règle</label><select id="cdRegle"></select></div>
-      <div><label for="cdCache">Thème</label><select id="cdCache"></select></div>
+    <!-- à droite : le code et la grille -->
+    <div class="panneau cd-grille">
+      <div class="code-boite"><span>Code :</span><b id="cdCode"></b><button class="bt" id="cdCopier">Copier</button></div>
+      <p class="aide">Les élèves le tapent dans « J'ai un code ».</p>
+      <div id="cdFixe" class="cache">
+        <div class="barre">
+          <button class="bt" id="cdAutre">Autre grille</button>
+          <button class="bt principal" id="cdFiche">Imprimer la fiche</button>
+          <button class="bt" id="cdCorrige">Imprimer le corrigé</button>
+          <button class="bt" id="cdEleve" title="Une page HTML avec cette grille, à déposer sur l'ENT">Fichier élève</button>
+          <button class="bt" id="cdLatex" title="La fiche au format modeleb (corrigé avec \corrigetrue)">Copier le LaTeX</button>
+        </div>
+        <p id="cdMsg" class="compte"></p>
+        <div id="cdApercu"></div>
+      </div>
+      <p id="cdAlea" class="vide-msg cache">Chaque élève aura sa propre grille.<br>Pour la voir et l'imprimer, choisissez « La même pour toute la classe ».</p>
     </div>
-    <p id="cdRegleTxt" class="regle-txt"></p>
-    <div class="code-boite"><span>Code :</span><b id="cdCode"></b><button class="bt" id="cdCopier">Copier</button></div>
-    <p id="cdDispo" class="compte"></p>
-    <p class="aide">Le code reste valable tant que le thème existe dans le dictionnaire.</p>
   </div>
 </section>
 
-<!-- ======================= CRÉER UNE GRILLE ======================= -->
-<section id="editeur" class="cache">
-  <p class="sous">Cochez des mots dans la banque (ou tapez-les), puis créez la grille : les mots se croisent entre eux.</p>
-  <div class="cols">
-    <div id="pioche" class="panneau">
-      <h2>Choisir dans la banque</h2>
-      <div class="filtres">
-        <select id="piMatiere"></select>
-        <select id="piNiveau"><option value="">Tous niveaux</option><option>6e</option><option>5e</option><option>4e</option><option>3e</option></select>
-        <select id="piTheme"></select>
-        <input type="text" id="piCherche" placeholder="Chercher…">
-      </div>
-      <label style="font-weight:normal;display:flex;gap:7px;align-items:center;margin:4px 0">
-        <input type="checkbox" id="piPrefixe"> Indiquer la matière dans les définitions, ex. « (SVT) … »</label>
-      <div class="barre" style="margin:6px 0 8px">
-        <select id="piDiff" title="Difficulté : quelle devinette prendre pour chaque mot"></select>
-        <button class="petit" id="piTout">Cocher tout ce qui est affiché</button>
-        <button class="petit" id="piRechoisir" title="Rechoisir une devinette pour chaque mot coché, selon la difficulté">↻ Rechoisir les devinettes</button>
-        <button class="petit" id="piVider">Vider la liste</button>
-      </div>
-      <div id="piListe" class="liste-mots"></div>
-      <p class="aide">Si un mot a plusieurs définitions, cochez celle que vous voulez : une seule par mot.
-        <span class="ouv o1">●○○</span> précise · <span class="ouv o2">●●○</span> ouverte · <span class="ouv o3">●●●</span> très ouverte.
-        « Cocher tout » et « Rechoisir » prennent les devinettes selon la difficulté choisie.</p>
-    </div>
-    <div id="saisie" class="panneau">
-      <label>Mes grilles</label>
-      <div class="mesgrilles">
-        <select id="choixGrille"></select>
-        <button class="bt" id="bNouvelle">Nouvelle</button>
-        <button class="bt" id="bSupprimer">Supprimer</button>
-      </div>
-      <label for="titre">Titre</label>
-      <input type="text" id="titre">
-      <label for="liste">Mots et définitions</label>
-      <textarea id="liste" spellcheck="false"></textarea>
-      <p class="aide">Une ligne par mot : <b>MOT : définition</b>. Les accents et les espaces du mot sont retirés dans la grille.
-        Les lignes qui commencent par # sont ignorées.</p>
-      <div class="barre">
-        <button class="principal" id="bCreer">Créer la grille</button>
-        <button id="bAutre">↻ Autre disposition</button>
-      </div>
-      <div id="messages"></div>
-    </div>
-    <div id="apercu" class="panneau">
-      <label>Aperçu (corrigé)</label>
-      <div id="grilleApercu"></div>
-      <div class="barre">
-        <button class="principal" id="bJouer">▶ Faire la grille</button>
-        <button id="bFiche">🖨 Imprimer la fiche</button>
-        <button id="bCorrige">🖨 Imprimer le corrigé</button>
-        <button id="bEleve">⬇ Fichier élève</button>
-        <button id="bLatex">Copier le LaTeX</button>
-      </div>
-      <p class="aide"><b>Fichier élève</b> : une page HTML seule, avec uniquement la grille à remplir, à déposer sur l'ENT ou à copier sur les postes.<br>
-        <b>Copier le LaTeX</b> : la fiche au format modeleb (corrigé avec \corrigetrue).</p>
-    </div>
-  </div>
-</section>
+
 
 <!-- ======================= MODE ÉLÈVE : choisir puis jouer ======================= -->
 <section id="eleve" class="cache">
   <div id="elPortes" class="portes el-portes">
-    <button class="porte" id="porteCode"><span class="ico">🎟</span><b>J'ai un code</b><span>Mon professeur m'a donné un code</span></button>
-    <button class="porte" id="porteReglages"><span class="ico">⚙</span><b>Je choisis</b><span>Je règle moi-même ma grille</span></button>
+    <button class="porte" id="porteCode"><b>J'ai un code</b><span>Donné par mon professeur</span></button>
+    <button class="porte" id="porteReglages"><b>Je choisis</b><span>Matière, niveau, thème</span></button>
   </div>
   <div id="elPanCode" class="panneau choix-eleve avec-code cache">
     <button class="bt retour-choix">← Retour</button>
-    <h2>🎟 Tape ton code</h2>
+    <h2>Ton code</h2>
     <div class="code-saisie">
-      <input type="text" id="elCode" placeholder="ex. K7QD-M2XA" autocomplete="off" spellcheck="false" maxlength="12">
-      <button class="gros" id="bCodeOk">▶ Jouer</button>
+      <input type="text" id="elCode" placeholder="ex. K7QD-M2XA" autocomplete="off" spellcheck="false" maxlength="24">
+      <button class="gros" id="bCodeOk">Jouer</button>
     </div>
     <p id="elCodeMsg" class="erreur-mdp"></p>
   </div>
   <div id="elPanReglages" class="panneau choix-eleve cache">
     <button class="bt retour-choix">← Retour</button>
-    <h2>⚙ Je choisis mes réglages</h2>
     <div class="selecteurs">
-      <div><h2 class="petit">1. Matière</h2><div id="elMatieres" class="puces"></div></div>
-      <div><h2 class="petit">2. Niveau</h2><div id="elNiveaux" class="puces"></div></div>
-      <div><h2 class="petit">3. Thème</h2><div id="elThemes" class="puces"></div></div>
+      <div><h2 class="petit">Matière</h2><div id="elMatieres" class="puces"></div></div>
+      <div><h2 class="petit">Niveau</h2><div id="elNiveaux" class="puces"></div></div>
+      <div><h2 class="petit">Thème</h2><div id="elThemes" class="puces"></div></div>
     </div>
-    <h2>4. Taille de la grille</h2><div id="elTaille" class="puces"></div>
-    <h2>5. Difficulté</h2><div id="elDiff" class="puces"></div>
-    <h2>6. Règles du jeu</h2><div id="elRegle" class="puces"></div>
-    <h2>7. Thème et matière</h2><div id="elCache" class="puces"></div>
-    <p id="elRegleTxt" class="regle-txt"></p>
-    <p id="elDispo" class="compte"></p>
-    <button class="gros" id="bJouerEleve">▶ Jouer</button>
+    <h2>Difficulté</h2><div id="elDiff" class="puces"></div>
+    <h2>Correction</h2><div id="elRegle" class="puces"></div>
+    <h2>Thème visible</h2><div id="elCache" class="puces"></div>
+    <p id="elDispo" class="erreur-mdp"></p>
+    <button class="gros" id="bJouerEleve">Jouer</button>
   </div>
   <div id="voile" class="cache">
     <div class="panneau fenetre-choix">
@@ -500,36 +596,38 @@
     <button class="bt" id="bRetour">← Retour</button>
     <h1 id="titreJeu"></h1>
     <span id="regleJeu" class="regle-badge"></span>
-    <button class="bt principal" id="bRejouer">↻ Nouvelle grille</button>
+    <button class="bt principal" id="bRejouer">Nouvelle grille</button>
   </header>
   <div id="bandeau"></div>
   <main>
-    <div>
-      <div id="grilleJeu"></div>
+    <div id="grilleJeu"></div>
+    <div id="commandes">
       <div id="outils">
         <button id="bEffMot">Effacer le mot</button>
-        <button id="bClavier">⌨ Clavier à l'écran</button>
+        <button id="bClavier">Clavier à l'écran</button>
         <button id="bTout">Tout effacer</button>
       </div>
-      <div id="clavier"></div>
+      <p class="aide aide-jeu">É = E · Touche 2 fois un croisement pour changer de sens.<span class="aide-pc"> Entrée : mot suivant.</span></p>
     </div>
     <aside>
       <h2>Horizontalement →</h2><ul id="listeH"></ul>
       <h2>Verticalement ↓</h2><ul id="listeV"></ul>
-      <p class="aide">Tape les lettres au clavier. Les accents ne comptent pas (É = E).<br>
-        Flèches du clavier : se déplacer · Effacement arrière : effacer · Entrée : mot suivant.<br>
-        Clique deux fois sur une case de croisement pour changer de sens.</p>
     </aside>
   </main>
+  <!-- hors de #commandes (sticky = contexte d'empilement) pour passer au-dessus de la grille -->
+  <div id="clavier"></div>
 </section>
 
 <!-- ======================= FICHE (impression) ======================= -->
 <section id="fiche">
   <h1><span id="titreFiche"></span><span class="nom">Nom : ……………………………</span></h1>
-  <div id="grilleFiche"></div>
-  <div class="defs">
-    <div><h2>Horizontalement →</h2><div id="defsH"></div></div>
-    <div><h2>Verticalement ↓</h2><div id="defsV"></div></div>
+  <p id="codeFiche"></p>
+  <div class="fiche-corps">
+    <div id="grilleFiche"></div>
+    <div class="defs">
+      <div><h2>Horizontalement →</h2><div id="defsH"></div></div>
+      <div><h2>Verticalement ↓</h2><div id="defsV"></div></div>
+    </div>
   </div>
 </section>
 
@@ -572,6 +670,29 @@ function boite(g) {
   for (const id of g.keys()) { const [r, c] = id.split(",").map(Number); r0 = Math.min(r0, r); r1 = Math.max(r1, r); c0 = Math.min(c0, c); c1 = Math.max(c1, c); }
   return { r0, c0, h: r1 - r0 + 1, w: c1 - c0 + 1 };
 }
+// Hasard reproductible : avec une graine, la même suite de tirages (donc la même grille) sur tous les navigateurs.
+function hasardFixe(graine) {
+  let a = graine >>> 0 || 1;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+// mélange de Fisher-Yates (un tri avec un comparateur au hasard dépend du navigateur)
+function melanger(t) {
+  const a = t.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// grille fixe : tirages avec la graine, et seulement le dictionnaire commun (pas les ajouts de ce navigateur)
+// Le code d'une grille fixe retient la taille du dictionnaire (nB) et de la réserve de petits mots (nR) :
+// on ne prend que les nB premières définitions et les nR premiers petits mots. Comme on n'ajoute qu'à la fin
+// de BANQUE et de REMPLISSAGE, un dictionnaire enrichi redonne exactement la même grille.
+let dicoCommun = false, dicoFige = null;
+function avecGraine(R, f) {
+  if (!R.graine) return f();
+  const r = Math.random; Math.random = hasardFixe(R.graine); dicoCommun = true;
+  dicoFige = R.nB ? { nB: R.nB, nR: R.nR } : null;
+  try { return f(); } finally { Math.random = r; dicoCommun = false; dicoFige = null; }
+}
 // Un mot peut être donné sous plusieurs formes (["DEMONTRER", "DEMONTRE", "DEMONTREE"]) :
 // le placement essaie chacune et garde celle qui s'emboîte le mieux dans la grille.
 function essai(mots) {
@@ -589,7 +710,7 @@ function essai(mots) {
       const b0 = boite(g);
       // une forme tirée au hasard d'abord (chaque essai explore ainsi d'autres formes) ;
       // les autres formes ne servent que si elle ne trouve aucune place
-      const os = opts(slot).filter(m => !places.some(p => p.mot === m)).sort(() => Math.random() - .5);
+      const os = melanger(opts(slot).filter(m => !places.some(p => p.mot === m)));
       for (const mot of os) {
       if (best) break;
       for (const [id, cs] of g) {
@@ -705,7 +826,7 @@ function disposer(mots, n = 300, extras = null, petits = null, dico = null) {
       const b2 = boite(e2.g);
       if (b2.h * b2.w > b.h * b.w * 1.15) continue;
       const g = new Map([...e2.g].map(([id, cs]) => [id, { ...cs }])), pl = e2.places.slice();
-      const melange = t => (t || []).slice().sort(() => Math.random() - .5);
+      const melange = t => melanger(t || []);
       const aj = remplir(g, pl, melange(extras), b2, 1, dico);
       const principaux = new Set(pl.map(p => p.mot));
       const pt = petits && petits.length ? [...remplir(g, pl, melange(petits), b2, 2, dico), ...remplir(g, pl, melange(petits), b2, 1, dico)] : [];
@@ -779,8 +900,8 @@ let jeu = null;   // { md, sel, ici, vus, cle }
 
 // Règles du jeu, choisies au départ par l'élève
 const REGLES = {
-  entrainement: { nom: "🟢 Entraînement", txt: "Chaque mot est validé pendant que tu l'écris : sa flèche devient verte dès qu'il est juste." },
-  libre:        { nom: "🔵 Libre",        txt: "Aucune validation pendant que tu écris. Quand la grille est pleine, si elle contient des erreurs, on te montre un mot faux, pas plus." },
+  entrainement: { nom: "Tout de suite", txt: "Un mot juste devient vert." },
+  libre:        { nom: "À la fin",       txt: "Correction quand la grille est pleine." },
 };
 let origineJeu = null, relancer = null;
 function lancerJeu(data, origine, rejouer, regle) {
@@ -791,10 +912,13 @@ function lancerJeu(data, origine, rejouer, regle) {
           cle: "motscroises:" + data.titre + ":" + md.mots.map(m => m.mot).join("") };
   $("regleJeu").textContent = REGLES[regle].nom;
   $("regleJeu").title = REGLES[regle].txt;
-  $("titreJeu").textContent = data.titre;
-  document.title = data.titre;
+  const titreCourt = data.titre.replace(/\s+·\s+code\s+\S+$/, "");   // le code est déjà sur la fiche
+  $("titreJeu").textContent = titreCourt;
+  document.title = titreCourt;
   $("bRetour").classList.toggle("cache", !origine);
   $("bRejouer").classList.toggle("cache", !relancer);
+  // la liste complète des définitions ne sert qu'en mode fiche (grille préparée par le prof)
+  $("joueur").classList.toggle("sans-liste", origine === "eleve");
   construire(md, $("grilleJeu"), { lettres: false, boutons: true });
   for (const id in md.cases) md.cases[id].el.addEventListener("click", () => clicCase(id));
   md.mots.forEach(m => m.bouton.addEventListener("click", e => { e.stopPropagation(); choisir(m, m.cells[premiereVide(m)]); }));
@@ -810,7 +934,7 @@ function lancerJeu(data, origine, rejouer, regle) {
     if (s) { for (const id in s.v) if (md.cases[id]) { md.cases[id].val = s.v[id][0]; md.cases[id].donnee = s.v[id][1]; } s.vus.forEach(i => jeu.vus.add(i)); }
   } catch (e) {}
   bandeauAccueil();
-  ["accueil", "editeur", "prof", "code", "eleve", "entete"].forEach(id => $(id) && $(id).classList.add("cache"));
+  ["accueil", "prof", "code", "eleve", "entete"].forEach(id => $(id) && $(id).classList.add("cache"));
   $("joueur").classList.remove("cache");
   window.scrollTo(0, 0);
   taille();
@@ -818,15 +942,31 @@ function lancerJeu(data, origine, rejouer, regle) {
 }
 function bandeauAccueil() {
   $("bandeau").className = "";
-  $("bandeau").innerHTML = `<span class="fl">→</span><span>Clique sur une <b>flèche</b> de la grille pour lire la définition du mot.<br>
-    <small><b>Règle ${REGLES[jeu.regle].nom.replace(/^\S+ /, "")} :</b> ${REGLES[jeu.regle].txt}</small></span>`;
+  $("bandeau").innerHTML = `<span class="fl">→</span><span>Clique sur une <b>flèche</b>.</span>`;
 }
 function taille() {
   if (!jeu) return;
-  const { R, C } = jeu.md;
-  const dispo = window.innerWidth > 1100 ? window.innerWidth - 600 : window.innerWidth - 50;
-  const t = Math.max(40, Math.min(56, Math.floor(dispo / C), Math.floor((window.innerHeight - 200) / R)));
+  const J = $("joueur"), { R, C } = jeu.md;
+  const W = document.documentElement.clientWidth;   // innerWidth grandit sur mobile si la grille déborde
+  const etroit = W < 700;
+  const main = J.querySelector("main"), st = getComputedStyle(main);
+  const pad = parseFloat(st.paddingLeft) + parseFloat(st.paddingRight), gap = 22;
+  const haut = window.innerHeight - (main.getBoundingClientRect().top + window.scrollY) - 12;
+  const kb = false;   // le clavier est une fenêtre flottante : il ne prend pas de place dans la mise en page
+  const fixe = kb && tactile && etroit;               // téléphone : clavier fixé en bas de l'écran
+  const liste = !J.classList.contains("sans-liste") && W > 1100 ? 340 : 0;
+  const cmdH = (kb && !fixe ? 3 * 54 + 12 : 0) + 56 + (tactile ? 56 : 70) + (fixe ? 180 : 0);
+  // A : commandes à droite (clavier 474 px) ; B : commandes sous la grille
+  const tA = etroit ? 0 : Math.min((W - pad - liste - gap - (kb ? 474 : 300)) / C, haut / R);
+  // téléphone : la grille prend toute la largeur, quitte à défiler verticalement
+  const tB = etroit ? (W - pad) / C : Math.min((W - pad - liste) / C, (haut - cmdH) / R);
+  const bas = tB >= tA;
+  const t = Math.floor(Math.max(24, Math.min(tactile ? 64 : 56, bas ? tB : tA)));
+  J.classList.toggle("cmd-bas", bas);
   document.documentElement.style.setProperty("--t", t + "px");
+  J.style.setProperty("--lg", t * C + "px");
+  // commandes à droite : la colonne prend la place restante (clavier plus grand), sans dépasser 680 px
+  J.style.setProperty("--cmd", bas ? "" : Math.max(kb ? 474 : 300, Math.min(680, W - pad - liste - gap - t * C - 4)) + "px");
 }
 const premiereVide = m => { const j = m.cells.findIndex(id => !jeu.md.cases[id].val); return j < 0 ? 0 : j; };
 const complet = m => m.cells.every(id => jeu.md.cases[id].val);
@@ -864,17 +1004,37 @@ function dessiner() {
     m.li.innerHTML = `<b>${m.n}</b><span class="d">${vu ? echap(m.def) : "Clique pour voir la définition"}</span>` + (ok ? " ✓" : "");
   });
   const ban = $("bandeau");
+  victoire(tous && (!libre || plein));
   if (tous && (!libre || plein)) {
     ban.className = "bravo";
-    ban.innerHTML = `<span class="fl">🎉</span><span>Bravo ! La grille est entièrement juste.</span>`;
+    ban.innerHTML = `<span>Bravo, la grille est juste.</span>`;
   } else if (sel || exemple) {
     ban.className = "actif";
-    ban.innerHTML = (exemple ? `<span class="fl">✔</span><span><b>La grille contient des erreurs.</b> Par exemple, le mot <b>${exemple.n}</b> est faux (flèche rouge).`
+    ban.innerHTML = (exemple ? `<span class="fl">!</span><span><b>Le mot ${exemple.n} est faux.</b>`
         + (sel ? `<br>` : "") : `<span class="fl">${sel.sens === "H" ? "→" : "↓"}</span><span>`)
-      + (sel ? `<b>${sel.n}.</b> ${echap(sel.def)} <span class="lg">(${sel.L} lettres)</span>` : "") + `</span>`;
+      + (sel ? `<b>${sel.n}.</b> ${echap(sel.def)} <span class="lg">(${sel.L})</span>` : "") + `</span>`;
   }
   const v = {}; for (const id in md.cases) if (md.cases[id].val) v[id] = [md.cases[id].val, md.cases[id].donnee];
   if (!relancer) try { localStorage.setItem(jeu.cle, JSON.stringify({ v, vus: [...vus] })); } catch (e) {}
+}
+// grille complète et juste : vague verte de case en case (en diagonale), puis tampon « Grille juste »
+function victoire(oui) {
+  const g = $("grilleJeu"), deja = g.classList.contains("gagne");
+  if (!oui) { g.classList.remove("gagne"); g.querySelector(".tampon")?.remove(); return; }
+  if (deja) return;
+  // les enfants de la grille sont rangés ligne par ligne : rang → (ligne, colonne)
+  let fin = 0;
+  [...g.children].forEach((el, i) => {
+    const d = (Math.floor(i / jeu.md.C) + i % jeu.md.C) * 45;
+    el.style.setProperty("--d", d + "ms"); el.querySelectorAll(".fleche").forEach(f => f.style.setProperty("--d", d + "ms"));
+    fin = Math.max(fin, d);
+  });
+  g.classList.add("gagne");
+  const t = document.createElement("div");
+  t.className = "tampon"; t.style.setProperty("--d", (fin + 500) + "ms");
+  t.innerHTML = `<div title="Cliquer pour revoir la grille"><b>Grille juste</b><span>Toutes les définitions trouvées</span></div>`;
+  t.firstChild.onclick = () => t.remove();
+  g.appendChild(t);
 }
 function taper(lettre) {
   if (!jeu || !jeu.sel) return;
@@ -929,6 +1089,8 @@ $("bTout").onclick = () => {
   jeu.vus.clear(); jeu.sel = null; jeu.ici = null;
   dessiner(); bandeauAccueil();
 };
+$("clavier").innerHTML = `<div class="barre" title="Glisser pour déplacer le clavier"><span>Clavier</span>
+  <button id="bClavFerme" title="Fermer le clavier">✕</button></div><div class="touches"></div><div class="poignee" title="Glisser pour redimensionner"></div>`;
 ["AZERTYUIOP", "QSDFGHJKLM", "WXCVBN⌫"].forEach(rangee => {
   const d = document.createElement("div");
   [...rangee].forEach(t => {
@@ -937,9 +1099,59 @@ $("bTout").onclick = () => {
     if (t === "⌫") { b.className = "large"; b.onclick = effacer; } else b.onclick = () => taper(t);
     d.appendChild(b);
   });
-  $("clavier").appendChild(d);
+  $("clavier").querySelector(".touches").appendChild(d);
 });
-$("bClavier").onclick = () => $("clavier").classList.toggle("ouvert");
+{ const d = document.createElement("div"); d.className = "cmds";
+  [["Effacer le mot", "bEffMot"], ["Tout effacer", "bTout"]].forEach(([t, id]) => {
+    const b = document.createElement("button"); b.textContent = t; b.onclick = () => $(id).onclick(); d.appendChild(b);
+  });
+  $("clavier").querySelector(".touches").appendChild(d); }
+// ---- fenêtre du clavier : position et taille mémorisées, gardée dans l'écran ----
+const CLE_CLAV = "motsCroises-clavier";
+function bornerClavier() {
+  const k = $("clavier"), W = document.documentElement.clientWidth, H = window.innerHeight;
+  const w = Math.min(Math.max(parseFloat(k.style.width) || 520, 220), W - 8), h = Math.min(Math.max(parseFloat(k.style.height) || 230, 120), H - 8);
+  k.style.width = w + "px"; k.style.height = h + "px";
+  k.style.left = Math.min(Math.max(parseFloat(k.style.left) || 0, 4), W - w - 4) + "px";
+  k.style.top = Math.min(Math.max(parseFloat(k.style.top) || 0, 4), H - h - 4) + "px";
+}
+function placerClavier() {
+  const k = $("clavier"), W = document.documentElement.clientWidth, H = window.innerHeight;
+  let p = null; try { p = JSON.parse(localStorage.getItem(CLE_CLAV)); } catch (e) {}
+  if (!p) { const w = Math.min(560, W - 16), h = Math.min(Math.round(w * .42), 240); p = { x: (W - w) / 2, y: H - h - 12, w, h }; }
+  Object.assign(k.style, { left: p.x + "px", top: p.y + "px", width: p.w + "px", height: p.h + "px" });
+  bornerClavier();
+}
+function memoClavier() {
+  const k = $("clavier");
+  try { localStorage.setItem(CLE_CLAV, JSON.stringify({ x: parseFloat(k.style.left), y: parseFloat(k.style.top), w: parseFloat(k.style.width), h: parseFloat(k.style.height) })); } catch (e) {}
+}
+function glisser(el, bouge) {
+  el.addEventListener("pointerdown", e => {
+    if (e.target.closest("button")) return;
+    e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const k = $("clavier"), d = { x: e.clientX, y: e.clientY, l: k.offsetLeft, t: k.offsetTop, w: k.offsetWidth, h: k.offsetHeight };
+    const mv = ev => { bouge(k, ev.clientX - d.x, ev.clientY - d.y, d); bornerClavier(); };
+    const fin = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", fin); el.removeEventListener("pointercancel", fin); memoClavier(); };
+    el.addEventListener("pointermove", mv); el.addEventListener("pointerup", fin); el.addEventListener("pointercancel", fin);
+  });
+}
+glisser($("clavier").querySelector(".barre"), (k, dx, dy, d) => { k.style.left = d.l + dx + "px"; k.style.top = d.t + dy + "px"; });
+glisser($("clavier").querySelector(".poignee"), (k, dx, dy, d) => { k.style.width = d.w + dx + "px"; k.style.height = d.h + dy + "px"; });
+function ouvrirClavier(oui) {
+  $("clavier").classList.toggle("ouvert", oui);
+  $("joueur").classList.toggle("clav-ouvert", oui);
+  if (oui) placerClavier();
+}
+$("bClavier").onclick = () => ouvrirClavier(!$("clavier").classList.contains("ouvert"));
+$("bClavFerme").onclick = () => ouvrirClavier(false);
+window.addEventListener("resize", () => { if ($("clavier").classList.contains("ouvert")) { bornerClavier(); memoClavier(); } });
+// écran tactile (téléphone, tablette) : pas de clavier physique, on affiche le clavier à l'écran en permanence
+const mqTactile = window.matchMedia("(pointer: coarse) and (hover: none)");
+let tactile = false;
+function majTactile() { tactile = mqTactile.matches; document.body.classList.toggle("tactile", tactile); if (tactile) ouvrirClavier(true); taille(); }
+majTactile();
+mqTactile.addEventListener("change", majTactile);
 window.addEventListener("resize", taille);
 
 // =====================================================================
@@ -951,6 +1163,7 @@ window.addEventListener("resize", taille);
 //  Les définitions sont des DEVINETTES de mots croisés (double sens bienvenu), pas des définitions de cours.
 //  Intégration : python3 integrer.py contribution.txt   (voir integrer.py)
 // =====================================================================
+// ⚠ Nouvelles définitions : toujours À LA FIN (integrer.py le fait). Les codes de grille fixe en dépendent.
 const BANQUE = [
   ["ANGLE", "Maths", "6e", "Angles", "À préciser pour tourner.", "nom", [["ANGLES", "pluriel", "À préciser pour tourner."]]],
   ["ANGLE", "Maths", "6e", "Angles", "Partie du plan pointue.", "nom", [["ANGLES", "pluriel", "Parties du plan pointues."]]],
@@ -965,19 +1178,19 @@ const BANQUE = [
   ["CÔTÉ", "Maths", "6e", "Angles", "D'un carré ?", "nom", [["COTES", "pluriel", "D'un carré ?"]]],
   ["CÔTÉ", "Maths", "6e", "Angles", "Segment d'un polygone.", "nom", [["COTES", "pluriel", "Segments d'un polygone."]]],
   ["CÔTÉ", "Vie courante", "6e", "", "Le flanc.", "nom", [["COTES", "pluriel", "Les flancs."]]],
-  ["TÊTU", "Vie courante", "6e", "", "Borné.", "adjectif", [["TETUE", "féminin", "Bornée."], ["TETUS", "masculin pluriel", "Bornés."], ["TETUES", "féminin pluriel", "Bornées."]]],
+  ["TÊTU", "Vie courante", "6e", "", "Qui ne démord pas.", "adjectif", [["TETUE", "féminin", "Qui ne démord pas."], ["TETUS", "masculin pluriel", "Qui ne démordent pas."], ["TETUES", "féminin pluriel", "Qui ne démordent pas."]]],
   ["RAPPORTEUR", "Maths", "6e", "Angles", "Instrument de mesure.", "nom", [["RAPPORTEURS", "pluriel", "Instruments de mesure."]]],
   ["RAPPORTEUR", "Vie courante", "6e", "", "Il témoigne des propos tenus.", "nom", [["RAPPORTEURS", "pluriel", "Ils témoignent des propos tenus."]]],
   ["RAPPORTEUR", "Maths", "6e", "Angles", "Il permet de mesurer un angle.", "nom", [["RAPPORTEURS", "pluriel", "Ils permettent de mesurer des angles."]]],
   ["DEGRÉ", "Maths", "6e", "Angles", "Unité d'angle.", "nom", [["DEGRES", "pluriel", "Unités d'angle."]]],
   ["DEGRÉ", "Vie courante", "6e", "", "Du second pour un prof de collège.", "nom", [["DEGRES", "pluriel", "Nombreux en été."]]],
   ["DEGRÉ", "Vie courante", "6e", "", "Aucun quand il gèle.", "nom", [["DEGRES", "pluriel", "Nombreux en été."]]],
-  ["AIGU", "Maths", "6e", "Angles", "Plus petit que droit.", "adjectif", [["AIGUE", "féminin", "Plus petite que droite."], ["AIGUS", "masculin pluriel", "Plus petits que droits."], ["AIGUES", "féminin pluriel", "Plus petites que droites."]]],
+  ["AIGU", "Maths", "6e", "Angles", "Plus petit que droit.", "adjectif", [["AIGUS", "masculin pluriel", "Plus petits que droits."]]],
   ["AIGU", "Maths", "6e", "Angles", "Se dit d'un angle.", "adjectif", [["AIGUS", "masculin pluriel", "Se dit d'angles."]]],
-  ["AIGU", "Maths", "6e", "Angles", "Pas obtus.", "adjectif", [["AIGUE", "féminin", "Pas obtuse."], ["AIGUS", "masculin pluriel", "Pas obtus."], ["AIGUES", "féminin pluriel", "Pas obtuses."]]],
-  ["OBTUS", "Maths", "6e", "Angles", "Pas aigu.", "adjectif", [["OBTUSE", "féminin", "Pas aiguë."], ["OBTUS", "masculin pluriel", "Pas aigus."], ["OBTUSES", "féminin pluriel", "Pas aiguës."]]],
+  ["AIGU", "Maths", "6e", "Angles", "Pas obtus.", "adjectif", [["AIGUS", "masculin pluriel", "Pas obtus."]]],
+  ["OBTUS", "Maths", "6e", "Angles", "Pas aigu.", "adjectif", [["OBTUS", "masculin pluriel", "Pas aigus."]]],
   ["OBTUS", "Vie courante", "6e", "", "Borné.", "adjectif", [["OBTUSE", "féminin", "Bornée."], ["OBTUS", "masculin pluriel", "Bornés."], ["OBTUSES", "féminin pluriel", "Bornées."]]],
-  ["OBTUS", "Maths", "6e", "Angles", "Peu ouvert ou très ouvert.", "adjectif", [["OBTUSE", "féminin", "Peu ouverte ou très ouverte."], ["OBTUS", "masculin pluriel", "Peu ouverts ou très ouverts."], ["OBTUSES", "féminin pluriel", "Peu ouvertes ou très ouvertes."]]],
+  ["OBTUS", "Maths", "6e", "Angles", "Peu ouvert ou très ouvert.", "adjectif", [["OBTUS", "masculin pluriel", "Peu ouverts ou très ouverts."]]],
   ["DROIT", "Maths", "6e", "Angles", "Pas penché.", "adjectif", [["DROITE", "féminin", "Pas penchée."], ["DROITS", "masculin pluriel", "Pas penchés."], ["DROITES", "féminin pluriel", "Pas penchées."]]],
   ["DROIT", "Maths", "6e", "Angles", "Pile à 90.", "adjectif", [["DROITS", "masculin pluriel", "Pile à 90."]]],
   ["DROIT", "Vie courante", "6e", "", "Honnête.", "adjectif", [["DROITE", "féminin", "Honnête."], ["DROITS", "masculin pluriel", "Honnêtes."], ["DROITES", "féminin pluriel", "Honnêtes."]]],
@@ -990,7 +1203,7 @@ const BANQUE = [
   ["NUL", "Maths", "6e", "Nombres", "Égal à zéro.", "adjectif", [["NULLE", "féminin", "Égale à zéro."], ["NULS", "masculin pluriel", "Égaux à zéro."], ["NULLES", "féminin pluriel", "Égales à zéro."]]],
   ["PAIR", "Maths", "6e", "Nombres", "S'il est double.", "adjectif", [["PAIRE", "féminin", "Si elle est double."], ["PAIRS", "masculin pluriel", "S'ils sont doubles."], ["PAIRES", "féminin pluriel", "Si elles sont doubles."]]],
   ["PAIR", "Maths", "6e", "Nombres", "S'il est le double d'un entier.", "adjectif", [["PAIRS", "masculin pluriel", "S'ils sont les doubles d'entiers."]]],
-  ["PAIR", "Maths", "6e", "Nombres", "Qui finit par 2.", "adjectif", [["PAIRS", "masculin pluriel", "Qui finissent par 2."]]],
+  ["PAIR", "Maths", "6e", "Nombres", "Comme 2 ?", "adjectif", [["PAIRS", "masculin pluriel", "Comme 2 et 4 ?"]]],
   ["UN", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
   ["DEUX", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
   ["TROIS", "Maths", "6e", "Nombres", "Chiffre en maths.", "nom", []],
@@ -1004,7 +1217,7 @@ const BANQUE = [
   ["DÉMONTRER", "Maths", "6e", "Verbes des maths", "Prouver par A plus B.", "verbe", [["DÉMONTRE", "présent", "Prouve par A plus B."], ["DÉMONTRÉ", "participe passé", "Prouvé par A plus B."], ["DÉMONTRÉE", "participe passé féminin", "Prouvée par A plus B."]]],
   ["DÉMONTRER", "Maths", "6e", "Verbes des maths", "Aller jusqu'au CQFD.", "verbe", [["DÉMONTRE", "présent", "Va jusqu'au CQFD."]]],
   ["ARRONDIR", "Maths", "6e", "Verbes des maths", "Donner la valeur la plus proche.", "verbe", [["ARRONDIT", "présent", "Donne la valeur la plus proche."], ["ARRONDI", "participe passé", "Remplacé par la valeur la plus proche."], ["ARRONDIE", "participe passé féminin", "Remplacée par la valeur la plus proche."]]],
-  ["ARRONDIR", "Maths", "6e", "Verbes des maths", "Faire tomber des décimales.", "verbe", [["ARRONDIT", "présent", "Fait tomber des décimales."], ["ARRONDI", "participe passé", "Débarrassé de ses décimales."], ["ARRONDIE", "participe passé féminin", "Débarrassée de ses décimales."]]],
+  ["ARRONDIR", "Maths", "6e", "Verbes des maths", "Faire tomber des décimales.", "verbe", [["ARRONDIT", "présent", "Fait tomber des décimales."], ["ARRONDI", "participe passé", "Allégé de décimales."], ["ARRONDIE", "participe passé féminin", "Allégée de décimales."]]],
   ["ARRONDIR", "Vie courante", "6e", "", "___ les angles : calmer le jeu.", "verbe", []],
   ["ARRONDIR", "Vie courante", "6e", "", "___ ses fins de mois.", "verbe", []],
   ["COMPARER", "Maths", "6e", "Verbes des maths", "Choisir entre < et >.", "verbe", [["COMPARE", "présent", "Choisit entre < et >."], ["COMPARÉ", "participe passé", "Placé à gauche ou à droite de < ?"], ["COMPARÉS", "participe passé pluriel", "Séparés par < ou > ?"]]],
@@ -1013,11 +1226,12 @@ const BANQUE = [
   ["COMPARER", "Vie courante", "6e", "", "Regarder les prix avant d'acheter.", "verbe", [["COMPARE", "présent", "Regarde les prix avant d'acheter."]]],
   ["DIVISIBLE", "Maths", "6e", "Nombres", "Qui reste entier malgré le partage.", "adjectif", [["DIVISIBLES", "pluriel", "Qui restent entiers malgré le partage."]]],
   ["MULTIPLE", "Maths", "6e", "Nombres", "Plusieurs fois le nombre.", "nom", [["MULTIPLES", "pluriel", "Plusieurs fois les nombres."]]],
-  ["MILIEU", "Maths", "6e", "Symétrie axiale", "Pas le centre.", "nom", [["MILIEUX", "pluriel", "Pas les centres."]]],
+  ["MILIEU", "Maths", "6e", "Symétrie axiale", "Il n'est pas le centre.", "nom", [["MILIEUX", "pluriel", "Ils ne sont pas les centres."]]],
+  ["MILIEU", "Maths", "6e", "Symétrie axiale", "Il est à égale distance des extrémités.", "nom", [["MILIEUX", "pluriel", "Ils sont à égale distance des extrémités."]]],
   ["DISTANCE", "Maths", "6e", "Symétrie axiale", "Longueur du plus court chemin.", "nom", [["DISTANCES", "pluriel", "Longueurs des plus courts chemins."]]],
   ["DISTANCE", "Maths", "6e", "Symétrie axiale", "Mesurée en km.", "nom", [["DISTANCES", "pluriel", "Mesurées en km."]]],
-  ["SÉCANTES", "Maths", "6e", "Droites", "Non parallèles.", "adjectif", [["SECANTS", "masculin pluriel", "Non parallèles."]]],
-  ["SÉCANTES", "Maths", "6e", "Droites", "Perpendiculaires ?", "adjectif", [["SECANTS", "masculin pluriel", "Perpendiculaires ?"]]],
+  ["SÉCANTES", "Maths", "6e", "Droites", "Non parallèles.", "adjectif", []],
+  ["SÉCANTES", "Maths", "6e", "Droites", "Perpendiculaires ?", "adjectif", []],
   ["PARALLÈLES", "Maths", "6e", "Droites", "Non sécantes.", "adjectif", []],
   ["DIAMÈTRE", "Maths", "6e", "Cercle", "D'un cylindre ?", "nom", [["DIAMETRES", "pluriel", "De cylindres ?"]]],
   ["DIAMÈTRE", "Maths", "6e", "Cercle", "D'un cercle ?", "nom", [["DIAMETRES", "pluriel", "D'un cercle ?"]]],
@@ -1095,6 +1309,8 @@ const BANQUE = [
 ];
 // Petits mots de remplissage, comme dans les vraies grilles : ils viennent croiser les mots du thème
 // pour donner des lettres. Devinettes écrites pour l'appli. Utilisés seulement dans les grilles élèves.
+// ⚠ N'ajouter de petits mots QU'À LA FIN de cette liste (et de BANQUE) : les codes de grille fixe
+// retiennent le nombre d'entrées utilisées ; une insertion au milieu changerait les grilles déjà distribuées.
 const REMPLISSAGE = [
   ["ÂGE", "Il avance avec les années."],
   ["AIL", "Il éloigne les vampires."],
@@ -2413,7 +2629,8 @@ const OUVERTURE = {
   "S'il est double.": 2,
   "De chaussettes ?": 2,
   "De lunettes ?": 2,
-  "Pas le centre.": 2,
+  "Il n'est pas le centre.": 2,
+  "Ils ne sont pas les centres.": 2,
   "Mesurée en km.": 2,
   "Perpendiculaires ?": 2,
   "D'un cylindre ?": 3,
@@ -2441,7 +2658,7 @@ const OUVERTURE = {
   "De symétrie ?": 2,
   "De soin ?": 2,
 };
-const DIFFICULTES = { facile: "🙂 Facile", moyen: "🤔 Moyen", difficile: "🧠 Difficile" };
+const DIFFICULTES = { facile: "Facile", moyen: "Moyen", difficile: "Difficile" };
 const CLES_DIFF = ["facile", "moyen", "difficile"];
 const POIDS_DIFF = { facile: [0, 8, 2, 0.3], moyen: [0, 3, 3, 2], difficile: [0, 1, 3, 8] };   // poids selon l'ouverture 1, 2, 3
 function partages() {   // devinette -> nombre de mots différents qui l'utilisent
@@ -2472,7 +2689,7 @@ const MATIERES = ["Maths", "Français", "Histoire-Géo-EMC", "SVT", "Physique-Ch
 const COULEURS = { "Maths": "#1a5fb4", "Français": "#c01c28", "Histoire-Géo-EMC": "#8a5a2b", "SVT": "#2e8b3a",
   "Physique-Chimie": "#5b3fa0", "Technologie": "#c75f00", "Anglais": "#0b7a75", "Espagnol": "#b8860b",
   "Allemand": "#444", "Arts plastiques": "#c2185b", "Musique": "#7b1fa2", "EPS": "#0277bd", "Vie courante": "#6d6d6d" };
-const badge = m => `<span class="mat" style="background:${COULEURS[m] || "#777"}">${echap(m)}</span>`;
+const badge = m => `<span class="mat" style="color:${COULEURS[m] || "#6d685e"}">${echap(m)}</span>`;
 const NIVEAUX = ["6e", "5e", "4e", "3e"];
 
 const banque = BANQUE.map(([mot, matiere, niveau, theme, def, nature, formes]) =>
@@ -2558,7 +2775,7 @@ const matiereProf = () => prof.matiere === "Autre" ? (prof.autre.trim() || "Autr
 const memeEntree = (a, b) => normaliser(a.mot) === normaliser(b.mot) && a.matiere === b.matiere && a.def.trim() === b.def.trim();
 const integre = c => banque.some(b => memeEntree(b, c));
 // la banque commune + mes ajouts pas encore intégrés
-const toutes = () => banque.concat(contrib.filter(c => !integre(c)).map(c => ({ ...c, moi: true })));
+const toutes = () => dicoCommun ? (dicoFige ? banque.slice(0, dicoFige.nB) : banque) : banque.concat(contrib.filter(c => !integre(c)).map(c => ({ ...c, moi: true })));
 
 function grouper(entrees) {
   const g = new Map();
@@ -2706,7 +2923,7 @@ function montrerDejaLa() {
   const deja = k.length >= 2 ? toutes().filter(e => (normaliser(e.mot) === k || formesDe(e).some(f => normaliser(f.f) === k)) && !(enEdition && e.id === enEdition)) : [];
   $("dejaLa").innerHTML = deja.length ? `<div class="boite"><b>Ce mot a déjà ${deja.length} définition${deja.length > 1 ? "s" : ""} :</b>` +
     deja.map((e, i) => `<div class="def-ligne"><b>${i + 1}.</b> <div>${infos(e)} ${echap(e.def)}</div></div>`).join("") +
-    `<div class="aide">👇 <b>Pour en ajouter une autre, écrivez-la juste en dessous</b> : celle de votre matière, un autre sens du mot
+    `<div class="aide"><b>Pour en ajouter une autre, écrivez-la juste en dessous</b> : celle de votre matière, un autre sens du mot
       (l'angle comme figure ou comme grandeur…) ou une version pour un autre niveau.</div></div>` : "";
   // le formulaire s'adapte : nouvelle définition d'un mot existant, ou nouveau mot
   const n = deja.length + 1, mot = $("fMot").value;
@@ -2714,18 +2931,18 @@ function montrerDejaLa() {
   if (enEdition) return;
   $("lDef").textContent = deja.length ? `Nouvelle définition de ${mot} (la ${n}e)` : "Définition";
   $("fDef").placeholder = deja.length ? `Écrivez ici une autre définition de ${mot}…` : "Une devinette juste, qui fait chercher (façon mots croisés).";
-  $("bAjouter").textContent = deja.length ? `＋ Ajouter cette ${n}e définition` : "＋ Ajouter ce mot";
+  $("bAjouter").textContent = deja.length ? `Ajouter cette ${n}e définition` : "Ajouter ce mot";
 }
 // Bandeau : dit toujours ce que l'on est en train d'ajouter.
 function modeSaisie(nbDeja, mot) {
   const b = $("modeSaisie");
   if (repriseDef && $("fDef").value.trim() !== repriseDef.def) repriseDef = null;
   let cls = "", txt = "", croix = true;
-  if (enEdition) { cls = "edit"; txt = `✏ Vous <b>modifiez</b> un de vos ajouts.`; croix = false; }
-  else if (repriseDef) { cls = "mot"; txt = `＋ <b>Un autre mot pour cette définition</b> : « ${echap(repriseDef.def)} » (déjà pour ${echap(repriseDef.mot)}).`
+  if (enEdition) { cls = "edit"; txt = `Vous <b>modifiez</b> un de vos ajouts.`; croix = false; }
+  else if (repriseDef) { cls = "mot"; txt = `<b>Un autre mot pour cette définition</b> : « ${echap(repriseDef.def)} » (déjà pour ${echap(repriseDef.mot)}).`
       + (mot ? ` Nouveau mot : <b>${echap(mot)}</b>.` : ` Tapez le mot ci-dessous.`); }
-  else if (nbDeja) { cls = "def"; txt = `＋ <b>Une autre définition pour le mot ${echap(mot)}</b> (ce sera sa ${nbDeja + 1}e).`; }
-  else { txt = `✍ <b>Un nouveau mot</b>, avec sa définition.`; croix = false; }
+  else if (nbDeja) { cls = "def"; txt = `<b>Une autre définition pour le mot ${echap(mot)}</b> (ce sera sa ${nbDeja + 1}e).`; }
+  else { txt = `<b>Un nouveau mot</b>, avec sa définition.`; croix = false; }
   b.className = "mode-saisie " + cls;
   b.innerHTML = `<span class="txt">${txt}</span>` + (croix ? `<button title="Tout effacer et repartir sur un nouveau mot">✕ Nouveau mot</button>` : "");
   if (croix) b.querySelector("button").onclick = () => { repriseDef = null; finEdition(); $("fMot").focus(); };
@@ -2772,7 +2989,7 @@ function editer(id) {
   formesEdit = formesDe(c).map(f => ({ ...f, touche: !!c.formes }));
   dessinerFormes();
   $("blocFormes").open = !!c.formes;
-  $("bAjouter").textContent = "✔ Enregistrer la modification";
+  $("bAjouter").textContent = "Enregistrer la modification";
   $("bAnnulerEdit").classList.remove("cache");
   montrerDejaLa();
   $("fDef").focus();
@@ -2780,7 +2997,7 @@ function editer(id) {
 function finEdition() {
   enEdition = null; repriseDef = null;
   $("fMot").value = ""; $("fDef").value = ""; formesEdit = []; formesOtees.clear(); dessinerFormes(); montrerDejaLa();
-  $("bAjouter").textContent = "＋ Ajouter ce mot";
+  $("bAjouter").textContent = "Ajouter ce mot";
   $("lDef").textContent = "Définition";
   $("bAnnulerEdit").classList.add("cache");
   $("dejaLa").innerHTML = "";
@@ -2798,10 +3015,10 @@ function afficherMesAjouts() {
   const nonInt = a.filter(c => !integre(c)).length;
   $("nbAjouts").textContent = a.length ? `(${a.length}, dont ${nonInt} à envoyer)` : "";
   $("mesAjouts").innerHTML = a.length ? a.map(c => `<div class="mot-bloc"><div class="def-ligne">
-      <div><span class="m">${echap(c.mot)}</span> ${infos(c)}${integre(c) ? ` <span class="niv" style="border-color:#2e8b3a;color:#2e8b3a">✓ intégré</span>` : ""}<br>${echap(c.def)}</div>
+      <div><span class="m">${echap(c.mot)}</span> ${infos(c)}${integre(c) ? ` <span class="niv" style="border-color:var(--juste);color:var(--juste)">intégré</span>` : ""}<br>${echap(c.def)}</div>
       <div class="actions-mini"><button data-edit="${c.id}" title="Corriger cet ajout">Modifier</button>
-        <button data-def="${c.id}" title="Une autre définition pour ce mot">＋ définition</button>
-        <button data-mot="${c.id}" title="Un autre mot pour cette définition">＋ mot</button>
+        <button data-def="${c.id}" title="Une autre définition pour ce mot">+ définition</button>
+        <button data-mot="${c.id}" title="Un autre mot pour cette définition">+ mot</button>
         <button data-suppr="${c.id}" title="Supprimer cet ajout">✕</button></div></div></div>`).join("")
     : `<div class="vide-msg">Aucun ajout pour l'instant. Créez un mot ci-dessus : il apparaîtra ici, et vous pourrez le modifier,
         lui ajouter une définition, ou ajouter un autre mot pour sa définition.</div>`;
@@ -2849,9 +3066,9 @@ function afficherBanque() {
   banqueAffichee = []; const part = partages();
   $("bqListe").innerHTML = groupes.length ? groupes.map(g => `<div class="mot-bloc"><div class="tete"><span class="m">${echap(g.mot)}</span>` +
     `${g.items.length > 1 ? ` <span class="nbdef">${g.items.length} définitions</span>` : ""}` +
-    `<button class="plus" data-mot="${echap(g.mot)}" title="Ajouter une autre définition pour ce mot">＋ définition</button></div>` +
+    `<button class="plus" data-mot="${echap(g.mot)}" title="Ajouter une autre définition pour ce mot">+ définition</button></div>` +
     g.items.map((e, i) => `<div class="def-ligne${e.moi ? " moi" : ""}">${g.items.length > 1 ? `<b>${i + 1}.</b>` : ""}<div>${infos(e)} ${echap(e.def)}${ouvBadge(e.def, part)}</div>` +
-      `<button class="plus autre-mot" data-k="${banqueAffichee.push(e) - 1}" title="Ajouter un autre mot pour cette définition">＋ mot</button></div>`).join("") + `</div>`).join("")
+      `<button class="plus autre-mot" data-k="${banqueAffichee.push(e) - 1}" title="Ajouter un autre mot pour cette définition">+ mot</button></div>`).join("") + `</div>`).join("")
     : `<div class="vide-msg">Aucun mot ne correspond.</div>`;
   $("bqListe").querySelectorAll("button.autre-mot").forEach(b => (b.onclick = () => autreMot(banqueAffichee[+b.dataset.k])));
   $("bqListe").querySelectorAll("button.plus:not(.autre-mot)").forEach(b => (b.onclick = () => autreDefinition(b.dataset.mot)));
@@ -2884,117 +3101,14 @@ function exporter() {
   else ok();
 }
 
-// ---------------- pioche dans la banque (créer une grille) ----------------
-const sansPrefixe = d => d.replace(/^\([^)]*\)\s*/, "").trim();
-const sansMatiere = (d, e) => d.startsWith("(" + e.matiere + ") ") ? d.slice(e.matiere.length + 3) : d;
-// état d'une entrée de la banque dans la liste : -1 (forme de base), n° de la forme, ou null
-function etatDans(lignes, e) {
-  const fs = formesDe(e);
-  for (const l of lignes) {
-    if (!l.cle) continue;
-    const d = sansMatiere(l.def, e);
-    const i = fs.findIndex(f => l.cle === normaliser(f.f) && d === defForme(e, f));
-    if (i >= 0) return i;
-    if (l.cle === normaliser(e.mot) && d === e.def.trim()) return -1;
-  }
-  return null;
-}
-function lignesListe() {
-  return $("liste").value.split("\n").map(raw => {
-    const i = raw.indexOf(":");
-    return i < 0 || raw.trim().startsWith("#") ? { raw } : { raw, cle: normaliser(raw.slice(0, i)), def: raw.slice(i + 1).trim() };
-  });
-}
-const ligneDe = (e, n) => {
-  const pre = $("piPrefixe").checked ? "(" + e.matiere + ") " : "";
-  const fo = n >= 0 ? formesDe(e)[n] : null;
-  return fo ? `${fo.f} : ${pre}${defForme(e, fo)}` : `${e.mot} : ${pre}${e.def}`;
-};
-function ecrireListe(lignes) { $("liste").value = lignes.map(l => l.raw).join("\n").replace(/^\n+/, ""); }
-function cocher(e, oui, n) {
-  const k = normaliser(e.mot);
-  const lignes = lignesListe().filter(l => l.cle !== k && etatDans([l], e) === null && (l.raw.trim() || l.cle));
-  if (oui) {
-    lignes.push({ raw: ligneDe(e, n) });
-    if (!$("titre").value.trim() && e.theme) $("titre").value = e.theme;
-  }
-  ecrireListe(lignes);
-  afficherPioche();
-}
-function afficherPioche() {
-  const tout = toutes();
-  remplirSelectMatieres($("piMatiere"), tout);
-  const mat = $("piMatiere").value, niv = $("piNiveau").value;
-  const themes = [...new Set(filtrer(tout, mat, niv, "", "").map(e => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
-  const vt = $("piTheme").value;
-  $("piTheme").innerHTML = `<option value="">Tous thèmes</option>` + themes.map(t => `<option>${echap(t)}</option>`).join("");
-  $("piTheme").value = themes.includes(vt) ? vt : "";
-  const groupes = grouper(filtrer(tout, mat, niv, $("piTheme").value, $("piCherche").value));
-  const lignes = lignesListe();
-  const etat = e => etatDans(lignes, e);
-  piocheVue = groupes;
-  const part = partages();
-  $("piListe").innerHTML = groupes.length ? groupes.map((g, gi) => `<div class="mot-bloc"><span class="m">${echap(g.mot)}</span>` +
-    `${g.items.length > 1 ? ` <span class="nbdef">${g.items.length} définitions : cochez-en une</span>` : ""}` +
-    g.items.map((e, ei) => { const et = etat(e), fs = formesDe(e);
-      const fo = et !== null && et >= 0 ? fs[et] : null;
-      return `<div class="def-ligne${e.moi ? " moi" : ""}"><input type="checkbox" id="pi-${gi}-${ei}" data-g="${gi}" data-e="${ei}"${et !== null ? " checked" : ""}>
-      <label for="pi-${gi}-${ei}">${infos(e)} ${echap(fo ? sansPrefixe(defForme(e, fo)) : e.def)}${ouvBadge(fo && fo.d ? fo.d : e.def, part)}</label>
-      ${et !== null && fs.length ? `<select class="forme" data-g="${gi}" data-e="${ei}" title="Forme utilisée dans la grille">
-        <option value="-1">${echap(e.mot)}</option>${fs.map((f, i) => `<option value="${i}"${i === et ? " selected" : ""}>${echap(f.f)} (${echap(f.t)})</option>`).join("")}</select>` : ""}</div>`; }).join("") + `</div>`).join("")
-    : `<div class="vide-msg">Aucun mot ne correspond. Ajoutez-en dans l'onglet « Banque de mots ».</div>`;
-  $("piListe").querySelectorAll("input[type=checkbox]").forEach(cb =>
-    (cb.onchange = () => cocher(piocheVue[cb.dataset.g].items[cb.dataset.e], cb.checked, -1)));
-  $("piListe").querySelectorAll("select.forme").forEach(sel =>
-    (sel.onchange = () => cocher(piocheVue[sel.dataset.g].items[sel.dataset.e], true, +sel.value)));
-}
-let piocheVue = [];
-function initPioche() {
-  ["piMatiere", "piNiveau", "piTheme"].forEach(id => ($(id).onchange = afficherPioche));
-  $("piCherche").oninput = afficherPioche;
-  $("liste").addEventListener("input", afficherPioche);
-  $("piDiff").innerHTML = CLES_DIFF.map(k => `<option value="${k}">${DIFFICULTES[k]}</option>`).join("");
-  $("piDiff").value = "moyen";
-  // une devinette pour le mot g, selon la difficulté (forme de base)
-  const devinetteSelon = g => { const part = partages();
-    return choisirSelon(g.items.map(e => ({ e, ouv: ouverture(e.def, part) })), $("piDiff").value).e; };
-  $("piTout").onclick = () => {
-    const lignes = lignesListe().filter(l => l.raw.trim() || l.cle);
-    piocheVue.forEach(g => { if (!lignes.some(l => l.cle === g.cle)) lignes.push({ raw: ligneDe(devinetteSelon(g), -1) }); });
-    if (!$("titre").value.trim() && $("piTheme").value) $("titre").value = $("piTheme").value;
-    ecrireListe(lignes); afficherPioche();
-  };
-  $("piRechoisir").onclick = () => {
-    const tout = toutes();
-    const lignes = lignesListe().map(l => {
-      if (!l.cle) return l;
-      const g = grouper(tout).find(x => x.cle === l.cle);
-      return g ? { raw: ligneDe(devinetteSelon(g), -1), cle: l.cle, def: "" } : l;
-    });
-    ecrireListe(lignes); afficherPioche();
-  };
-  $("piVider").onclick = () => { if (!$("liste").value.trim() || confirm("Vider la liste de mots ?")) { $("liste").value = ""; afficherPioche(); } };
-  $("piPrefixe").onchange = () => {
-    const tout = toutes();
-    const lignes = lignesListe().map(l => {
-      if (!l.cle) return l;
-      for (const e of tout) {
-        const et = etatDans([l], e);
-        if (et !== null) return { raw: ligneDe(e, et), cle: l.cle, def: "" };
-      }
-      return l;
-    });
-    ecrireListe(lignes); afficherPioche();
-  };
-}
-function rafraichirTout() { afficherMesAjouts(); afficherBanque(); afficherPioche(); }
+function rafraichirTout() { afficherMesAjouts(); afficherBanque(); }
 
 // ---------------- onglets ----------------
 let retourJeu = false;   // en revenant d'une partie, l'élève retrouve son écran (code ou réglages)
 function ecran(nom) {
-  ["accueil", "prof", "editeur", "code", "eleve", "joueur"].forEach(id => $(id).classList.toggle("cache", id !== nom));
+  ["accueil", "prof", "code", "eleve", "joueur"].forEach(id => $(id).classList.toggle("cache", id !== nom));
   $("entete").classList.toggle("cache", nom === "accueil");
-  $("onglets").classList.toggle("cache", !["prof", "editeur", "code"].includes(nom));
+  $("onglets").classList.toggle("cache", !["prof", "code"].includes(nom));
   const eleve = nom === "eleve";
   $("modeNom").textContent = eleve ? "Élève" : "Prof";
   $("modeNom").className = "mode" + (eleve ? "" : " prof");
@@ -3013,7 +3127,7 @@ function empreinte(t) {   // cyrb53
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
-const entrerProf = () => onglet(localStorage.getItem("motscroises:onglet") || "prof");
+const entrerProf = () => { const o = localStorage.getItem("motscroises:onglet"); onglet(o === "editeur" ? "code" : o || "prof"); };
 $("porteProf").onclick = () => {
   if (sessionStorage.getItem("motscroises:prof-ok") === MDP_EMPREINTE) return entrerProf();
   $("mdp").value = ""; $("mdpErreur").textContent = "";
@@ -3033,18 +3147,18 @@ function onglet(nom) {
   ecran(nom);
   document.querySelectorAll("#onglets button").forEach(b => b.classList.toggle("actif", b.dataset.onglet === nom));
   localStorage.setItem("motscroises:onglet", nom);
-  if (nom === "editeur") { afficherPioche(); afficherApercu(); }
-  else if (nom === "code") afficherCode();
+  if (nom === "code") afficherCode();
   else { afficherBanque(); afficherMesAjouts(); }
 }
 document.querySelectorAll("#onglets button").forEach(b => (b.onclick = () => onglet(b.dataset.onglet)));
 
 // ---------------- mode élève ----------------
 const choixEl = { matiere: "", niveau: "", theme: "", taille: 10, regle: "entrainement", difficulte: "moyen", cache: "" };
+// Une seule taille proposée : Moyenne (7 mots du thème + 3 de la vie courante, plus les petits mots).
+// Petite, Grande et le nombre de mots du thème restent lisibles dans les codes déjà distribués.
 const TAILLES = [["Petite", 6], ["Moyenne", 10], ["Grande", 15]];
 // composition des mots annoncés : [mots scolaires, mots de vie courante]
 const COMPOSITION = { 6: [6, 0], 10: [7, 3], 15: [10, 5] };
-const libTaille = (t, n) => { const [s, v] = COMPOSITION[n] || [n, 0]; return `${t} (${s} mots du thème${v ? ` + ${v} de la vie courante` : ""})`; };
 function puces(id, options, valeur, quand) {
   $(id).innerHTML = options.map(([txt, v]) => `<button class="${v === valeur ? "oui" : ""}" data-v="${echap(String(v))}">${txt}</button>`).join("");
   $(id).querySelectorAll("button").forEach(b => (b.onclick = () => quand(b.dataset.v)));
@@ -3062,13 +3176,11 @@ function afficherChoixEleve() {
   selecteur("elMatieres", "matiere", "Toutes les matières");
   selecteur("elNiveaux", "niveau", "Tous les niveaux");
   selecteur("elThemes", "theme", "Tous les thèmes");
-  puces("elTaille", TAILLES.map(([t, n]) => [libTaille(t, n), n]), choixEl.taille, v => { choixEl.taille = +v; afficherChoixEleve(); });
   puces("elDiff", CLES_DIFF.map(k => [DIFFICULTES[k], k]), choixEl.difficulte, v => { choixEl.difficulte = v; afficherChoixEleve(); });
   puces("elRegle", Object.entries(REGLES).map(([k, r]) => [r.nom, k]), choixEl.regle, v => { choixEl.regle = v; afficherChoixEleve(); });
-  puces("elCache", [["👁 Affichés", ""], ["🎭 Cachés : à deviner", "1"]], choixEl.cache, v => { choixEl.cache = v; afficherChoixEleve(); });
-  $("elRegleTxt").textContent = REGLES[choixEl.regle].txt;
+  puces("elCache", [["Oui", ""], ["Non, à deviner", "1"]], choixEl.cache, v => { choixEl.cache = v; afficherChoixEleve(); });
   const n = grouper(reserveEleve()).length;
-  $("elDispo").textContent = n < 3 ? "Pas assez de mots pour ce choix : choisis autre chose." : `${n} mots disponibles pour ce choix.`;
+  $("elDispo").textContent = n < 3 ? "Pas assez de mots : choisis autre chose." : "";
   $("bJouerEleve").disabled = n < 3;
 }
 const nbMots = (mat, niv, th) => grouper(filtrer(toutes(), mat, niv, th, "")).length;
@@ -3142,15 +3254,47 @@ function coder(r) {
   v = v * 64 + (v % 61);
   let c = "";
   for (let i = 0; i < 8; i++) { c = ALPHA[v % 32] + c; v = Math.floor(v / 32); }
-  return c.slice(0, 4) + "-" + c.slice(4);
+  return r.graine ? formaterFixe(c + coderGraine(c, r)) : c.slice(0, 4) + "-" + c.slice(4);
+}
+// Grille fixe : 10 caractères de plus (50 bits) : numéro de grille (10 bits, 1 à 1023), mots du thème (6 bits,
+// 0 = taille du code), taille du dictionnaire et de la réserve de petits mots (14 bits chacune) et contrôle (6 bits).
+const LIM_DICO = 16383;   // au-delà, le code ne peut plus retenir la taille du dictionnaire
+const ctrlFixe = (c8, g, nT, nB, nR) => hache(`${c8}:${g}:${nT}:${nB}:${nR}`, 6);
+function coderGraine(c8, r) {
+  const nT = r.nTheme || 0, nB = r.nB || banque.length, nR = r.nR || REMPLISSAGE.length;
+  let v = (((r.graine * 64 + nT) * 16384 + nB) * 16384 + nR) * 64 + ctrlFixe(c8, r.graine, nT, nB, nR), c = "";
+  for (let i = 0; i < 10; i++) { c = ALPHA[v % 32] + c; v = Math.floor(v / 32); }
+  return c;
+}
+const formaterFixe = c => c.slice(0, 6) + "-" + c.slice(6, 12) + "-" + c.slice(12);
+// alerte : le dictionnaire approche de ce que le code peut retenir
+function alerteLimite() {
+  const n = Math.max(banque.length, REMPLISSAGE.length);
+  if (n > LIM_DICO) return `Limite dépassée : le dictionnaire dépasse la limite des codes de grille fixe (${n} / ${LIM_DICO}) : il faut allonger le code.`;
+  if (n > LIM_DICO * 0.9) return `Attention : le dictionnaire approche de la limite des codes de grille fixe (${n} / ${LIM_DICO}).`;
+  return "";
 }
 function decoder(code) {
-  const c = code.toUpperCase().replace(/[^0-9A-Z]/g, "");
-  if (c.length !== 8 || [...c].some(x => !ALPHA.includes(x))) return { erreur: "Un code a 8 caractères, par exemple K7QD-M2XA." };
+  const cc = code.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  if ((cc.length !== 8 && cc.length !== 18) || [...cc].some(x => !ALPHA.includes(x)))
+    return { erreur: "Il faut 8 ou 18 caractères." };
+  const c = cc.slice(0, 8);
+  let graine = 0, nTheme = 0, nB = 0, nR = 0;
+  if (cc.length === 18) {
+    let w = 0; for (const x of cc.slice(8)) w = w * 32 + ALPHA.indexOf(x);
+    const k = w % 64; w = Math.floor(w / 64);
+    nR = w % 16384; w = Math.floor(w / 16384);
+    nB = w % 16384; w = Math.floor(w / 16384);
+    nTheme = w % 64; graine = Math.floor(w / 64);
+    if (!graine || !nB || !nR || (nTheme && nTheme < 3) || ctrlFixe(c, graine, nTheme, nB, nR) !== k)
+      return { erreur: "Code faux : vérifie-le." };
+    if (nB > banque.length || nR > REMPLISSAGE.length)
+      return { erreur: "Code trop récent : demande l'appli à jour." };
+  }
   let v = 0;
   for (const x of c) v = v * 32 + ALPHA.indexOf(x);
   const chk = v % 64; v = Math.floor(v / 64);
-  if (v % 61 !== chk) return { erreur: "Ce code n'est pas valide : vérifie chaque caractère." };
+  if (v % 61 !== chk) return { erreur: "Code faux : vérifie-le." };
   const cache = v % 2 ? "1" : ""; v = Math.floor(v / 2);
   const regle = CLES_REGLES[v % 2]; v = Math.floor(v / 2);
   const td = v % 16; v = Math.floor(v / 16);
@@ -3159,14 +3303,17 @@ function decoder(code) {
   const hTh = v % 8192, hMat = Math.floor(v / 8192);
   const tout = toutes();
   const matiere = hMat ? [...new Set(tout.map(e => e.matiere))].find(m => hache(m, 12) === hMat) : "";
-  if (matiere === undefined) return { erreur: "Ce code vient d'une autre version du dictionnaire : demande le bon fichier à ton professeur." };
+  if (matiere === undefined) return { erreur: "Code d'une autre version : demande l'appli à jour." };
   const niveau = niv ? NIVEAUX[niv - 1] || "" : "";
   const theme = hTh ? [...new Set(filtrer(tout, matiere, niveau, "", "").map(e => e.theme))].find(t => hache(t, 13) === hTh) : "";
-  if (theme === undefined) return { erreur: "Ce code vient d'une autre version du dictionnaire : demande le bon fichier à ton professeur." };
-  return { matiere, niveau, theme, taille, regle, difficulte, cache, code: c.slice(0, 4) + "-" + c.slice(4) };
+  if (theme === undefined) return { erreur: "Code d'une autre version : demande l'appli à jour." };
+  return { matiere, niveau, theme, taille, regle, difficulte, cache, graine, nTheme, nB, nR,
+           code: graine ? formaterFixe(cc) : c.slice(0, 4) + "-" + c.slice(4) };
 }
 // côté prof
-const cdR = { matiere: "", niveau: "", theme: "", taille: 10, regle: "entrainement", difficulte: "moyen", cache: "" };
+const cdR = { matiere: "", niveau: "", theme: "", taille: 10, regle: "entrainement", difficulte: "moyen", cache: "", graine: 0 };
+let cdFixe = true, cdData = null;   // par défaut : une grille pour toute la classe, imprimable
+const nouvelleGraine = () => 1 + Math.floor(Math.random() * 1023);
 function options(sel, liste, val) { $(sel).innerHTML = liste.map(([t, v]) => `<option value="${echap(String(v))}"${String(v) === String(val) ? " selected" : ""}>${echap(t)}</option>`).join(""); }
 function afficherCode() {
   const tout = toutes();
@@ -3179,17 +3326,44 @@ function afficherCode() {
   const themes = [...new Set(filtrer(tout, cdR.matiere, cdR.niveau, "", "").map(e => e.theme).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   if (!themes.includes(cdR.theme)) cdR.theme = "";
   options("cdTheme", [["Tous les thèmes", ""], ...themes.map(t => [t, t])], cdR.theme);
-  options("cdTaille", TAILLES.map(([t, n]) => [libTaille(t, n), n]), cdR.taille);
   options("cdDiff", CLES_DIFF.map(k => [DIFFICULTES[k], k]), cdR.difficulte);
   options("cdRegle", CLES_REGLES.map(k => [REGLES[k].nom, k]), cdR.regle);
-  options("cdCache", [["Affiché sur la grille", ""], ["Caché : à deviner", "1"]], cdR.cache);
-  $("cdRegleTxt").textContent = REGLES[cdR.regle].txt;
+  options("cdCache", [["Oui", ""], ["Non, à deviner", "1"]], cdR.cache);
+  options("cdGrille", [["La même pour toute la classe (imprimable)", "1"], ["Différente pour chaque élève", ""]], cdFixe ? "1" : "");
   const n = grouper(filtrer(tout, cdR.matiere, cdR.niveau, cdR.theme, "")).length;
-  $("cdCode").textContent = coder(cdR);
-  $("cdDispo").textContent = n < 3 ? "⚠ Pas assez de mots pour ces réglages (3 au minimum)." : `${n} mots disponibles pour ces réglages.`;
+  if (cdFixe && !cdR.graine) cdR.graine = nouvelleGraine();
+  const lim = alerteLimite(), bloque = lim.startsWith("Limite");
+  const R = { ...cdR, graine: cdFixe && !bloque ? cdR.graine : 0, nB: banque.length, nR: REMPLISSAGE.length };
+  $("cdLimite").textContent = cdFixe ? lim : "";
+  R.code = coder(R);
+  $("cdCode").textContent = R.code;
+  $("cdDispo").textContent = n < 3 ? "Pas assez de mots pour ces réglages (3 au minimum)." : `${n} mots disponibles.`;
   $("cdDispo").style.color = n < 3 ? "#a01010" : "";
+  $("cdFixe").classList.toggle("cache", !cdFixe || n < 3);
+  $("cdAlea").classList.toggle("cache", cdFixe || n < 3);
+  cdData = null; $("cdMsg").textContent = "";
+  if (cdFixe && n >= 3 && R.graine) {
+    // dictionnaire commun seulement : le nombre de mots peut être plus petit que celui affiché ci-dessus
+    cdData = fabriquer(R);
+    construire(modele(cdData), $("cdApercu"), { lettres: true, boutons: false });
+    tailleApercu();
+  }
 }
-[["cdMatiere", "matiere"], ["cdNiveau", "niveau"], ["cdTheme", "theme"], ["cdTaille", "taille"], ["cdDiff", "difficulte"], ["cdRegle", "regle"], ["cdCache", "cache"]].forEach(([id, k]) =>
+$("cdEleve").onclick = () => cdData && telechargerEleve(cdData);
+$("cdLatex").onclick = () => cdData && copierLatex(latex(cdData), t => ($("cdMsg").textContent = t));
+// la grille prend la largeur de la colonne de droite, sans dépasser la hauteur de l'écran
+function tailleApercu() {
+  if (!cdData || $("code").classList.contains("cache")) return;
+  const md = modele(cdData), haut = window.innerHeight - $("cdApercu").getBoundingClientRect().top - 20;
+  const t = Math.max(16, Math.min(44, Math.floor(($("cdFixe").clientWidth - 10) / md.C), Math.floor(Math.max(haut, 300) / md.R)));
+  $("cdApercu").style.setProperty("--ap", t + "px");
+}
+window.addEventListener("resize", tailleApercu);
+$("cdGrille").onchange = () => { cdFixe = $("cdGrille").value === "1"; afficherCode(); };
+$("cdAutre").onclick = () => { cdR.graine = nouvelleGraine(); afficherCode(); };
+$("cdFiche").onclick = () => cdData && imprimerData(cdData, false);
+$("cdCorrige").onclick = () => cdData && imprimerData(cdData, true);
+[["cdMatiere", "matiere"], ["cdNiveau", "niveau"], ["cdTheme", "theme"], ["cdDiff", "difficulte"], ["cdRegle", "regle"], ["cdCache", "cache"]].forEach(([id, k]) =>
   ($(id).onchange = () => { cdR[k] = k === "taille" ? +$(id).value : $(id).value; afficherCode(); }));
 $("cdCopier").onclick = () => { navigator.clipboard && navigator.clipboard.writeText($("cdCode").textContent); $("cdCopier").textContent = "Copié ✓"; setTimeout(() => ($("cdCopier").textContent = "Copier"), 1500); };
 // côté élève
@@ -3215,6 +3389,37 @@ $("elCode").addEventListener("keydown", e => { if (e.key === "Enter") $("bCodeOk
 
 function grilleEleve(reglages) {
   const R = reglages && reglages.regle ? reglages : choixEl;
+  // grille fixe (code avec numéro de grille) : pas de « Nouvelle grille », c'est celle de toute la classe
+  lancerJeu(fabriquer(R), "eleve", R.graine ? null : () => grilleEleve(R), R.regle);
+}
+// Fabrique une grille selon les réglages ; avec R.graine, toujours la même
+// Plusieurs essais : on garde d'abord la grille où tous les mots du thème sont placés,
+// puis, parmi celles-là, la plus compacte et la plus croisée.
+function qualiteGrille(d) {
+  const n = {};
+  d.mots.forEach(m => { for (let j = 0; j < m.mot.length; j++) {
+    const id = (m.sens === "V" ? m.r + j : m.r) + "," + (m.sens === "H" ? m.c + j : m.c); n[id] = (n[id] || 0) + 1; } });
+  const cases = Object.keys(n).length, crois = Object.values(n).filter(x => x > 1).length;
+  return 100 * cases / (d.R * d.C) + 50 * crois / cases;   // remplissage du rectangle + part des cases croisées
+}
+function fabriquer(R) {
+  return avecGraine(R, () => {
+    // sans graine, on s'arrête aussi au bout d'un temps raisonnable ; avec graine, le nombre d'essais seul compte
+    // (le temps varie selon l'ordinateur : il changerait la grille d'un élève à l'autre)
+    const t0 = performance.now();
+    let best = null, completes = 0;
+    for (let k = 0; k < 10; k++) {
+      const d = fabriquerSansGraine(R);
+      d.qualite = qualiteGrille(d);
+      if (!best || d.nThemePlaces > best.nThemePlaces || (d.nThemePlaces === best.nThemePlaces && d.qualite > best.qualite)) best = d;
+      if (d.nThemePlaces >= d.nThemeTires) completes++;
+      if (completes >= 3 || (!R.graine && completes && performance.now() - t0 > 1500)) break;
+    }
+    if (R.graine) best.code = coder(R);
+    return best;
+  });
+}
+function fabriquerSansGraine(R) {
   const tout = toutes(), VC = "Vie courante";
   const part = partages(), P = POIDS_DIFF[R.difficulte] || POIDS_DIFF.moyen;
   // tirage des mots, pondéré par la difficulté : un mot pèse selon sa devinette la mieux adaptée
@@ -3230,7 +3435,9 @@ function grilleEleve(reglages) {
     return pris;
   };
   // le nombre annoncé = des mots scolaires (et une part de vie courante dans les grandes grilles)
-  const [nScol, nVC] = R.matiere === VC ? [R.taille, 0] : (COMPOSITION[R.taille] || [R.taille, 0]);
+  // R.nTheme (fiche du prof) : nombre exact de mots du thème ; la vie courante et les petits mots ne font que remplir
+  const [nScol, nVC] = R.nTheme ? [R.nTheme, R.matiere === VC || R.nTheme <= 6 ? 0 : Math.round(R.nTheme / 2)]
+    : R.matiere === VC ? [R.taille, 0] : (COMPOSITION[R.taille] || [R.taille, 0]);
   const scol = filtrer(tout, R.matiere, R.niveau, R.theme, "").filter(e => R.matiere === VC || e.matiere !== VC);
   const prisScol = tirer(grouper(scol), nScol);
   const dejaCles = new Set(prisScol.map(g => g.cle));
@@ -3256,10 +3463,10 @@ function grilleEleve(reglages) {
   const petits = {};
   // un mot peut avoir plusieurs devinettes (LIT, LAVE…) : on en tire une au hasard
   const vus = {};
-  REMPLISSAGE.forEach(([m, d]) => { const k = enGrille(m); if (choixFormes[k]) return;
+  (dicoFige ? REMPLISSAGE.slice(0, dicoFige.nR) : REMPLISSAGE).forEach(([m, d]) => { const k = enGrille(m); if (choixFormes[k]) return;
     vus[k] = (vus[k] || 0) + 1; if (Math.random() < 1 / vus[k]) petits[k] = d; });
   // un échantillon au hasard de la réserve suffit, et garde la fabrication rapide
-  const echantillon = Object.keys(petits).sort(() => Math.random() - .5).slice(0, 650);
+  const echantillon = melanger(Object.keys(petits)).slice(0, 650);
   // les suites de lettres formées quand deux mots se touchent doivent être des mots connus
   const dico = new Set(Object.keys(petits));
   const { places, ajoutes } = disposer(slots, 300, Object.keys(bonus), echantillon, dico);
@@ -3268,122 +3475,25 @@ function grilleEleve(reglages) {
   ajoutes.forEach(m => (defs[m] = bonus[m] || petits[m]));
   const titre = (R.cache ? "Thème mystère" + (R.niveau ? " — " + R.niveau : "") : [R.matiere || "Toutes matières", R.niveau, R.theme].filter(Boolean).join(" — ")) + "  ·  " + DIFFICULTES[R.difficulte || "moyen"].replace(/^\S+ /, "")
     + (R.code ? "  ·  code " + R.code : "");
-  lancerJeu(completer(titre, places, defs), "eleve", () => grilleEleve(R), R.regle);
+  const data = completer(titre, places, defs);
+  // combien de mots du thème ont trouvé leur place (sous une de leurs formes)
+  const posees = new Set(places.map(p => p.mot));
+  data.nThemePlaces = slots.slice(0, prisScol.length).filter(fs => fs.some(f => posees.has(f))).length;
+  data.nThemeTires = prisScol.length;
+  return data;
 }
 $("bJouerEleve").onclick = () => grilleEleve();
 
-let courant = null;   // { titre, texte, places }  -> grille affichée dans l'aperçu
-const CLE_GRILLES = "motscroises:mesgrilles";
-
-function lireListe(texte) {
-  const defs = {}, avert = [];
-  texte.split("\n").forEach((ligne, k) => {
-    ligne = ligne.trim();
-    if (!ligne || ligne.startsWith("#")) return;
-    const i = ligne.indexOf(":");
-    if (i < 0) { avert.push(`ligne ${k + 1} sans « : » (ignorée)`); return; }
-    const mot = normaliser(ligne.slice(0, i)), def = ligne.slice(i + 1).trim();
-    if (mot.length < 2) { avert.push(`ligne ${k + 1} : mot trop court (ignoré)`); return; }
-    if (defs[mot] !== undefined) { avert.push(`${mot} est en double (seule la première ligne compte)`); return; }
-    if (!def) avert.push(`${mot} n'a pas de définition`);
-    defs[mot] = def;
-  });
-  return { defs, avert };
-}
-function message(html, type) { $("messages").innerHTML += `<p class="${type}">${html}</p>`; }
-
-function creer(nouvelle) {
-  $("messages").innerHTML = "";
-  const titre = $("titre").value.trim() || "Mots croisés";
-  const { defs, avert } = lireListe($("liste").value);
-  const mots = Object.keys(defs);
-  avert.forEach(a => message(echap(a), "attention"));
-  if (mots.length < 2) { message("Il faut au moins deux mots.", "erreur"); return; }
-  // on garde la disposition si la liste de mots n'a pas changé
-  let places = courant && courant.places;
-  const memes = places && places.map(p => p.mot).sort().join() === [...mots].sort().join();
-  let oublies = [];
-  if (nouvelle || !memes) {
-    const res = disposer(mots);
-    places = res.places; oublies = res.oublies;
-  }
-  courant = { titre, texte: $("liste").value, places };
-  if (oublies.length) message(`Non placés (aucune lettre commune possible) : <b>${oublies.join(", ")}</b>. Essayez « Autre disposition » ou changez de mot.`, "erreur");
-  else message(`${places.length} mots placés.`, "ok");
-  afficherApercu();
-  enregistrer();
-}
-function donnees() {
-  const { defs } = lireListe(courant.texte);
-  return completer(courant.titre, courant.places, defs);
-}
-function afficherApercu() {
-  if (!courant) { $("grilleApercu").style.setProperty("--C", 1); $("grilleApercu").innerHTML = `<p class="vide-msg" style="width:320px">Cochez des mots dans la banque, puis cliquez sur « Créer la grille ».</p>`; return; }
-  const md = modele(donnees());
-  const t = Math.max(18, Math.min(34, Math.floor(($("apercu").clientWidth - 40) / md.C)));
-  $("grilleApercu").style.setProperty("--ap", t + "px");
-  construire(md, $("grilleApercu"), { lettres: true, boutons: false });
-}
-
-// --- mes grilles (enregistrées dans ce navigateur)
-function lireGrilles() { try { return JSON.parse(localStorage.getItem(CLE_GRILLES)) || {}; } catch (e) { return {}; } }
-function enregistrer() {
-  if (!courant) return;
-  const g = lireGrilles();
-  g[courant.titre] = { ...courant, date: Date.now() };
-  localStorage.setItem(CLE_GRILLES, JSON.stringify(g));
-  localStorage.setItem(CLE_GRILLES + ":derniere", courant.titre);
-  remplirChoix(courant.titre);
-}
-function remplirChoix(choisi) {
-  const g = lireGrilles();
-  const noms = Object.keys(g).sort((a, b) => a.localeCompare(b, "fr"));
-  $("choixGrille").innerHTML = noms.map(n => `<option${n === choisi ? " selected" : ""}>${echap(n)}</option>`).join("")
-    || "<option>(aucune grille enregistrée)</option>";
-}
-function charger(nom) {
-  const x = lireGrilles()[nom];
-  if (!x) return;
-  courant = { titre: x.titre, texte: x.texte, places: x.places };
-  $("titre").value = x.titre; $("liste").value = x.texte;
-  $("messages").innerHTML = "";
-  localStorage.setItem(CLE_GRILLES + ":derniere", nom);
-  afficherApercu();
-  afficherPioche();
-}
-$("choixGrille").onchange = () => charger($("choixGrille").value);
-$("bNouvelle").onclick = () => {
-  courant = null; $("titre").value = ""; $("liste").value = ""; $("messages").innerHTML = "";
-  afficherApercu(); afficherPioche(); $("titre").focus();
-};
-$("bSupprimer").onclick = () => {
-  const nom = $("choixGrille").value, g = lireGrilles();
-  if (!g[nom] || !confirm(`Supprimer la grille « ${nom} » de ce navigateur ?`)) return;
-  delete g[nom];
-  localStorage.setItem(CLE_GRILLES, JSON.stringify(g));
-  const reste = Object.keys(g);
-  remplirChoix(reste[0]);
-  if (reste.length) charger(reste[0]); else $("bNouvelle").onclick();
-};
-$("bCreer").onclick = () => creer(false);
-$("bAutre").onclick = () => creer(true);
-
-const verifierCourant = () => {
-  if (!courant) { $("messages").innerHTML = ""; message("Cliquez d'abord sur « Créer la grille ».", "erreur"); return false; }
-  const titre = $("titre").value.trim() || "Mots croisés";
-  if ($("liste").value !== courant.texte || titre !== courant.titre) creer(false);
-  return true;
-};
-$("bJouer").onclick = () => { if (verifierCourant()) lancerJeu(donnees(), "editeur", null, "entrainement"); };
-$("bRetour").onclick = () => { jeu = null; document.title = "Mots croisés"; if (origineJeu === "eleve") { retourJeu = true; ecran("eleve"); } else onglet("editeur"); };
+$("bRetour").onclick = () => { jeu = null; document.title = "Mots croisés"; if (origineJeu === "eleve") { retourJeu = true; ecran("eleve"); } else onglet("code"); };
 $("bRejouer").onclick = () => relancer && relancer();
 
 // --- impression
-function imprimer(corrige) {
-  if (!verifierCourant()) return;
-  const data = donnees(), md = modele(data);
-  $("titreFiche").textContent = "Mots croisés : " + data.titre + (corrige ? " — corrigé" : "");
-  const cm = Math.min(0.85, 17.5 / md.C, 16 / md.R);
+function imprimerData(data, corrige) {
+  const md = modele(data);
+  const titre = data.titre.replace(/\s+·\s+code\s+\S+$/, "");   // le code a sa propre ligne
+  $("titreFiche").textContent = "Mots croisés : " + titre + (corrige ? " — corrigé" : "");
+  $("codeFiche").innerHTML = data.code ? `À l'écran : Élève → « J'ai un code » → <b>${echap(data.code)}</b>` : "";
+  const cm = Math.min(1, 15 / md.C, 10.5 / md.R);
   $("grilleFiche").style.setProperty("--cm", cm.toFixed(2) + "cm");
   construire(md, $("grilleFiche"), { lettres: corrige, boutons: false });
   const defs = sens => md.mots.filter(m => m.sens === sens).map(m => `<p><b>${m.n}.</b> ${echap(m.def)}</p>`).join("");
@@ -3392,20 +3502,17 @@ function imprimer(corrige) {
   window.print();
 }
 window.addEventListener("afterprint", () => document.body.classList.remove("impression"));
-$("bFiche").onclick = () => imprimer(false);
-$("bCorrige").onclick = () => imprimer(true);
 
 // --- fichier élève : cette même page, avec la grille dedans et sans l'éditeur
-$("bEleve").onclick = () => {
-  if (!verifierCourant()) return;
-  const json = JSON.stringify(donnees()).replace(/</g, "\\u003c");
+function telechargerEleve(data) {
+  const json = JSON.stringify(data).replace(/</g, "\\u003c");
   const page = SOURCE.replace("</head>", `<script>window.GRILLE_ELEVE = ${json};<\/script>\n</head>`);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([page], { type: "text/html" }));
-  a.download = "mots-croises-" + normaliser(courant.titre).toLowerCase() + ".html";
+  a.download = "mots-croises-" + normaliser(data.titre.replace(/\s+·\s+code\s+\S+$/, "")).toLowerCase() + ".html";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-};
+}
 
 // --- LaTeX (format modeleb)
 function texte2tex(s) {
@@ -3478,33 +3585,28 @@ ${defs("V")}
 \\end{document}
 `;
 }
-$("bLatex").onclick = async () => {
-  if (!verifierCourant()) return;
-  const tex = latex(donnees());
-  try { await navigator.clipboard.writeText(tex); $("messages").innerHTML = ""; message("Code LaTeX copié : collez-le dans un fichier .tex.", "ok"); }
+async function copierLatex(tex, dire) {
+  try { await navigator.clipboard.writeText(tex); dire("Code LaTeX copié : collez-le dans un fichier .tex."); }
   catch (e) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([tex], { type: "text/plain" }));
-    a.download = "mots-croises-" + normaliser(courant.titre).toLowerCase() + ".tex";
+    a.download = "mots-croises.tex";
     a.click();
+    dire("Fichier .tex téléchargé.");
   }
-};
+}
 
 // =====================================================================
 //  Démarrage
 // =====================================================================
 if (window.GRILLE_ELEVE) {
-  ["accueil", "editeur", "prof", "code", "eleve", "entete"].forEach(id => $(id).remove());
+  ["accueil", "prof", "code", "eleve", "entete"].forEach(id => $(id).remove());
   lancerJeu(window.GRILLE_ELEVE, null);
 } else {
   initProf();
-  initPioche();
-  const g = lireGrilles(), derniere = localStorage.getItem(CLE_GRILLES + ":derniere");
-  if (g[derniere]) { remplirChoix(derniere); charger(derniere); } else remplirChoix("");
   rafraichirTout();
   ecran("accueil");
 }
-window.addEventListener("resize", () => { if ($("editeur") && !$("editeur").classList.contains("cache")) afficherApercu(); });
 </script>
 </body>
 </html>
