@@ -161,11 +161,6 @@ function mEqSoustraction() {
   const x = entier(20, 80), a = entier(5, 19), r = RUNES[runeInconnue()];
   return qRunes([`${r} − ${a} = ${x - a}`], `${r} = ?`, x, `On ajoute ${a} des deux côtés : ${r} = ${x - a} + ${a} = ${x}.`);
 }
-function mEqDeuxCotes() {
-  const x = entier(2, 12), a = entier(3, 6), b = entier(1, a - 1), c = entier(1, 15), d = (a - b) * x + c, r = RUNES[runeInconnue()];
-  return qRunes([`${a} × ${r} + ${c} = ${b === 1 ? "" : b + " × "}${r} + ${d}`], `${r} = ?`, x,
-    `On enlève ${b === 1 ? r : `${b} × ${r}`} des deux côtés : ${a - b} × ${r} + ${c} = ${d}. Puis on enlève ${c} : ${a - b} × ${r} = ${d - c}, donc ${r} = ${d - c} : ${a - b} = ${x}.`);
-}
 function mRunesBalance() {
   const [i, j] = melanger([0, 4, 10, 11, 12, 13]).slice(0, 2), u = entier(3, 9), v = entier(2, 12), s = 2 * u + v, a = RUNES[i], b = RUNES[j];
   return qRunes([`${a} + ${a} + ${b} = ${s}`, `${a} = ${u}`], `${b} = ?`, v, `Les deux runes ${a} valent 2 × ${u} = ${2 * u}. Donc ${b} = ${s} − ${2 * u} = ${v}.`);

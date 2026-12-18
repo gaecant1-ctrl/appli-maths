@@ -579,7 +579,7 @@ const NIVEAUX = [
     sortie: { cx: 226, sol: 150, r: 7 },
     bonnes: 4, compteur: "Lignes gravées :", muninn: null,
     init: () => ({ gravees: 0, eclat: 0, porte: 0, porteAff: 0, trouvees: [], runesPorte: melanger([...Array(16).keys()]).slice(0, 4) }),
-    question: (k, P) => versRunePorte(choisir([[mEqAddition, mEqSoustraction], [mEqProduit, mRunesBalance], [mEqDeuxEtapes, mRunesSysteme], [mEqDeuxCotes, mEqDeuxEtapes]][k])(), RUNES[P.runesPorte[k]]),
+    question: (k, P) => versRunePorte(choisir([[mEqAddition, mEqSoustraction], [mEqProduit], [mRunesBalance, mRunesSysteme], [mEqDeuxEtapes]][k])(), RUNES[P.runesPorte[k]]),
     maj: P => { if (P.eclat > 0) P.eclat--; if (P.dernier && --P.dernier.t <= 0) P.dernier = null; P.porteAff = anime(P.porteAff, P.porte, .012); },
     obstacles: (P, o) => { if (P.porteAff < .7) o.push({ ...PORTE_RUNES }); },
     effetBon: (P, k, q) => { P.gravees = k; P.eclat = 30; son("rune"); if (q.sait) P.dernier = { q, t: 38 }; P.trouvees.push(k - 1); },
