@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crapaud Formule 1 — piloter la F1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+  /* ===== Habillage : le stand de course. Panneaux gris carbone, voyants, liseré de vibreur rouge et blanc ;
+     mêmes dimensions qu'avant partout (rien ne bouge quand un état change) ===== */
+  :root{
+    --nuit:#101215; --panneau:#1d2027; --panneau2:#15171c; --bord:#3b3f48; --bord-clair:#5d6372;
+    --ink:#f1f1f1; --muted:#a6abb6; --accent:#ffd23f; --accent-fonce:#b3261e;
+    --ok:#46e08a; --ok-bg:rgba(40,160,90,.16); --ok-b:#2f9e63;
+    --ko:#ff8a7a; --ko-bg:rgba(220,70,50,.16);
+    --orange:#ff8a3d;
+    --chemin:#8fdcff; --rap:#ffb347; --vir:#c3a6ff; --halo:#0d0e11;
+    --titre:"Orbitron","Avenir Next","Futura","Trebuchet MS",sans-serif;
+    /* le liseré : une rangée de balises lumineuses, comme les feux d'une piste */
+    --balises:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='6' viewBox='0 0 24 6'%3E%3Crect width='12' height='6' fill='%23d22a22'/%3E%3Crect x='12' width='12' height='6' fill='%23f4f4f4'/%3E%3C/svg%3E");
+  }
+  *{box-sizing:border-box;}
+  html{font-size:15px;color-scheme:dark;}
+  @media print{ html{color-scheme:light;} }
+  body{margin:0;min-height:100vh;color:var(--ink);line-height:1.45;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    /* l'asphalte du paddock, sous une lumière chaude */
+    background:
+      radial-gradient(ellipse at 70% -10%, #3a3326 0%, transparent 55%),
+      radial-gradient(ellipse at 0% 100%, #2a1416 0%, transparent 50%),
+      var(--nuit);
+    background-attachment:fixed;}
+  button,select{font:inherit;cursor:pointer;}
+  input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px;margin:0;}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 18px 14px;position:relative;
+    background:linear-gradient(180deg,#24272e,#15171c);border-bottom:1px solid var(--bord);}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--balises) repeat-x;opacity:.9;}
+  header h1{font-size:1.2rem;margin:0;margin-right:auto;font-family:var(--titre);font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    color:#fff4d6;text-shadow:0 0 10px rgba(255,210,63,.55);}
+  .pastilles{display:flex;gap:6px;align-items:center;}
+  .pastilles span{font-size:.8rem;color:var(--muted);margin-right:4px;text-transform:uppercase;letter-spacing:.08em;}
+  /* les niveaux : des voyants */
+  .pastille{width:34px;height:34px;border-radius:50%;border:2px solid var(--bord-clair);padding:0;font-size:.85rem;font-weight:700;color:var(--muted);
+    background:radial-gradient(circle at 35% 30%, #3a3e47, #1b1d22 70%);}
+  .pastille:hover{border-color:var(--accent);color:var(--ink);}
+  .pastille.fait{border-color:var(--ok);color:#05210f;background:radial-gradient(circle at 35% 30%, #b6ffd3, var(--ok) 60%, #1d8a4f);box-shadow:0 0 10px rgba(70,224,138,.55);}
+  .pastille.actif{border-color:var(--accent);color:#fff;box-shadow:0 0 0 2px rgba(255,210,63,.3), 0 0 12px rgba(255,210,63,.7);}
+  .pastille.fait.actif{color:#05210f;box-shadow:0 0 0 2px rgba(255,210,63,.5), 0 0 14px rgba(70,224,138,.8);}
+  .onglet{border:1px solid var(--bord-clair);background:#23262d;color:var(--ink);border-radius:8px;padding:6px 12px;font-size:.85rem;}
+  .onglet:hover{border-color:var(--accent);box-shadow:0 0 8px rgba(255,210,63,.35);}
+  /* largeur du plan : 2/3 de la place possible, le reste va au programme */
+  :root{--lp:calc((100vh - 235px) * 4 / 3 * 2 / 3);}
+  main{display:grid;grid-template-columns:calc(var(--lp) + 32px) minmax(380px,1fr);gap:14px;margin:0 auto;padding:12px;}
+  @media (max-width:900px){ main{grid-template-columns:1fr;} }
+  /* les panneaux du poste de pilotage */
+  .carte{position:relative;border:1px solid var(--bord);border-radius:14px;padding:12px 14px;
+    background:linear-gradient(180deg, rgba(40,43,51,.92), rgba(24,26,31,.94));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.45);}
+  /* quatre rivets aux coins */
+  .carte::before{content:"";position:absolute;inset:6px;pointer-events:none;border-radius:10px;
+    background:
+      radial-gradient(circle at 0 0, #9aa0ac 1.5px, transparent 2.2px) top left/8px 8px no-repeat,
+      radial-gradient(circle at 100% 0, #9aa0ac 1.5px, transparent 2.2px) top right/8px 8px no-repeat,
+      radial-gradient(circle at 0 100%, #9aa0ac 1.5px, transparent 2.2px) bottom left/8px 8px no-repeat,
+      radial-gradient(circle at 100% 100%, #9aa0ac 1.5px, transparent 2.2px) bottom right/8px 8px no-repeat;}
+  /* rien ne doit bouger quand un texte change : chaque texte variable a sa place réservée (2 lignes) */
+  .consigne{margin:0 0 4px;font-weight:600;font-size:1.05rem;line-height:1.35;min-height:2.7em;color:#fff;}
+  .echelle{margin:0 0 8px;color:var(--muted);font-size:.9rem;line-height:1.35;min-height:2.7em;}
+  .echelle b{color:var(--accent);}
+  .outils{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center;}
+  /* les outils : de vrais boutons, en relief au repos, enfoncés et allumés quand ils sont actifs.
+     « Angle de virage » et « Chemin en vol » sont des cases à cocher cachées sous un bouton de ce genre. */
+  .outil, .bascule{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:.85rem;color:var(--ink);cursor:pointer;user-select:none;
+    border:1px solid #6a707e;border-bottom:3px solid #2a2d33;border-radius:10px;padding:6px 11px 4px;
+    background:linear-gradient(180deg,#4a4f5a,#2c2f36);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 2px 4px rgba(0,0,0,.4);}
+  .outil:hover, .bascule:hover{border-color:var(--accent);border-bottom-color:#2a2d33;}
+  .outil:active{transform:translateY(2px);border-bottom-width:1px;padding-bottom:6px;box-shadow:inset 0 2px 4px rgba(0,0,0,.5);}
+  /* enfoncé : le bas du bouton s'écrase, l'ombre passe à l'intérieur, et il s'allume */
+  .outil.actif, .bascule:has(input:checked){color:#fff;border-color:var(--accent);border-bottom-width:1px;padding-bottom:6px;transform:translateY(2px);
+    background:linear-gradient(180deg,#b3261e,#e8453c);
+    box-shadow:inset 0 3px 6px rgba(0,20,50,.55), 0 0 12px rgba(255,210,63,.55);}
+  .outil.petit{font-size:.85rem;}
+  .bascule input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none;}
+  .bascule:has(input:focus-visible), .outil:focus-visible{outline:2px solid #ffe08a;outline-offset:2px;}
+  /* la légende des angles : toujours le même contenu (rien ne bouge d'un niveau à l'autre), l'angle non affiché est éteint */
+  .legende{display:inline-flex;gap:10px;align-items:center;font-size:.82rem;font-weight:600;white-space:nowrap;padding:5px 10px;border-radius:10px;
+    border:1px dashed #565c6a;background:rgba(10,11,13,.5);}
+  .legende .lg-vir{color:var(--vir);} .legende .lg-geo{color:var(--rap);}
+  .legende .eteint{opacity:.25;text-decoration:line-through;}
+  .legende button{all:unset;cursor:default;}
+  /* au niveau 1, on choisit : chaque angle devient un bouton (même taille, rien ne bouge) */
+  .legende.choix{border-style:solid;border-color:#6a707e;}
+  .legende.choix button{cursor:pointer;}
+  .legende.choix button:hover{text-decoration:underline;}
+  .legende.choix button:focus-visible{outline:2px solid #ffe08a;outline-offset:2px;border-radius:4px;}
+  #plan.sans-croix .croix{display:none;}
+  .zone-danger{fill:rgba(255,154,122,.06);stroke:#ff9a7a;stroke-opacity:.6;stroke-width:1;stroke-dasharray:4 3;pointer-events:none;}
+  #plan.sans-croix .zone-danger{display:none;}
+  .aide{font-size:.95rem;line-height:1.35;min-height:2.7em;color:var(--muted);margin:0 0 8px;}
+  /* le plan : l'écran du poste, cerclé d'un liseré lumineux */
+  #plan{width:min(100%, var(--lp));height:auto;display:block;margin:0 auto;background:#2e3136;border:2px solid #4b505c;border-radius:8px;
+    box-shadow:0 0 0 1px #15171c, 0 0 22px rgba(255,80,60,.28), 0 6px 18px rgba(0,0,0,.5);
+    touch-action:none;user-select:none;}
+  #plan.viser{cursor:crosshair;}
+  .message{margin-top:8px;padding:7px 12px;border-radius:10px;font-weight:600;line-height:1.35;min-height:4.05em;border:1px solid transparent;visibility:hidden;}
+  .message.ok{visibility:visible;background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok-b);box-shadow:0 0 14px rgba(70,224,138,.2);}
+  .message.ko{visibility:visible;background:var(--ko-bg);color:var(--ko);border:1px solid #a8483c;box-shadow:0 0 14px rgba(255,120,100,.18);}
+  .message.info{visibility:visible;background:rgba(255,210,63,.12);color:var(--accent);border:1px solid var(--accent-fonce);}
+  .programme h2{margin:0 0 8px;font-size:1rem;font-family:var(--titre);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff4d6;}
+  /* l'éditeur de programme, façon Scratch (comme dans « Le crapaud et l'ibis ») */
+  /* le hublot prend toute la largeur ; l'éditeur prend la hauteur qui reste (100cqw = largeur du bloc) */
+  /* --hv : la hauteur de la vitre du hublot, au plus 23 % de la largeur ; l'éditeur prend ce qui reste */
+  .programme{container-type:inline-size;--hv:clamp(70px, calc((100vh - 560px) / 2), 23cqw);}
+  .editeur{display:flex;gap:12px;align-items:flex-start;height:max(230px, calc(100vh - 308px - var(--hv)));}
+  .ed-palette{flex:0 0 46%;align-self:stretch;display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(10,11,13,.55);border:1px solid var(--bord);border-radius:10px;}
+  .ed-titre-hublot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;}
+  .bascule.petite{font-size:.68rem;padding:2px 7px 4px;letter-spacing:0;text-transform:none;}
+  .bascule.petite:has(input:checked){padding-bottom:6px;}   /* 4 + 3 de bordure = 6 + 1 : même hauteur enfoncé ou non */
+  .ed-titre{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.1em;}
+  /* la zone du programme : un écran quadrillé */
+  .ed-programme{flex:1;align-self:stretch;min-height:220px;overflow-y:auto;padding:10px;border:2px dashed #565c6a;border-radius:10px;display:flex;flex-direction:column;gap:4px;
+    background:
+      linear-gradient(rgba(255,210,63,.06) 1px, transparent 1px) 0 0/20px 20px,
+      linear-gradient(90deg, rgba(255,210,63,.06) 1px, transparent 1px) 0 0/20px 20px,
+      #16181c;}
+  .ed-chapeau{align-self:flex-start;background:#ffbf00;color:#3a2a00;font-weight:700;font-size:.9rem;padding:10px 14px 7px;border-radius:16px 16px 4px 4px;border-bottom:3px solid #cc9900;}
+  .ed-bloc{align-self:flex-start;background:#4c97ff;color:#fff;font-weight:700;font-size:.9rem;padding:7px 10px;border-radius:5px;border-bottom:3px solid #3373cc;
+    cursor:grab;touch-action:none;user-select:none;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .ed-bloc.ed-d, .ed-bloc.ed-g{background:#5c8ae6;border-bottom-color:#3a62b8;}
+  .ed-palette .ed-bloc{align-self:stretch;}
+  .ed-bloc input{width:4.2em;border:none;border-radius:12px;padding:3px 6px;font:inherit;font-weight:700;color:#1b2a4a;text-align:center;background:#fff;
+    -moz-appearance:textfield;}
+  .ed-bloc input::-webkit-outer-spin-button, .ed-bloc input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+  .ed-bloc input.manque{box-shadow:0 0 0 3px #ff8a7a;}
+  .ed-bloc .trou{display:inline-block;min-width:2.6em;height:1.4em;border-radius:12px;background:rgba(255,255,255,.85);}
+  .ed-bloc.actif{box-shadow:0 0 0 4px #ffe680, 0 0 14px #ffd23f;}
+  .ed-bloc.ed-parti{opacity:.3;}
+  .ed-vide{font-size:.85rem;color:var(--muted);font-style:italic;padding:10px;text-align:center;}
+  .ed-insert{height:5px;border-radius:3px;background:#ffbf00;margin:1px 0;align-self:stretch;box-shadow:0 0 8px #ffbf00;}
+  .ed-poubelle{margin-top:6px;padding:10px 6px;border:2px dashed #8a3e36;border-radius:10px;font-size:.8rem;text-align:center;color:#ff9a8a;}
+  .ed-poubelle.vise{background:rgba(220,70,50,.25);}
+  .ed-fantome{position:fixed;z-index:1000;pointer-events:none;opacity:.94;box-shadow:0 8px 16px rgba(0,0,0,.5);transform:rotate(-2deg);}
+  .ed-fantome.ed-supprime{background:#d0533f;border-bottom-color:#9a3324;}
+  .editeur.en-cours .ed-bloc{cursor:default;}
+  .ed-aide{font-size:.8rem;color:var(--muted);margin:6px 0 0;}
+  /* le hublot : une vitre en bandeau, sur toute la largeur, dans un cadre de métal fin */
+  .hublot{position:relative;width:100%;border-radius:12px;padding:7px;margin-bottom:10px;
+    background:radial-gradient(circle at 32% 24%, #f1f5fb 0%, #a9b3c6 22%, #5d6780 55%, #2a3148 80%, #161b2e 100%);
+    box-shadow:0 4px 12px rgba(0,0,0,.55), inset 0 0 0 1px #101114, inset 0 1px 0 rgba(255,255,255,.5), inset 0 -2px 3px rgba(0,0,0,.45);}
+  .hublot .vitre{position:relative;}
+  /* la largeur de la vitre fixe le champ horizontal (100°) ; sa hauteur, qui ne règle que le champ vertical,
+     s'adapte à l'écran : au plus la moitié de la largeur, au moins 130 px, pour que tout tienne sans défiler */
+  .hublot canvas{display:block;width:100%;border-radius:6px;height:var(--hv);background:#222;box-shadow:0 0 0 2px #101114;}
+  /* le reflet sur la vitre et l'ombre du cadre */
+  .hublot .vitre::after{content:"";position:absolute;inset:0;border-radius:6px;pointer-events:none;
+    background:radial-gradient(ellipse 45% 30% at 32% 22%, rgba(255,255,255,.12), transparent 70%);
+    box-shadow:inset 0 0 18px rgba(0,0,0,.85), inset 0 0 3px rgba(0,0,0,.9);}
+  .commandes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center;}
+  /* le bouton de mise à feu */
+  .lancer{background:linear-gradient(180deg,#ffb45c,#ff6a2a 55%,#d8461a);color:#fff;border:1px solid #ffcf9a;border-radius:10px;padding:8px 16px;font-weight:700;font-size:1rem;
+    font-family:var(--titre);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 1px 2px rgba(90,20,0,.6);box-shadow:0 0 14px rgba(255,120,50,.5);}
+  .lancer:hover{filter:brightness(1.08);box-shadow:0 0 20px rgba(255,140,60,.75);}
+  .lancer:disabled{opacity:.45;cursor:default;box-shadow:none;}
+  .secondaire{border:1px solid var(--bord-clair);background:#23262d;color:var(--ink);border-radius:10px;padding:9px 14px;font-size:.9rem;}
+  .secondaire:hover{border-color:var(--accent);}
+  .secondaire:disabled{opacity:.4;cursor:default;}
+  #btnPause{width:9.2em;text-align:center;}     /* largeur fixe : « Pause » et « Reprendre » n'élargissent pas la barre */
+  #btnPause.en-pause{border-color:#ffd23f;color:#ffe680;box-shadow:0 0 10px rgba(255,210,63,.45);}
+  .commandes label{font-size:.85rem;color:var(--muted);}
+  .commandes select{background:#23262d;color:var(--ink);border:1px solid var(--bord-clair);border-radius:6px;padding:2px 4px;}
+  /* le décor spatial : étoiles qui scintillent, cible qui palpite */
+  .scint{animation:scint 2.6s ease-in-out infinite alternate;}
+  @keyframes scint{from{opacity:.15;}to{opacity:1;}}
+  .palpite{animation:palpite 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center;}
+  @keyframes palpite{0%,100%{opacity:.45;}50%{opacity:1;}}
+  .tourne{animation:tourne 24s linear infinite;transform-box:view-box;}
+  @keyframes tourne{to{transform:rotate(360deg);}}
+
+  /* Impression : une fiche A4 centrée et aérée ; le plan fait 16 cm × 12 cm (1 cm = 100 m), à imprimer à 100 % */
+  #impression{display:none;}
+  @media print{
+    @page{size:A4 portrait;margin:13mm 15mm;}
+    body{background:#fff;}
+    header,main{display:none !important;}
+    #impression{display:flex;flex-direction:column;height:270mm;font-family:"Helvetica Neue",Arial,sans-serif;font-size:11pt;color:#000;line-height:1.35;}
+    #impression .f-tete{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1.5pt solid #000;padding-bottom:3pt;}
+    #impression .f-titre{font-size:17pt;font-weight:800;letter-spacing:.02em;}
+    #impression .f-titre span{font-weight:400;font-size:12pt;margin-left:8pt;}
+    #impression .f-nom{font-size:10.5pt;}
+    #impression .f-consigne{text-align:center;margin:9pt 0 8pt;}
+    #impression .f-plan{display:flex;flex-direction:column;align-items:center;}
+    #impression .f-plan > svg{width:16cm;height:12cm;border:1pt solid #000;display:block;}
+    #impression .f-echelle{display:flex;align-items:center;gap:6pt;margin-top:4pt;font-size:9pt;}
+    #impression .f-echelle svg{width:3.4cm;height:.6cm;display:block;}
+    #impression .f-bas{flex:1;display:flex;gap:6mm;justify-content:center;margin-top:7mm;}
+    #impression .f-col{flex:1;max-width:90mm;display:flex;flex-direction:column;}
+    #impression h3{font-size:11.5pt;margin:0 0 4pt;display:flex;align-items:center;gap:6pt;}
+    #impression h3 .num{display:inline-flex;align-items:center;justify-content:center;width:15pt;height:15pt;border:1.2pt solid #000;border-radius:50%;font-size:9.5pt;}
+    #impression .f-col p{margin:0 0 6pt;font-size:10.5pt;}
+    #impression .f-col .bloc-etape + .bloc-etape{margin-top:9mm;}
+    #impression .f-col{min-width:0;max-width:none;}
+    #impression .f-col.f-etroite{flex:0 0 60mm;}
+    #impression table{border-collapse:collapse;width:100%;}
+    #impression th, #impression td{border:1pt solid #000;height:7mm;padding:0 4pt;text-align:center;font-size:10pt;}
+    #impression th{font-weight:600;background:#eee;font-size:9pt;line-height:1.15;}
+    #impression .prog{display:grid;grid-template-rows:repeat(var(--rangs,9),auto);align-content:start;grid-auto-flow:column;grid-auto-columns:minmax(0,56mm);gap:4pt 6pt;}
+    #impression .b{border:1.2pt solid #000;border-radius:4pt;padding:4.5pt 6pt;font-size:10pt;white-space:nowrap;}
+    #impression .b.chapeau{border-radius:11pt 11pt 4pt 4pt;font-weight:700;}
+    #impression .trou{display:inline-block;width:11mm;border-bottom:1pt dotted #000;margin:0 2pt;}
+    #impression .sens{font-size:10pt;margin:0 2pt;}
+    #impression .f-pied{margin-top:auto;padding-top:5pt;font-size:9.5pt;text-align:center;color:#333;}
+  }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🏎 Crapaud Formule 1 — piloter la F1</h1>
+  <div class="pastilles" id="pastilles"><span>Niveau</span></div>
+  <button class="onglet" id="btnSon" title="Couper ou remettre le son">🔊 Son</button>
+  <button class="onglet" id="btnImprimer" title="Imprime le plan à l'échelle 1 cm = 100 m (imprimer à 100 %, sans « ajuster à la page »)">🖨 Imprimer le plan</button>
+  <button class="onglet" id="btnFiche" title="Ouvre la fiche papier du niveau dans un nouvel onglet, pour la voir avant de l'imprimer">📄 Fiche dans un nouvel onglet</button>
+</header>
+
+<main>
+  <section class="carte">
+    <p class="consigne" id="consigne"></p>
+    <p class="aide" id="aide"></p>
+    <div class="outils" role="toolbar" aria-label="Circuit">
+      <span class="legende" id="legende" title="Les angles donnés sur ce circuit"><span class="lg-vir" data-mode="virage">● angles de virage</span><span class="lg-geo" data-mode="geo">● angles géométriques</span></span>
+      <label class="bascule" title="Cache les longueurs pour les faire mesurer sur le plan imprimé (1 cm représente 100 m)"><input type="checkbox" id="voirLongueurs" checked> Longueurs</label>
+      <button class="outil petit" id="btnReplacer" title="Remet la F1 sur la ligne de départ">↺ Replacer</button>
+    </div>
+
+    <svg id="plan" viewBox="-240 -180 480 360" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="dCaisse" x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stop-color="#7a0b10"/><stop offset=".5" stop-color="#e3262d"/><stop offset="1" stop-color="#7a0b10"/>
+        </linearGradient>
+        <radialGradient id="dCrapaud" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#c4f59a"/><stop offset="1" stop-color="#4f9a2e"/></radialGradient>
+      </defs>
+      <g id="gFond"></g>
+      <g id="gChemin"></g>
+      <g id="gTrace"></g>
+      <g id="gFusee"></g>
+    </svg>
+    <div class="message" id="message"></div>
+  </section>
+
+  <section class="carte programme">
+    <div class="ed-titre ed-titre-hublot">Vue du pilote</div>
+    <div class="hublot" id="hublot"><div class="vitre"><canvas id="hublotCanvas" aria-label="Vue vers l'avant de la F1"></canvas></div></div>
+    <h2>Programme de la F1</h2>
+    <div class="editeur" id="editeur">
+      <div class="ed-palette">
+        <div class="ed-titre">Blocs</div>
+        <div class="ed-bloc ed-av" data-pal="av">avancer de <span class="trou"></span> m</div>
+        <div class="ed-bloc ed-d" data-pal="d">tourner ↻ de <span class="trou"></span> degrés</div>
+        <div class="ed-bloc ed-g" data-pal="g">tourner ↺ de <span class="trou"></span> degrés</div>
+        <div class="ed-poubelle" id="poubelle">🗑 glisse un bloc ici pour le supprimer</div>
+      </div>
+      <div class="ed-programme" id="programme"></div>
+    </div>
+    <p class="ed-aide">Clique sur un bloc pour l'ajouter à la fin, ou fais-le glisser à sa place. Tape les nombres dans les cases blanches.</p>
+    <div class="commandes">
+      <button class="lancer" id="btnLancer">▶ Lancer</button>
+      <button class="secondaire" id="btnPause" disabled title="Arrêter la F1 en pleine course, puis repartir">⏸ Pause</button>
+      <button class="secondaire" id="btnProgVide" title="Enlève tous les blocs du programme">🗑 Vider le programme</button>
+    </div>
+  </section>
+</main>
+
+<div id="impression"></div>
+
+<script>
+/* ------------------------------------------------------------------
+   Le circuit. Repère de Scratch : origine au centre, x vers la droite, y vers le haut, scène de 480 × 360 points.
+   Direction : 0 = vers le haut, sens des aiguilles d'une montre positif.
+   Plan imprimé : 1 cm = 30 points (16 cm × 12 cm) et 1 cm représente 100 m.
+   Le trajet est une ligne brisée : l'élève programme les longueurs (de sommet à sommet) et les virages ;
+   c'est l'appli qui arrondit chaque sommet (voir construireTrajet), pour le circuit comme pour la F1.
+------------------------------------------------------------------- */
+const COUL = { chemin: "#8fdcff", rap: "#ffb347", vir: "#d9c4ff", halo: "#15171c" };   // les attributs SVG ne lisent pas les variables CSS
+const M_PAR_PX = 100 / 30;                 // mètres par point de la scène
+const DEMI_PISTE = 11;                     // demi-largeur de la piste ; au-delà, la F1 est dans l'herbe
+const RAYON = 22;                          // rayon des courbes (réduit si les lignes droites sont trop courtes)
+const TOLERANCE = 12;                      // arrivée : à moins de 40 m de la ligne
+
+// angles : "virage" = le plan donne l'angle dont la F1 tourne ; "geo" = il donne l'angle entre les deux lignes droites (virage = 180° − angle).
+// virages : en degrés, positif = à droite ; longueurs en mètres, de la ligne de départ au 1er sommet, puis de sommet en sommet, jusqu'à la ligne.
+// Mesures entières, calculées pour que le tour se referme (écart de moins de 1 m).
+const NIVEAUX = [
+  { angles: "virage", depart: [-180, -50], dir: 0, virages: [80, 80, 110, 90], longueurs: [480, 940, 950, 1250, 250] },
+  { angles: "geo", depart: [10, -125], dir: 270, virages: [100, 65, 44, 86, 65], longueurs: [680, 720, 600, 680, 590, 370] },
+  { angles: "virage", depart: [-190, -40], dir: 0, virages: [90, 67, -118, 120, 110, 91], longueurs: [550, 420, 420, 550, 920, 1260, 290] },
+  { angles: "geo", depart: [50, -135], dir: 270, virages: [95, 96, 88, -95, -88, 98, 79, 87], longueurs: [820, 880, 350, 490, 430, 590, 470, 770, 430] }
+];
+
+/* ---------------- outils ---------------- */
+const NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+function el(nom, attrs = {}, parent) {
+  const e = document.createElementNS(NS, nom);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const sx = p => p[0], sy = p => -p[1];           // monde → SVG
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const cap = d => [Math.sin(d * Math.PI / 180), Math.cos(d * Math.PI / 180)];      // vecteur d'une direction
+const plus = (p, v, k) => [p[0] + k * v[0], p[1] + k * v[1]];
+const normer = a => { a = ((a % 360) + 360) % 360; return a > 180 ? a - 360 : a; };     // entre −180 et 180
+function hasard(graine) {
+  let s = (graine * 9301 + 49297) % 233280;
+  return () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+}
+
+/* ---------------- du programme au trajet arrondi ----------------
+   instr : liste de { t: "av" | "d" | "g", n (m ou degrés), k (n° du bloc) }.
+   Rend des morceaux : droite { sorte: "droite", p, dir, l }, courbe { sorte: "courbe", c, r, dir, signe, l },
+   pivot { sorte: "pivot", p, dir, signe, l en degrés } (avant de démarrer, à la fin, ou demi-tour : pas de courbe possible). */
+function construireTrajet(instr, depart, dir) {
+  const E = [];                              // lignes droites et virages alternés, en réunissant les blocs de même sorte
+  for (const I of instr) {
+    if (!I.n) continue;
+    const av = I.t === "av", fin = E[E.length - 1], v = av ? I.n / M_PAR_PX : I.t === "d" ? I.n : -I.n;
+    if (fin && fin.av === av) { fin.n += v; fin.blocs.push({ k: I.k, l: v }); }
+    else E.push({ av, n: v, blocs: [{ k: I.k, l: v }] });
+  }
+  const M = []; let p = depart.slice(), d = dir, rang = 0;
+  E.forEach((e, i) => {                      // pour chaque virage : la longueur t prise par la courbe sur les deux lignes droites
+    if (e.av) return;
+    e.a = normer(e.n); e.rang = rang++; e.t = 0;
+    e.pivot = i === 0 || i === E.length - 1 || Math.abs(e.a) > 165;
+    if (!e.pivot && e.a) e.t = Math.min(RAYON * Math.tan(Math.abs(e.a) / 2 * Math.PI / 180), .45 * E[i - 1].n, .45 * E[i + 1].n);
+  });
+  E.forEach((e, i) => {
+    const u = cap(d), k = e.blocs[0].k;
+    if (e.av) {
+      const t0 = i ? E[i - 1].t : 0, t1 = i + 1 < E.length ? E[i + 1].t : 0, l = e.n - t0 - t1;
+      M.push({ sorte: "droite", p: plus(p, u, t0), dir: d, l, t0, blocs: e.blocs, k, rang: rang && i ? E[i - 1].rang : -1 });
+      p = plus(p, u, e.n);
+    } else if (e.a) {
+      const signe = Math.sign(e.a), A = Math.abs(e.a);
+      if (e.pivot) M.push({ sorte: "pivot", p: p.slice(), dir: d, signe, l: A, k, rang: e.rang });
+      else {
+        const r = e.t / Math.tan(A / 2 * Math.PI / 180);
+        M.push({ sorte: "courbe", c: plus(plus(p, u, -e.t), cap(d + 90), signe * r), r, dir: d, signe, l: r * A * Math.PI / 180, k, rang: e.rang });
+      }
+      d += e.a;
+    }
+  });
+  return M;
+}
+// la position à la distance s du début d'un morceau (en degrés pour un pivot)
+function position(m, s) {
+  if (m.sorte === "droite") { const q = plus(m.p, cap(m.dir), s); return { x: q[0], y: q[1], dir: m.dir }; }
+  if (m.sorte === "pivot") return { x: m.p[0], y: m.p[1], dir: m.dir + m.signe * s };
+  const dir = m.dir + m.signe * s / m.r * 180 / Math.PI, q = plus(m.c, cap(dir + 90), -m.signe * m.r);
+  return { x: q[0], y: q[1], dir };
+}
+// le bloc du programme en cours
+function blocEnCours(m, s) {
+  if (m.sorte !== "droite") return m.k;
+  let reste = s + m.t0;
+  for (const b of m.blocs) { if (reste <= b.l) return b.k; reste -= b.l; }
+  return m.blocs[m.blocs.length - 1].k;
+}
+// la solution d'un niveau, puis son circuit : sommets de la ligne brisée, morceaux, points tous les 3 points de la scène
+const solution = L => L.longueurs.flatMap((l, i) => [{ t: "av", n: l }].concat(i < L.virages.length ? [{ t: L.virages[i] > 0 ? "d" : "g", n: Math.abs(L.virages[i]) }] : [])).map((I, k) => ({ ...I, k }));
+for (const L of NIVEAUX) {
+  L.morceaux = construireTrajet(solution(L), L.depart, L.dir);
+  L.sommets = []; L.caps = [L.dir];
+  let p = L.depart, d = L.dir;
+  L.virages.forEach((a, i) => { p = plus(p, cap(d), L.longueurs[i] / M_PAR_PX); L.sommets.push(p); d += a; L.caps.push(d); });
+  L.points = [];
+  for (const m of L.morceaux) { const n = Math.max(2, Math.ceil(m.l / 3)); for (let j = 0; j < n; j++) L.points.push({ ...position(m, m.l * j / n), courbe: m.sorte === "courbe" }); }
+  L.tour = L.morceaux.reduce((t, m) => t + m.l, 0);
+  L.arbres = [];                             // des arbres loin de la piste et loin des bords
+  const alea = hasard(40 + NIVEAUX.indexOf(L) * 7);
+  for (let k = 0; k < 260 && L.arbres.length < 26; k++) {
+    const q = [-232 + 464 * alea(), -172 + 344 * alea()];
+    if (ecartPiste(L, q[0], q[1]) > 44 && L.arbres.every(b => dist(q, b) > 17)) L.arbres.push([...q, 5 + 4 * alea()]);
+  }
+}
+// distance d'un point au milieu de la piste
+function ecartPiste(L, x, y) {
+  let best = 1e9; const P = L.points;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], dx = b.x - a.x, dy = b.y - a.y, n = dx * dx + dy * dy;
+    const t = n ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / n)) : 0;
+    best = Math.min(best, Math.hypot(x - a.x - t * dx, y - a.y - t * dy));
+  }
+  return best;
+}
+
+/* ---------------- état ---------------- */
+let niveau = 0;
+let enVol = false, jeton = 0;
+const etat = { x: 0, y: 0, dir: 0 };
+const sauve = JSON.parse(localStorage.getItem("crapaudF1.circuit") || "{}");
+sauve.faits = sauve.faits || [];
+const ecrireSauve = () => localStorage.setItem("crapaudF1.circuit", JSON.stringify(sauve));
+const N = () => NIVEAUX[niveau];
+
+/* ---------------- dessin du circuit ---------------- */
+const chaine = P => P.map(q => `${q[0].toFixed(1)},${(-q[1]).toFixed(1)}`).join(" ");
+function dessinerCircuit(g, sobre = false) {
+  const L = N(), alea = hasard(7 + 13 * niveau), H = DEMI_PISTE;
+  g.innerHTML = "";
+  const P = L.points.map(q => [q.x, q.y]);
+  const ruban = (coul, l) => el("polygon", { points: chaine(P), fill: "none", stroke: coul, "stroke-width": l, "stroke-linejoin": "round" }, g);
+  if (sobre) {
+    el("rect", { x: -240, y: -180, width: 480, height: 360, fill: "#fff" }, g);
+    ruban("#777", 2 * H + 2); ruban("#e4e4e4", 2 * H);
+  } else {
+    // l'herbe, tondue en bandes, et les arbres
+    el("rect", { x: -240, y: -180, width: 480, height: 360, fill: "#3f7a3a" }, g);
+    for (let k = -12; k < 20; k += 2) el("polygon", { points: `${k * 30 - 60},180 ${k * 30 - 30},180 ${k * 30 + 60},-180 ${k * 30 + 30},-180`, fill: "#47853f", opacity: .7 }, g);
+    for (const [x, y, r] of L.arbres) {
+      el("circle", { cx: x + 2, cy: -y + 2.5, r, fill: "rgba(0,0,0,.28)" }, g);
+      el("circle", { cx: x, cy: -y, r, fill: "#24552a" }, g);
+      el("circle", { cx: x - r * .25, cy: -y - r * .25, r: r * .6, fill: "#35713a" }, g);
+    }
+    // la piste : bac à graviers dans les courbes, vibreurs, bord blanc, asphalte et traces de gomme
+    const courbes = L.morceaux.filter(m => m.sorte === "courbe").map(m => { const r = []; for (let j = 0; j <= 14; j++) { const q = position(m, m.l * j / 14); r.push([q.x, q.y]); } return r; });
+    for (const C of courbes) el("polyline", { points: chaine(C), fill: "none", stroke: "#cdb98a", "stroke-width": 2 * H + 15, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: .8 }, g);
+    for (const C of courbes) for (const [coul, t] of [["#f4f4f4", ""], ["#d22a22", "4 4"]])
+      el("polyline", { points: chaine(C), fill: "none", stroke: coul, "stroke-width": 2 * H + 6, "stroke-dasharray": t }, g);
+    ruban("#f4f4f4", 2 * H + 1.6); ruban("#4b4e54", 2 * H);
+    ruban("rgba(20,21,25,.25)", 8);
+    for (let k = 0; k < 260; k++) { const q = P[Math.floor(alea() * P.length)]; el("circle", { cx: q[0] + (alea() - .5) * 18, cy: -q[1] + (alea() - .5) * 18, r: .4, fill: alea() < .5 ? "#33353a" : "#74777d" }, g); }
+  }
+  // la ligne de départ et d'arrivée : deux rangées de damier en travers, et une flèche pour le sens
+  const l = el("g", { transform: `translate(${sx(L.depart)},${sy(L.depart)}) rotate(${L.dir})` }, g), c = H / 4;
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) el("rect", { x: -H + i * c, y: (j - 1) * c, width: c, height: c, fill: (i + j) % 2 ? "#111" : "#fff" }, l);
+  el("path", { d: `M${H + 8},10 L${H + 8},-12 M${H + 4.5},-7 L${H + 8},-13 L${H + 11.5},-7`, fill: "none", stroke: sobre ? "#000" : "#fff", "stroke-width": 1.8 }, l);
+}
+function etiquette(g, p, txt, coul, taille = 12, halo = COUL.halo) {
+  const t = el("text", { x: sx(p), y: sy(p) + taille * .35, "text-anchor": "middle", "font-size": taille, "font-weight": 700, fill: coul,
+    stroke: halo, "stroke-width": 3.5, "stroke-linejoin": "round", "paint-order": "stroke", "font-family": "Arial, sans-serif" }, g);
+  t.textContent = txt;
+}
+const angleDonne = (L, i) => L.angles === "geo" ? 180 - Math.abs(L.virages[i]) : Math.abs(L.virages[i]);
+/* le trajet : la ligne brisée, ses sommets numérotés, les longueurs (vers l'intérieur du circuit) et un angle par sommet.
+   Angle de virage : entre le prolongement de la ligne droite et la suivante. Angle géométrique : entre les deux lignes droites. */
+function dessinerTrajet(g, sobre = false) {
+  const L = N(), n = L.virages.length, longueurs = $("voirLongueurs").checked;
+  const cl = sobre ? "#000" : COUL.chemin, ca = sobre ? "#000" : L.angles === "geo" ? COUL.rap : COUL.vir, halo = sobre ? "#fff" : COUL.halo;
+  g.innerHTML = "";
+  el("polygon", { points: chaine([L.depart, ...L.sommets]), fill: "none", stroke: cl, "stroke-width": 1.3, "stroke-dasharray": sobre ? "" : "6 3" }, g);
+  L.sommets.forEach((s, i) => {
+    const d0 = L.caps[i], a = L.virages[i], v = angleDonne(L, i), geo = L.angles === "geo", r = geo ? 25 : 27;
+    // le secteur va de la direction u à la direction u + w (degrés, sens horaire)
+    const u = geo ? d0 + 180 : d0, w = geo ? -Math.sign(a) * v : a;
+    const A = plus(s, cap(u), r), B = plus(s, cap(u + w), r);
+    if (!geo) { const q = plus(s, cap(d0), 36); el("line", { x1: sx(s), y1: sy(s), x2: sx(q), y2: sy(q), stroke: ca, "stroke-width": 1.2, "stroke-dasharray": "4 3" }, g); }
+    el("path", { d: `M${sx(s)},${sy(s)} L${sx(A)},${sy(A)} A${r},${r} 0 0 ${w > 0 ? 1 : 0} ${sx(B)},${sy(B)} Z`, fill: ca, "fill-opacity": sobre ? .12 : .38, stroke: ca, "stroke-width": 1.1 }, g);
+    etiquette(g, plus(s, cap(u + w / 2), r + (geo ? 9 : 7)), v + "°", ca, 12.5, halo);
+  });
+  L.sommets.forEach((s, i) => {
+    el("circle", { cx: sx(s), cy: sy(s), r: 5.5, fill: sobre ? "#fff" : "#15171c", stroke: cl, "stroke-width": 1.2 }, g);
+    const t = el("text", { x: sx(s), y: sy(s) + 2.8, "text-anchor": "middle", "font-size": 8, "font-weight": 700, fill: sobre ? "#000" : "#fff", "font-family": "Arial, sans-serif" }, g); t.textContent = i + 1;
+  });
+  if (longueurs) for (let i = 0; i <= n; i++) {
+    const a = i ? L.sommets[i - 1] : L.depart, b = i < n ? L.sommets[i] : L.depart, nor = cap(L.caps[i] + 90);     // à droite = l'intérieur
+    etiquette(g, plus([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], nor, DEMI_PISTE + 9 + 14 * Math.abs(nor[0])), L.longueurs[i] + " m", cl, 12, halo);
+  }
+}
+// la F1 vue de dessus, nez vers le haut : roues, ailerons, coque rouge, et le crapaud dans le cockpit (dessin de 36 points de long, réduit à l'écran)
+const ECHELLE_F1 = .8;
+function dessinerF1(g, sobre = false) {
+  const trait = sobre ? "#000" : "#1a0d0d", caisse = sobre ? "#d6d6d6" : "url(#dCaisse)", aileron = sobre ? "#8a8a8a" : "#a5121a", pneu = sobre ? "#444" : "#151515";
+  for (const [x1, y1, x2, y2] of [[-5.4, -8.8, -2.1, -7.6], [5.4, -8.8, 2.1, -7.6], [-5.4, 10.4, -3.8, 9], [5.4, 10.4, 3.8, 9]])     // la suspension
+    el("line", { x1, y1, x2, y2, stroke: "#2b2b2b", "stroke-width": .8 }, g);
+  for (const [x, y, w, h] of [[-8.8, -12, 3.4, 6.5], [5.4, -12, 3.4, 6.5], [-9.2, 6.6, 3.8, 8], [5.4, 6.6, 3.8, 8]])                 // les roues
+    el("rect", { x, y, width: w, height: h, rx: 1.3, fill: pneu, stroke: trait, "stroke-width": .5 }, g);
+  el("rect", { x: -8.8, y: -17.8, width: 17.6, height: 2.4, rx: .8, fill: aileron, stroke: trait, "stroke-width": .5 }, g);           // aileron avant
+  el("rect", { x: -7.2, y: 14.6, width: 14.4, height: 3.2, rx: .8, fill: aileron, stroke: trait, "stroke-width": .5 }, g);            // aileron arrière
+  el("path", { d: "M0,-16.6 C1.4,-16 1.8,-11 2.2,-6.5 L4.8,-3 L5,7 L3.2,14.8 L-3.2,14.8 L-5,7 L-4.8,-3 L-2.2,-6.5 C-1.8,-11 -1.4,-16 0,-16.6 Z",
+    fill: caisse, stroke: trait, "stroke-width": .6 }, g);                                                                                // la coque
+  if (!sobre) el("path", { d: "M0,-15.8 L0,-6 M0,3.5 L0,14.4", stroke: "#fff", "stroke-width": 1.1, opacity: .85 }, g);              // la bande blanche
+  el("ellipse", { cx: 0, cy: -1.2, rx: 2.7, ry: 4.1, fill: sobre ? "#fff" : "#111", stroke: trait, "stroke-width": .5 }, g);         // le cockpit
+  el("circle", { cx: 0, cy: -.4, r: 2.3, fill: sobre ? "#eee" : "url(#dCrapaud)", stroke: trait, "stroke-width": .4 }, g);             // la tête du crapaud
+  for (const s of [-1, 1]) {                                                                                                              // ses yeux, sur le dessus de la tête
+    el("circle", { cx: s * 1.3, cy: -1.9, r: 1, fill: sobre ? "#fff" : "#a8e676", stroke: trait, "stroke-width": .3 }, g);
+    el("circle", { cx: s * 1.3, cy: -2.15, r: .48, fill: "#000" }, g);
+  }
+  el("path", { d: "M-2.9,.8 Q-3.1,-5.7 0,-5.9 Q3.1,-5.7 2.9,.8", fill: "none", stroke: sobre ? "#333" : "#4a4a4a", "stroke-width": .9 }, g);   // l'arceau (halo)
+}
+// la F1 de l'écran : son ombre, la fumée d'échappement quand elle avance
+function fuseeDecor(g0) {
+  el("rect", { x: -7, y: -15.5, width: 16, height: 33, rx: 5, fill: "rgba(0,0,0,.35)", transform: "translate(1.6,1.6)" }, g0);
+  const fumee = el("g", { class: "flamme", style: "display:none" }, g0);
+  for (const [x, d] of [[-1.4, 0], [1.4, .12]]) {
+    const c = el("circle", { cx: x, cy: 18, r: 1.6, fill: "rgba(225,225,225,.55)" }, fumee);
+    el("animate", { attributeName: "cy", values: "18;25", dur: ".35s", begin: d + "s", repeatCount: "indefinite" }, c);
+    el("animate", { attributeName: "r", values: "1.2;2.6", dur: ".35s", begin: d + "s", repeatCount: "indefinite" }, c);
+    el("animate", { attributeName: "opacity", values: ".8;0", dur: ".35s", begin: d + "s", repeatCount: "indefinite" }, c);
+  }
+  dessinerF1(g0);
+}
+
+let fuseeG = null;
+function dessinerFusee(fumee = false) {
+  if (!fuseeG) { const g = $("gFusee"); g.innerHTML = ""; fuseeG = el("g", {}, g); fuseeDecor(fuseeG); }
+  fuseeG.setAttribute("transform", `translate(${etat.x},${-etat.y}) rotate(${etat.dir}) scale(${ECHELLE_F1})`);
+  fuseeG.querySelector(".flamme").style.display = fumee ? "" : "none";
+}
+function replacer() {
+  jeton++; enVol = false;
+  finirPause(); couperSons();
+  Object.assign(vue, { phase: null, choc: 0, bravo: 0, vitesse: 0 });
+  $("btnLancer").disabled = false;
+  surligner(null); verrouiller(false);
+  const L = N();
+  etat.x = L.depart[0]; etat.y = L.depart[1]; etat.dir = L.dir;
+  $("gTrace").innerHTML = ""; $("gFusee").innerHTML = ""; fuseeG = null;
+  dessinerFusee(); message("");
+}
+
+/* ---------------- messages ---------------- */
+function message(txt, sorte = "info") {
+  const m = $("message");
+  m.className = "message" + (txt ? " " + sorte : "");
+  m.textContent = txt;
+}
+
+/* ---------------- l'éditeur de programme ----------------
+   Le programme est une liste : { t: "av" | "d" | "g", n: nombre ou null }.
+   av = avancer de n m ; d = tourner ↻ (à droite) de n degrés ; g = tourner ↺ (à gauche) de n degrés.
+   On glisse un bloc de la palette dans le programme (ou on clique dessus : il s'ajoute à la fin),
+   on glisse un bloc du programme pour le déplacer, hors du programme ou sur la poubelle pour le supprimer. */
+let prog = [];
+const MAX_BLOCS = 24;
+// le programme de chaque circuit est gardé dans le navigateur (clé crapaudF1.circuit) ; au départ, il est vide
+function sauverProgramme() { sauve.progs = sauve.progs || {}; sauve.progs[niveau] = prog; ecrireSauve(); }
+function chargerProgramme() {
+  const p = sauve.progs && sauve.progs[niveau];   
+  prog = Array.isArray(p) ? p.filter(I => I && ["av", "d", "g"].includes(I.t)) : [];
+  rendreProgramme();
+}
+const texteBloc = (t, champ) => t === "av" ? `avancer de ${champ} m` : t === "d" ? `tourner ↻ de ${champ} degrés` : `tourner ↺ de ${champ} degrés`;
+function rendreProgramme() {
+  const z = $("programme");
+  z.innerHTML = `<div class="ed-chapeau">au lancement</div>` + prog.map((I, k) =>
+    `<div class="ed-bloc ed-${I.t}" data-k="${k}">${texteBloc(I.t, `<input type="text" inputmode="numeric" autocomplete="off" data-k="${k}" value="${I.n === null || I.n === undefined ? "" : String(I.n).replace(".", ",")}" aria-label="nombre du bloc ${k + 1}">`)}</div>`).join("")
+    + (prog.length ? "" : `<div class="ed-vide">glisse les blocs ici</div>`);
+}
+// les nombres tapés : on met à jour le programme sans redessiner (pour garder le curseur) ; Entrée passe à la case suivante
+$("programme").addEventListener("input", e => {
+  const k = e.target.dataset && e.target.dataset.k; if (k === undefined) return;
+  const v = e.target.value.trim();
+  // distances en m et angles en degrés : des nombres entiers ; les espaces (4 300) sont ignorés, une virgule est acceptée
+  const x = parseFloat(v.replace(/\s/g, "").replace(",", "."));
+  prog[+k].n = v === "" || isNaN(x) ? null : Math.max(0, Math.round(x));
+  e.target.classList.remove("manque");
+  sauverProgramme();
+});
+$("programme").addEventListener("keydown", e => {
+  if (e.key !== "Enter" || !e.target.matches("input")) return;
+  e.preventDefault();
+  const champs = [...$("programme").querySelectorAll("input")], i = champs.indexOf(e.target);
+  (champs.slice(i + 1).find(c => c.value === "") || champs[i + 1] || $("btnLancer")).focus();
+});
+function surligner(k) {
+  document.querySelectorAll("#programme .ed-bloc").forEach(b => {
+    const oui = +b.dataset.k === k, avant = b.classList.contains("actif");
+    b.classList.toggle("actif", oui);
+    if (oui && !avant) { const z = $("programme"); z.scrollTop = b.offsetTop - z.offsetTop - z.clientHeight / 2; }     // le bloc en cours reste visible
+  });
+}
+function verrouiller(oui) {
+  $("editeur").classList.toggle("en-cours", oui);
+  document.querySelectorAll("#programme input").forEach(c => c.disabled = oui);
+}
+// --- glisser-déposer
+let tenu = null;
+function viseProgramme(x, y) {
+  const z = $("programme"), R = z.getBoundingClientRect();
+  if (x < R.left - 12 || x > R.right + 12 || y < R.top - 12 || y > R.bottom + 30) return null;
+  const blocs = [...z.querySelectorAll(":scope > .ed-bloc")].filter(b => !(tenu && b === tenu.el));
+  let rang = blocs.length;
+  for (let k = 0; k < blocs.length; k++) { const r = blocs[k].getBoundingClientRect(); if (y < r.top + r.height / 2) { rang = k; break; } }
+  return { blocs, rang };
+}
+function marquerInsertion(V) {
+  document.querySelectorAll(".ed-insert").forEach(e => e.remove());
+  if (!V) return;
+  const barre = document.createElement("div"); barre.className = "ed-insert";
+  if (V.rang < V.blocs.length) V.blocs[V.rang].before(barre);
+  else if (V.blocs.length) V.blocs[V.blocs.length - 1].after(barre);
+  else $("programme").querySelector(".ed-chapeau").after(barre);
+}
+$("editeur").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".ed-bloc");
+  if (!el || e.target.matches("input") || enVol) return;
+  e.preventDefault();
+  const R = el.getBoundingClientRect();
+  tenu = { el, pal: el.dataset.pal || null, k: el.dataset.k !== undefined ? +el.dataset.k : null,
+    x0: e.clientX, y0: e.clientY, dx: e.clientX - R.left, dy: e.clientY - R.top, bouge: false };
+});
+document.addEventListener("pointermove", e => {
+  if (!tenu) return;
+  if (!tenu.bouge && Math.hypot(e.clientX - tenu.x0, e.clientY - tenu.y0) < 5) return;
+  if (!tenu.bouge) {
+    tenu.bouge = true;
+    const f = tenu.el.cloneNode(true); f.classList.add("ed-fantome"); f.style.width = tenu.el.getBoundingClientRect().width + "px";
+    document.body.appendChild(f); tenu.fantome = f;
+    if (!tenu.pal) tenu.el.classList.add("ed-parti");
+  }
+  tenu.fantome.style.left = (e.clientX - tenu.dx) + "px"; tenu.fantome.style.top = (e.clientY - tenu.dy) + "px";
+  const Rp = $("poubelle").getBoundingClientRect();
+  const surPoubelle = e.clientX >= Rp.left && e.clientX <= Rp.right && e.clientY >= Rp.top && e.clientY <= Rp.bottom;
+  const V = surPoubelle ? null : viseProgramme(e.clientX, e.clientY);
+  tenu.fantome.classList.toggle("ed-supprime", !tenu.pal && !V);
+  $("poubelle").classList.toggle("vise", surPoubelle && !tenu.pal);
+  marquerInsertion(V); tenu.cible = V;
+});
+document.addEventListener("pointerup", () => {
+  if (!tenu) return;
+  const T = tenu; tenu = null;
+  if (T.fantome) T.fantome.remove();
+  marquerInsertion(null); $("poubelle").classList.remove("vise");
+  if (!T.bouge) {                       // un simple clic sur un bloc de la palette : il s'ajoute à la fin
+    if (T.pal && prog.length < MAX_BLOCS) { prog.push({ t: T.pal, n: null }); rendreProgramme(); sauverProgramme(); const c = [...$("programme").querySelectorAll("input")].pop(); if (c) c.focus(); }
+    return;
+  }
+  if (T.pal) { if (T.cible && prog.length < MAX_BLOCS) prog.splice(T.cible.rang, 0, { t: T.pal, n: null }); }
+  else { const [I] = prog.splice(T.k, 1); if (T.cible) prog.splice(T.cible.rang, 0, I); }
+  rendreProgramme(); sauverProgramme();
+});
+
+/* ---------------- la course ---------------- */
+// vitesses en points de la scène par seconde : la F1 garde la même allure en ligne droite et dans les courbes ;
+// elle n'accélère qu'au départ et ne freine qu'à l'arrêt
+const VITESSE = { droite: 85, courbe: 85, freinage: 250, acceleration: 150, rotation: 90 };
+let enPause = false, tempsPause = 0, debutPause = 0;
+const horloge = () => performance.now() - tempsPause;
+const pause = () => new Promise(r => { const f = () => enPause ? requestAnimationFrame(f) : r(); requestAnimationFrame(f); });
+function majPause() {
+  const b = $("btnPause"); b.disabled = !enVol;
+  b.textContent = enPause ? "▶ Reprendre" : "⏸ Pause"; b.classList.toggle("en-pause", enPause);
+}
+function basculerPause() {
+  if (!enVol) return;
+  enPause = !enPause;
+  if (enPause) { debutPause = performance.now(); moteur.pause(); dessinerFusee(false); }
+  else { tempsPause += performance.now() - debutPause; if (sonActif) moteur.play(); }
+  majPause();
+}
+function finirPause() {
+  if (enPause) tempsPause += performance.now() - debutPause;
+  enPause = false; majPause();
+}
+// l'arrivée : des confettis autour de la F1
+function confettis(x, y) {
+  const g = el("g", {}, $("gFusee")), alea = hasard(31);
+  for (let k = 0; k < 28; k++) {
+    const a = k / 28 * 2 * Math.PI, d = 20 + alea() * 26, e = el("circle", { cx: x, cy: -y, r: 1.6, fill: ["#ffd23f", "#f4f4f4", "#e3262d", "#7dffb4"][k % 4] }, g);
+    for (const [att, de, to] of [["cx", x, x + d * Math.cos(a)], ["cy", -y, -y + d * Math.sin(a)], ["opacity", 1, 0]])
+      el("animate", { attributeName: att, from: de, to, dur: "1.6s", fill: "freeze", begin: "indefinite" }, e).beginElement();
+  }
+}
+// la sortie de piste : la F1 glisse dans l'herbe en se mettant de travers, dans un nuage de poussière
+async function glissade(monJeton, signe) {
+  const x0 = etat.x, y0 = etat.y, d0 = etat.dir, u = cap(d0), t0 = horloge();
+  const g = el("g", {}); $("gFusee").prepend(g);
+  for (let q = 0; q < 1;) {
+    await pause(); if (monJeton !== jeton) return false;
+    q = Math.min(1, (horloge() - t0) / 900); const f = 1 - (1 - q) ** 2;
+    etat.x = x0 + u[0] * 16 * f; etat.y = y0 + u[1] * 16 * f; etat.dir = d0 + signe * 55 * f;
+    el("circle", { cx: etat.x + (Math.random() - .5) * 12, cy: -etat.y + (Math.random() - .5) * 12, r: 2 + 4 * Math.random(), fill: "#cdb98a", opacity: .25 }, g);
+    dessinerFusee(false);
+  }
+  return true;
+}
+// un conseil après une sortie de piste, d'après le dernier virage fait : angle géométrique tapé tel quel, ou mauvais côté
+function conseil(mesVirages, rang) {
+  const L = N(), fait = mesVirages[rang], attendu = L.virages[rang];
+  if (fait === undefined || attendu === undefined || fait === attendu) return "";
+  if (L.angles === "geo" && Math.abs(attendu) !== 90 && Math.abs(fait) === 180 - Math.abs(attendu)) return ` Au sommet ${rang + 1}, ${Math.abs(fait)}° est l'angle entre les deux lignes droites : de combien la F1 doit-elle tourner ?`;
+  if (fait === -attendu) return ` Regarde de quel côté on tourne au sommet ${rang + 1}.`;
+  return ` Vérifie l'angle au sommet ${rang + 1}.`;
+}
+async function lancer() {
+  if (enVol) return;
+  replacer();
+  if (!prog.length) { message("Glisse des blocs sous « au lancement ».", "ko"); return; }
+  const trou = prog.findIndex(I => I.n === null || isNaN(I.n));
+  if (trou >= 0) {
+    message(`Il manque un nombre dans le bloc n° ${trou + 1}.`, "ko");
+    const c = $("programme").querySelector(`input[data-k="${trou}"]`); if (c) { c.classList.add("manque"); c.focus(); }
+    return;
+  }
+  const L = N(), M = construireTrajet(prog.map((I, k) => ({ ...I, k })), L.depart, L.dir);
+  const mesVirages = []; for (const m of M) if (m.sorte !== "droite") mesVirages[m.rang] = m.signe * (m.sorte === "pivot" ? m.l : Math.round(m.l / m.r * 180 / Math.PI));
+  const monJeton = ++jeton; enVol = true; enPause = false; majPause(); $("btnLancer").disabled = true; verrouiller(true);
+  jouer("moteur");
+  const trace = el("polyline", { fill: "none", stroke: "#ffe08a", "stroke-width": 1.6, "stroke-linejoin": "round", opacity: .8 }, $("gTrace"));
+  const pts = [[etat.x, etat.y]];
+  let v = 0, fait = 0, sortie = null, t0 = horloge();
+  course: for (let i = 0; i < M.length; i++) {
+    const m = M[i], pivot = m.sorte === "pivot"; let s = 0;
+    if (pivot) v = 0;
+    vue.phase = pivot ? "tourne" : "avance";
+    while (s < m.l) {
+      await pause(); if (monJeton !== jeton) return;
+      const t = horloge(), dt = Math.min(.05, (t - t0) / 1000); t0 = t;
+      if (pivot) s = Math.min(m.l, s + VITESSE.rotation * dt);
+      else {
+        // la vitesse permise : celle de la courbe, ou celle qui laisse le temps de freiner avant la prochaine (ou avant l'arrêt)
+        const suite = M[i + 1], vFin = suite && suite.sorte === "courbe" ? VITESSE.courbe : suite && suite.sorte === "droite" ? VITESSE.droite : 12;
+        const max = Math.min(m.sorte === "courbe" ? VITESSE.courbe : VITESSE.droite, Math.sqrt(vFin * vFin + 2 * VITESSE.freinage * (m.l - s)));
+        v = Math.min(max, v + VITESSE.acceleration * dt);
+        const pas = Math.min(m.l - s, v * dt); s += pas; fait += pas;
+      }
+      Object.assign(etat, position(m, s)); vue.vitesse = v;
+      surligner(blocEnCours(m, s));
+      if (!pivot) { pts.push([etat.x, etat.y]); trace.setAttribute("points", chaine(pts)); }
+      dessinerFusee(!pivot);
+      if (ecartPiste(L, etat.x, etat.y) > DEMI_PISTE) { sortie = { bloc: blocEnCours(m, s) + 1, rang: m.rang, signe: m.signe || (i % 2 ? 1 : -1) }; break course; }
+    }
+  }
+  vue.phase = null; vue.vitesse = 0; moteur.pause();
+  if (sortie) {
+    vue.choc = performance.now() / 1000; jouer("crissement");
+    if (!await glissade(monJeton, sortie.signe)) return;
+  }
+  dessinerFusee(false); surligner(null); verrouiller(false);
+  enVol = false; $("btnLancer").disabled = false; finirPause();
+  if (sortie) { message(`🌱 Sortie de piste pendant le bloc n° ${sortie.bloc} !` + conseil(mesVirages, sortie.rang), "ko"); return; }
+  const d = dist([etat.x, etat.y], L.depart);
+  if (d <= TOLERANCE && Math.abs(fait - L.tour) < 40) {
+    confettis(etat.x, etat.y); jouer("bravo"); vue.bravo = performance.now() / 1000;
+    message("🏁 Bravo, le crapaud a bouclé son tour !", "ok");
+    if (!sauve.faits.includes(niveau)) { sauve.faits.push(niveau); ecrireSauve(); majPastilles(); }
+  } else if (fait < L.tour) message("La F1 est restée sur la piste, mais elle s'arrête avant la ligne d'arrivée.", "ko");
+  else message("La F1 a dépassé la ligne d'arrivée : elle doit s'arrêter dessus.", "ko");
+}
+
+/* ---------------- sons : les acclamations sont enregistrées ; le moteur et les pneus sont synthétisés ---------------- */
+var SONS = {};
+for (const [nom, vol] of [["bravo", .8]]) {
+  const a = new Audio(`../../sons/${nom}.m4a`); a.preload = "auto"; a.volume = vol; SONS[nom] = a;
+}
+// le moteur de la F1 : une dent de scie grave, filtrée, 
+const moteur = {
+  ctx: null, osc: null, osc2: null, gain: null, phase: null, currentTime: 0,
+  play() {
+    try {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      if (this.osc) return Promise.resolve();
+      const c = this.ctx, f = c.createBiquadFilter();
+      f.type = "lowpass"; f.frequency.value = 900;
+      this.gain = c.createGain(); this.gain.gain.value = 0; this.gain.gain.setTargetAtTime(.09, c.currentTime, .08);
+      this.osc = c.createOscillator(); this.osc.type = "sawtooth"; this.osc.frequency.value = 55;
+      this.osc2 = c.createOscillator(); this.osc2.type = "square"; this.osc2.frequency.value = 110.7;
+      const g2 = c.createGain(); g2.gain.value = .35;
+      this.osc.connect(f); this.osc2.connect(g2).connect(f); f.connect(this.gain).connect(c.destination);
+      this.osc.start(); this.osc2.start(); this.phase = -10;
+    } catch (e) { }
+    return Promise.resolve();
+  },
+  pause() {
+    if (!this.osc) return;
+    const c = this.ctx, t = c.currentTime;
+    this.gain.gain.setTargetAtTime(0, t, .05); this.osc.stop(t + .3); this.osc2.stop(t + .3);
+    this.osc = this.osc2 = null;
+  },
+  // plus la F1 va vite, plus le moteur monte dans les tours
+  regime(v) {
+    if (!this.osc || Math.abs(v - this.phase) < 1) return;
+    this.phase = v;
+    const f = 48 + v * .6, t = this.ctx.currentTime;
+    this.osc.frequency.setTargetAtTime(f, t, .08); this.osc2.frequency.setTargetAtTime(f * 2.013, t, .08);
+  }
+};
+SONS.moteur = moteur;
+// le crissement des pneus : un bruit blanc passé dans un filtre étroit
+SONS.crissement = {
+  currentTime: 0, pause() { },
+  play() {
+    try {
+      const c = moteur.ctx || (moteur.ctx = new (window.AudioContext || window.webkitAudioContext)()), n = c.sampleRate * .9;
+      const b = c.createBuffer(1, n, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = b;
+      f.type = "bandpass"; f.Q.value = 9; f.frequency.value = 1500; f.frequency.linearRampToValueAtTime(700, c.currentTime + .9); g.gain.value = .6;
+      s.connect(f); f.connect(g).connect(c.destination); s.start();
+    } catch (e) { }
+    return Promise.resolve();
+  }
+};
+let sonActif = localStorage.getItem("crapaudF1.son") !== "non";
+function jouer(nom) {
+  if (!sonActif) return;
+  const a = SONS[nom]; a.currentTime = 0;
+  a.play().catch(() => { });                           // le navigateur peut refuser avant le premier clic : on ignore
+}
+function couperSons() { for (const a of Object.values(SONS)) { a.pause(); a.currentTime = 0; } }
+function majBoutonSon() { $("btnSon").textContent = sonActif ? "🔊 Son" : "🔇 Son coupé"; }
+$("btnSon").addEventListener("click", () => {
+  sonActif = !sonActif; localStorage.setItem("crapaudF1.son", sonActif ? "oui" : "non");
+  if (!sonActif) couperSons(); majBoutonSon();
+});
+majBoutonSon();
+
+/* ---------------- la vue du pilote ----------------
+   L'œil du crapaud est à HAUTEUR au-dessus de la piste, dans l'axe de la F1 ; champ horizontal de 90°.
+   Un point du sol à la distance z devant l'œil et décalé de l sur le côté se voit à l'écran en
+   x = centre + F × l / z et y = horizon + F × HAUTEUR / z (théorème de Thalès). */
+const HAUTEUR = 4.5;
+var vue = { phase: null, choc: 0, bravo: 0, vitesse: 0 };
+const cvH = $("hublotCanvas"), ctxH = cvH.getContext("2d");
+// à l'horizon : des collines, repérées par leur direction ; elles ne glissent que quand la F1 tourne
+function colline(az, g) { const r = az * Math.PI / 180; return .5 + .22 * Math.sin(3 * r + g) + .16 * Math.sin(7 * r + 2 * g) + .08 * Math.sin(13 * r + g); }
+function dessinerVue() {
+  requestAnimationFrame(dessinerVue);
+  const dpr = window.devicePixelRatio || 1, W = Math.round(cvH.clientWidth * dpr), H = Math.round(cvH.clientHeight * dpr);
+  if (W < 20) return;
+  if (cvH.width !== W || cvH.height !== H) { cvH.width = W; cvH.height = H; }
+  const c = ctxH, cx = W / 2, hz = H * .42, F = W / 2, L = N(), sec = performance.now() / 1000;
+  moteur.regime(vue.vitesse);
+  const ciel = c.createLinearGradient(0, 0, 0, hz); ciel.addColorStop(0, "#4f86c6"); ciel.addColorStop(1, "#d3e6f4");
+  c.fillStyle = ciel; c.fillRect(0, 0, W, hz);
+  for (const [coul, h, g] of [["#8fb0bd", .3, 1], ["#5f8f63", .17, 4]]) {
+    c.fillStyle = coul; c.beginPath(); c.moveTo(0, hz);
+    for (let x = 0; x <= W; x += W / 60) c.lineTo(x, hz - H * h * colline(etat.dir + Math.atan((x - cx) / F) * 180 / Math.PI, g));
+    c.lineTo(W, hz); c.fill();
+  }
+  const herbe = c.createLinearGradient(0, hz, 0, H); herbe.addColorStop(0, "#5c9650"); herbe.addColorStop(1, "#37702f");
+  c.fillStyle = herbe; c.fillRect(0, hz, W, H - hz);
+  const u = cap(etat.dir), w = cap(etat.dir + 90);
+  const voir = (x, y) => { const dx = x - etat.x, dy = y - etat.y; return [dx * w[0] + dy * w[1], dx * u[0] + dy * u[1]]; };     // [côté, devant]
+  const Z0 = 2, ecran = q => [cx + F * q[0] / q[1], hz + F * HAUTEUR / q[1]];
+  // un quadrilatère posé au sol, coupé à la distance Z0 devant l'œil
+  const sol = (Q, coul) => {
+    const R = [];
+    for (let i = 0; i < 4; i++) {
+      const a = Q[i], b = Q[(i + 1) % 4];
+      if (a[1] >= Z0) R.push(a);
+      if ((a[1] >= Z0) !== (b[1] >= Z0)) { const t = (Z0 - a[1]) / (b[1] - a[1]); R.push([a[0] + t * (b[0] - a[0]), Z0]); }
+    }
+    if (R.length < 3) return;
+    c.fillStyle = coul; c.beginPath(); R.forEach((q, i) => { const e = ecran(q); i ? c.lineTo(...e) : c.moveTo(...e); }); c.fill();
+  };
+  const P = L.points, bandes = P.map(p => { const n = cap(p.dir + 90); return o => voir(p.x + o * n[0], p.y + o * n[1]); });
+  const ruban = (o0, o1, coul) => {
+    for (let i = 0; i < P.length; i++) {
+      const j = (i + 1) % P.length, coulI = coul(i); if (!coulI) continue;
+      const Q = [bandes[i](o0), bandes[i](o1), bandes[j](o1), bandes[j](o0)];
+      if (Q.some(q => q[1] > Z0)) sol(Q, coulI);
+    }
+  };
+  const B = DEMI_PISTE;
+  ruban(-B - 3, B + 3, i => P[i].courbe ? (i % 2 ? "#f4f4f4" : "#d22a22") : null);     // les vibreurs
+  ruban(-B - .8, B + .8, () => "#f4f4f4");
+  ruban(-B, B, i => i % 4 < 2 ? "#55585e" : "#4f5258");
+  ruban(-.35, .35, i => i % 6 < 3 ? "rgba(255,255,255,.55)" : null);
+  // la ligne de départ et d'arrivée, en damier
+  const n = cap(L.dir + 90), a = cap(L.dir), pL = (o, s) => voir(L.depart[0] + o * n[0] + s * a[0], L.depart[1] + o * n[1] + s * a[1]);
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) { const o = -B + i * B / 4, s = j * 2.75; sol([pL(o, s), pL(o + B / 4, s), pL(o + B / 4, s + 2.75), pL(o, s + 2.75)], (i + j) % 2 ? "#111" : "#fff"); }
+  // les objets debout, du plus lointain au plus proche : arbres, panneaux des sommets, portique d'arrivée
+  const objets = L.arbres.map(t => ({ q: voir(t[0], t[1]), r: t[2] }));
+  L.virages.forEach((v, i) => { const m = L.morceaux.find(k => k.rang === i && k.sorte === "courbe"), p = position(m, m.l / 2), e = cap(p.dir + 90); objets.push({ q: voir(p.x - Math.sign(v) * 19 * e[0], p.y - Math.sign(v) * 19 * e[1]), panneau: i, v }); });
+  objets.push({ q: pL(0, 0), portique: true });
+  objets.sort((x, y) => y.q[1] - x.q[1]);
+  for (const o of objets) {
+    if (o.q[1] < Z0 + 2) continue;
+    const [x, y] = ecran(o.q), k = F / o.q[1];
+    if (o.portique) {
+      const [g, d] = [pL(-B - 2, 0), pL(B + 2, 0)]; if (g[1] < Z0 || d[1] < Z0) continue;
+      const G = ecran(g), D = ecran(d), hg = 13 * F / g[1], hd = 13 * F / d[1];
+      c.strokeStyle = "#d8dbe0"; c.lineWidth = Math.max(1, .9 * k);
+      c.beginPath(); c.moveTo(G[0], G[1]); c.lineTo(G[0], G[1] - hg); c.moveTo(D[0], D[1]); c.lineTo(D[0], D[1] - hd); c.stroke();
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 16; i++) {
+        const f = t => [G[0] + (D[0] - G[0]) * t, G[1] - hg + (D[1] - hd - G[1] + hg) * t], [x0, y0] = f(i / 16), [x1, y1] = f((i + 1) / 16), hc = 1.6 * k;
+        c.fillStyle = (i + j) % 2 ? "#111" : "#fff"; c.beginPath(); c.moveTo(x0, y0 + j * hc); c.lineTo(x1, y1 + j * hc); c.lineTo(x1, y1 + (j + 1) * hc); c.lineTo(x0, y0 + (j + 1) * hc); c.fill();
+      }
+    } else if (o.panneau !== undefined) {
+      // le panneau du sommet : son numéro et le côté du virage, sans l'angle
+      const l = 7 * k, h = 4.5 * k, b = y - 7.5 * k;
+      if (x + l < 0 || x - l > W) continue;
+      c.fillStyle = "#777"; c.fillRect(x - .25 * k, b, .5 * k, y - b);
+      c.fillStyle = "#e3262d"; c.fillRect(x - l / 2, b, l, h);
+      c.fillStyle = "#fff"; c.font = `700 ${h * .75}px Arial`; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText(o.v > 0 ? `${o.panneau + 1} ›` : `‹ ${o.panneau + 1}`, x, b + h * .53);
+    } else {
+      const r = o.r * k * .9; if (x + r < 0 || x - r > W) continue;
+      c.fillStyle = "#4a3524"; c.fillRect(x - r * .13, y - r * .9, r * .26, r * .9);
+      c.fillStyle = "#24552a"; c.beginPath(); c.arc(x, y - r * 1.6, r, 0, 2 * Math.PI); c.fill();
+      c.fillStyle = "#35713a"; c.beginPath(); c.arc(x - r * .25, y - r * 1.85, r * .6, 0, 2 * Math.PI); c.fill();
+    }
+  }
+  // l'avant de la F1 : les deux roues avant, qui tremblent quand elle roule, et le nez rouge
+  const tr = vue.vitesse > 5 ? Math.sin(sec * 60) * dpr * .8 : 0;
+  c.fillStyle = "#141414";
+  for (const s of [-1, 1]) { c.beginPath(); c.roundRect(cx + s * W * .3 - W * .045, H * .8 + tr, W * .09, H * .3, 8 * dpr); c.fill(); }
+  const gn = c.createLinearGradient(cx - W * .1, 0, cx + W * .1, 0); gn.addColorStop(0, "#7a0b10"); gn.addColorStop(.5, "#e3262d"); gn.addColorStop(1, "#7a0b10");
+  c.fillStyle = gn; c.beginPath(); c.moveTo(cx - W * .02, H * .84); c.lineTo(cx + W * .02, H * .84); c.lineTo(cx + W * .1, H); c.lineTo(cx - W * .1, H); c.fill();
+  c.fillStyle = "rgba(255,255,255,.85)"; c.fillRect(cx - W * .004, H * .86, W * .008, H * .14);
+  // la sortie de piste : de la poussière ; l'arrivée : le mot en grand
+  if (vue.choc) { c.fillStyle = `rgba(190,165,110,${Math.max(.18, .75 - .5 * (sec - vue.choc))})`; c.fillRect(0, 0, W, H); }
+  if (vue.bravo) {
+    c.font = `700 ${Math.round(Math.min(H * .34, W * .085))}px Orbitron, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.globalAlpha = Math.min(1, (sec - vue.bravo) * 2); c.lineWidth = 5 * dpr; c.strokeStyle = "#15171c"; c.lineJoin = "round"; c.strokeText("ARRIVÉE", cx, H * .4);
+    c.fillStyle = "#ffd23f"; c.fillText("ARRIVÉE", cx, H * .4); c.globalAlpha = 1;
+  }
+}
+
+/* ---------------- niveaux ---------------- */
+function majPastilles() {
+  document.querySelectorAll(".pastille").forEach((b, i) => { b.classList.toggle("fait", sauve.faits.includes(i)); b.classList.toggle("actif", i === niveau); });
+}
+const PHRASE_ANGLES = {
+  virage: "Les angles donnés sont les angles de virage : l'angle dont la F1 tourne.",
+  geo: "Les angles donnés sont les angles géométriques, entre les deux lignes droites : à toi de trouver de combien la F1 tourne."
+};
+const CONSIGNE = "Programme la F1 du crapaud pour qu'elle fasse un tour complet et s'arrête sur la ligne de départ.";
+function allerNiveau(i) {
+  niveau = i;
+  const L = N();
+  $("consigne").textContent = CONSIGNE;
+  $("aide").textContent = PHRASE_ANGLES[L.angles];
+  document.querySelectorAll("#legende span").forEach(b => b.classList.toggle("eteint", b.dataset.mode !== L.angles));
+  dessinerCircuit($("gFond")); dessinerTrajet($("gChemin"));
+  replacer(); chargerProgramme(); majPastilles();
+}
+NIVEAUX.forEach((_, i) => {
+  const b = document.createElement("button");
+  b.className = "pastille"; b.textContent = i + 1; b.title = "Circuit " + (i + 1);
+  b.addEventListener("click", () => allerNiveau(i));
+  $("pastilles").appendChild(b);
+});
+$("voirLongueurs").addEventListener("change", () => dessinerTrajet($("gChemin")));
+
+/* ---------------- impression ---------------- */
+function preparerImpression() {
+  const L = N(), d = $("impression"), n = L.virages.length, geo = L.angles === "geo", lon = $("voirLongueurs").checked;
+  const tourner = `<div class="b">tourner ☐ ↻ ☐ ↺ de <span class="trou"></span>°</div>`, avancer = `<div class="b">avancer de <span class="trou"></span> m</div>`;
+  d.innerHTML = `
+    <div class="f-tete"><div class="f-titre">Crapaud Formule 1<span>circuit ${niveau + 1}</span></div>
+      <div class="f-nom">Nom : ……………………………… &nbsp; Classe : ………</div></div>
+    <p class="f-consigne">${CONSIGNE}<br>${PHRASE_ANGLES[L.angles]}</p>
+    <div class="f-plan"></div>
+    <div class="f-bas">
+      <div class="f-col f-etroite">
+        <h3><span class="num">1</span>${lon ? "Lire le plan" : "Mesurer"}</h3>
+        <p>${lon ? "Les longueurs vont d'un sommet au suivant." : "Mesure chaque ligne droite, d'un sommet au suivant (1 cm représente 100 m)."} La F1 prend les courbes toute seule.</p>
+        <table><tr><th>sommet</th>${geo ? "<th>angle du plan</th>" : ""}<th>la F1 tourne de</th><th>sens</th></tr>
+          ${L.virages.map((_, i) => `<tr><td>${i + 1}</td>${geo ? `<td>${angleDonne(L, i)}°</td>` : ""}<td></td><td>↻ ↺</td></tr>`).join("")}</table>
+      </div>
+      <div class="f-col">
+        <h3><span class="num">2</span>Programmer</h3>
+        <div class="prog" style="--rangs:${n > 4 ? n + 1 : 2 * n + 2}"><div class="b chapeau">au lancement</div>${L.longueurs.map((_, i) => avancer + (i < n ? tourner : "")).join("")}</div>
+      </div>
+    </div>
+    <p class="f-pied">Teste ensuite ton programme dans l'appli : la F1 reste-t-elle sur la piste ?</p>`;
+  const plan = d.querySelector(".f-plan"), svg = el("svg", { viewBox: "-240 -180 480 360", xmlns: NS });
+  dessinerCircuit(el("g", {}, svg), true); dessinerTrajet(el("g", {}, svg), true);
+  plan.appendChild(svg);
+  const ech = document.createElement("div"); ech.className = "f-echelle";
+  const barre = el("svg", { viewBox: "0 0 102 18", xmlns: NS });           // 3 cm = 3 × 30 unités, plus les marges
+  for (let k = 0; k < 3; k++) el("rect", { x: 6 + 30 * k, y: 3, width: 30, height: 4, fill: k % 2 ? "#fff" : "#000", stroke: "#000", "stroke-width": .8 }, barre);
+  for (let k = 0; k <= 3; k++) { const t = el("text", { x: 6 + 30 * k, y: 16, "font-size": 7, "text-anchor": "middle", "font-family": "Arial" }, barre); t.textContent = 100 * k; }
+  ech.appendChild(barre); ech.insertAdjacentHTML("beforeend", "<span>m &nbsp;—&nbsp; 1 cm sur le plan représente 100 m</span>");
+  plan.appendChild(ech);
+}
+$("btnImprimer").addEventListener("click", () => { preparerImpression(); window.print(); });
+// la fiche papier dans un nouvel onglet : la même fiche, posée sur une feuille A4 à l'écran, avec un bouton pour l'imprimer
+$("btnFiche").addEventListener("click", () => {
+  preparerImpression();
+  // on reprend les règles d'impression de l'appli (le bloc @media print), appliquées aussi à l'écran
+  let regles = "";
+  for (const f of document.styleSheets) {
+    let liste; try { liste = f.cssRules; } catch (e) { continue; }   // la police Google, venue d'ailleurs, n'est pas lisible : on la saute
+    for (const r of liste) if (r.media && r.media.mediaText === "print") for (const x of r.cssRules) regles += x.cssText + "\n";
+  }
+  regles = regles.replace(/header,\s*main\s*\{[^}]*\}/, "");
+  const page = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><base href="${location.href}">
+<title>Crapaud Formule 1 — fiche du circuit ${niveau + 1}</title>
+<style>
+${regles}
+body{margin:0;}
+@media screen{
+  body{background:#8a8f99;}
+  .feuille{width:210mm;height:297mm;padding:13mm 15mm;box-sizing:border-box;margin:12mm auto;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35);}
+  .barre{position:sticky;top:0;z-index:2;display:flex;justify-content:center;gap:12px;align-items:center;padding:8px;background:#1b2350;color:#fff;font:14px "Helvetica Neue",Arial,sans-serif;}
+  .barre button{font:inherit;font-weight:600;padding:6px 14px;border-radius:8px;border:0;background:#fff;color:#1b2350;cursor:pointer;}
+}
+@media print{ .barre{display:none;} .feuille{padding:0;margin:0;} }
+</style></head><body>
+<div class="barre"><button onclick="print()">🖨 Imprimer</button><span>À imprimer à 100 %, sans « ajuster à la page », pour garder l'échelle.</span></div>
+<div class="feuille">${$("impression").outerHTML}</div></body></html>`;
+  const w = window.open("", "_blank");
+  if (!w) { message("Le navigateur a bloqué le nouvel onglet : autorise les fenêtres pour cette page.", "ko"); return; }
+  w.document.open(); w.document.write(page); w.document.close();
+});
+window.addEventListener("beforeprint", preparerImpression);
+
+/* ---------------- démarrage ---------------- */
+$("btnLancer").addEventListener("click", lancer);
+$("btnPause").addEventListener("click", basculerPause);
+$("btnReplacer").addEventListener("click", () => replacer());
+$("btnProgVide").addEventListener("click", () => {
+  if (enVol || !prog.length) return;
+  if (!confirm("Enlever tous les blocs du programme ?")) return;
+  prog = []; rendreProgramme(); sauverProgramme();
+});
+allerNiveau(0);
+requestAnimationFrame(dessinerVue);
+</script>
+</body>
+</html>
