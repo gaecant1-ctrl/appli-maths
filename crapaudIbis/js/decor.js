@@ -205,11 +205,12 @@ function peindreCorniche(x, y, w, h) {
 const GRAINS_AIR = Array.from({ length: 22 }, (_, k) => [bruit(k + 13) * L, 10 + bruit(k + 17) * 150, bruit(k + 21) * 6]);
 function ambianceMediterranee(t, { rais = true, soleil = [30, 0] } = {}) {
   if (rais) {
+    const c = soleil[0] > L / 2 ? -1 : 1;                                 // les rayons traversent l'image : vers la gauche si le soleil est à droite
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     for (const [dx, l, ph] of [[0, 16, 0], [26, 10, 2], [54, 13, 4], [90, 9, 1]]) {
-      const a = .045 + .025 * Math.sin(t / 55 + ph), x0 = soleil[0] + dx;
-      const g = ctx.createLinearGradient(x0, soleil[1], x0 + 70, 175); g.addColorStop(0, `rgba(255,236,190,${a})`); g.addColorStop(1, "rgba(255,236,190,0)");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, soleil[1]); ctx.lineTo(x0 + l, soleil[1]); ctx.lineTo(x0 + l + 80, 180); ctx.lineTo(x0 + 80, 180); ctx.fill();
+      const a = .045 + .025 * Math.sin(t / 55 + ph), x0 = soleil[0] + c * dx;
+      const g = ctx.createLinearGradient(x0, soleil[1], x0 + c * 70, 175); g.addColorStop(0, `rgba(255,236,190,${a})`); g.addColorStop(1, "rgba(255,236,190,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, soleil[1]); ctx.lineTo(x0 + c * l, soleil[1]); ctx.lineTo(x0 + c * (l + 80), 180); ctx.lineTo(x0 + c * 80, 180); ctx.fill();
     }
     ctx.restore();
   }

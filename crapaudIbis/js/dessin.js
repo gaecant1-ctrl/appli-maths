@@ -118,67 +118,78 @@ function dessinerUlysse(h, t, { arc = false, attache = false } = {}) {
   ctx.restore();
 }
 
-// ---------- LE CRAPAUD D'OR (le même que dans « Le crapaud et le dragon ») ----------
+// ---------- LE CRAPAUD D'OR : de profil ici ; de dos et de dessus dans escales.js, avec les mêmes couleurs ----------
+const PEAU = { reflet: "#ffefad", clair: "#efcd6a", or: "#cfa23c", moyen: "#a67c28", fonce: "#8a6826", trait: "#3c2b0d", ventre: "#f8ebc2" };
+// une verrue : une petite bosse, avec son ombre dessous et son reflet dessus
+function verrue(x, y, r) { ctx.fillStyle = "rgba(120,86,28,.28)"; rond(x, y + r * .18, r * .9); ctx.fillStyle = "rgba(226,188,92,.75)"; rond(x - r * .08, y - r * .08, r * .7); ctx.fillStyle = "rgba(255,243,190,.4)"; rond(x - r * .25, y - r * .28, r * .26); }
+// un pied : des doigts écartés au bout arrondi, et la palmure entre eux
+function piedCrapaud(x, y, angle, l, couleur, palme = true) {
+  const D = [-.55, 0, .55].map(a => [x + Math.cos(angle + a) * l, y + Math.sin(angle + a) * l]);
+  if (palme) { ctx.save(); ctx.globalAlpha *= .6; forme(couleur, [[x, y], D[0], [(D[0][0] + D[1][0] + x) / 3, (D[0][1] + D[1][1] + y) / 3], D[1], [(D[2][0] + D[1][0] + x) / 3, (D[2][1] + D[1][1] + y) / 3], D[2]]); ctx.restore(); }
+  for (const d of D) { filet(couleur, .55, [[x, y], d]); ctx.fillStyle = couleur; rond(d[0], d[1], .4); }
+}
 function dessinerCrapaud(c, t) {
-  const cx = c.x + HW / 2, bas = c.y + HH, enVol = !c.auSol;
+  const cx = c.x + HW / 2, bas = c.y + HH, enVol = !c.auSol, marche = !enVol && Math.abs(c.vx) > .15, pas = marche ? Math.sin(t / 2.6) : 0;
   if (!enVol && !c.nage) { ctx.fillStyle = "rgba(0,0,0,.35)"; ovale(cx, bas + .3, 6.4, 1.1); }
-  ctx.save();
-  ctx.translate(cx, bas);
-  // un léger halo doré : le crapaud se détache, même sur un fond sombre
-  ctx.shadowColor = "rgba(255,226,160,.8)"; ctx.shadowBlur = 2 * echelle;
-  ctx.scale(c.dir, 1);
-  const respire = enVol ? 0 : Math.sin(t / 9) * .2;
-  const peauSombre = "#a2863a";
-  const lat = enVol ? Math.min(1, Math.abs(c.vx) / 1.5) : 0;
+  ctx.save(); ctx.translate(cx, bas); ctx.scale(c.dir, 1); ctx.lineJoin = ctx.lineCap = "round";
+  const respire = enVol ? 0 : Math.sin(t / 9) * .2, gorge = enVol ? 0 : Math.max(0, Math.sin(t / 5)) * .32, lat = enVol ? Math.min(1, Math.abs(c.vx) / 1.5) : 0, pli = enVol ? Math.max(0, Math.min(1, (c.vy + 2) / 5)) : 0;
   if (enVol) { const k = Math.max(-1, Math.min(1, c.vy / 5)); ctx.translate(0, -4); ctx.rotate(k * .28 * lat); ctx.translate(0, 4); }
-  ctx.fillStyle = peauSombre;
-  const pli = enVol ? Math.max(0, Math.min(1, (c.vy + 2) / 5)) : 0;
-  const patte = (dx, dy, couleur, ep) => {
-    const m = (a, b) => a + (b - a) * pli, p = (bond, place) => place + (bond - place) * lat;
-    const hx = -3.6 + dx, hy = -2.4 + dy;
-    const gx = p(m(-7.4, -6.6), m(-6.4, -6.6)) + dx, gy = p(m(.4, .2), m(1, .2)) + dy;
-    const cx2 = p(m(-12, -3.8), m(-5.4, -3.8)) + dx, cy2 = p(m(1.2, 1.2), m(4.4, 1.2)) + dy;
-    const angle = p(m(Math.PI, 0), m(Math.PI / 2, 0));
-    ctx.strokeStyle = couleur; ctx.lineCap = "round"; ctx.lineJoin = "round";
-    ctx.lineWidth = 3 * ep; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(gx, gy); ctx.stroke();
-    ctx.lineWidth = 1.7 * ep; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(cx2, cy2); ctx.stroke();
-    ctx.strokeStyle = `rgba(255,230,160,${.55 * ep})`; ctx.lineWidth = .45;
-    ctx.beginPath(); ctx.moveTo(hx, hy - 1.2 * ep); ctx.lineTo(gx, gy - 1.3 * ep); ctx.lineTo(cx2, cy2 - .7 * ep); ctx.stroke();
-    ctx.fillStyle = couleur; ctx.beginPath(); ctx.moveTo(cx2, cy2);
-    for (const a of [-.5, 0, .5]) ctx.lineTo(cx2 + 2.8 * Math.cos(angle + a), cy2 + 2.8 * Math.sin(angle + a));
-    ctx.closePath(); ctx.fill();
+  const { reflet, clair, or, moyen, fonce, ventre } = PEAU;
+  // une patte arrière en vol : tendue derrière lui quand il s'élance, repliée quand il retombe
+  const arriere = (dx, dy, loin) => {
+    const m = (a, b) => a + (b - a) * pli, p = (bond, place) => place + (bond - place) * lat, c1 = loin ? fonce : moyen, c2 = loin ? moyen : or;
+    const A = [-3.6 + dx, -2.5 + dy], G = [p(m(-7.4, -6.6), m(-6.4, -6.6)) + dx, p(m(.2, .1), m(.9, .1)) + dy], P = [p(m(-11.4, -3.8), m(-5.4, -3.8)) + dx, p(m(1.2, 1.2), m(4.2, 1.2)) + dy];
+    piedCrapaud(P[0], P[1], p(m(Math.PI, 0), m(Math.PI / 2, 0)), 2.7, c1); filet(c1, 1.7, [G, P]); filet(c1, 3.3, [A, G]); filet(c2, 1, [G, P]); filet(c2, 2.2, [[A[0], A[1] - .25], [G[0], G[1] - .25]]);
+    if (!loin) { filet(reflet, .35, [[A[0] - .3, A[1] - 1.3], [G[0] + .2, G[1] - 1.35]]); for (const v of [.3, .62]) filet("rgba(120,86,28,.2)", .6, [[A[0] + (G[0] - A[0]) * v, A[1] + (G[1] - A[1]) * v - 1], [A[0] + (G[0] - A[0]) * v + .5, A[1] + (G[1] - A[1]) * v + .5]]); }
   };
-  if (enVol) { patte(1.2, -.5, "#7d6830", .85); patte(0, 0, peauSombre, 1); }
-  else { ovale(-4.2, -1.6, 3.4, 1.9, -.15); ovale(-5.6, -.3, 2.4, .8); }
-  const g = ctx.createRadialGradient(-1, -6.4, .5, 0, -3.6, 8);
-  g.addColorStop(0, "#d4b45a"); g.addColorStop(.55, "#9a7f34"); g.addColorStop(1, "#5b4b1f");
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.moveTo(-6.4, -1.2);
-  ctx.bezierCurveTo(-6.8, -5.6 - respire, -2.6, -8 - respire, 1.6, -7.6 - respire);
-  ctx.bezierCurveTo(4.6, -7.3, 6.8, -5.4, 6.9, -3);
-  ctx.bezierCurveTo(7, -1.4, 5.6, -.6, 3.6, -.5);
-  ctx.lineTo(-5, -.5); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = "rgba(225,205,150,.55)"; ovale(2.6, -1.4, 3.2, 1);
-  ctx.fillStyle = "rgba(60,45,15,.55)";
-  for (const [wx, wy, r] of [[-3.6, -4.6, .55], [-1.6, -6, .5], [-4.6, -2.8, .45], [.4, -5, .45], [-2.4, -3.2, .4], [2.2, -6.3, .35]]) rond(wx, wy, r);
-  ctx.strokeStyle = "rgba(255,228,160,.55)"; ctx.lineWidth = .35;
-  ctx.beginPath(); ctx.moveTo(-5.6, -4); ctx.bezierCurveTo(-4.4, -6.6 - respire, -1.2, -7.8 - respire, 1.8, -7.5 - respire); ctx.stroke();
-  ctx.fillStyle = peauSombre;
-  if (enVol) {
-    ctx.strokeStyle = peauSombre; ctx.lineCap = "round"; ctx.lineWidth = 1.3;
-    for (const [x0, x1, x2] of [[2.8, 6, 3.6], [1, 4, 1.6]]) { ctx.beginPath(); ctx.moveTo(x0, -1.8); ctx.lineTo(x2 + (x1 - x2) * lat, .2 + (1 - lat) * 1.4 - (1 - pli) * 1.2 * lat); ctx.stroke(); }
-  } else { ovale(3.2, -.6, 1.1, .7); ovale(1, -.5, 1, .6); }
-  ctx.strokeStyle = "#3b2f12"; ctx.lineWidth = .35; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(6.6, -2.9); ctx.quadraticCurveTo(4.4, -2.5, 2.2, -3.1); ctx.stroke();
-  ctx.fillStyle = "#8a7130"; ovale(3.4, -6.9, 2.1, 1.7);
-  const iris = ctx.createRadialGradient(3.6, -7.1, .2, 3.6, -7.1, 1.4);
-  iris.addColorStop(0, "#f6d36a"); iris.addColorStop(1, "#b5801f");
-  ctx.fillStyle = iris; rond(3.7, -7, 1.3);
-  ctx.fillStyle = "#120d05"; ovale(3.8, -7, .85, .32);
-  ctx.fillStyle = "rgba(255,255,255,.75)"; rond(3.3, -7.5, .22);
-  ctx.strokeStyle = "#4e401a"; ctx.lineWidth = .45;
-  ctx.beginPath(); ctx.arc(3.7, -7, 1.4, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
-  ctx.fillStyle = "rgba(70,55,20,.6)"; ovale(.9, -6.6, 1.2, .5, -.2);
+  // une patte avant : posée, les doigts écartés ; tendue devant lui pour se recevoir
+  const avant = (dx, loin, k) => {
+    const c1 = loin ? fonce : moyen, c2 = loin ? moyen : or, A = [3 + dx, -2.9];
+    if (enVol) { const x = (dx ? 1.6 : 3.4) + 2.4 * lat, y = 1.6 - lat * 1.4 - (1 - pli) * 1.2 * lat, G = [(A[0] + x) / 2 + .5, (A[1] + y) / 2 + .5]; piedCrapaud(x, y, .5 + pli * .5, 1.3, c1, false); filet(c1, 1.5, [A, G, [x, y]]); filet(c2, .8, [A, G, [x, y]]); return; }
+    const lev = Math.max(0, marche ? Math.cos(t / 2.6 + k) : 0) * .7, x = 3.2 + dx + (marche ? Math.sin(t / 2.6 + k) * .9 : 0), y = -.5 - lev, G = [1.9 + dx, -1.6];
+    piedCrapaud(x, y + .1, .1, 1.5, c1, false); filet(c1, 1.75, [A, G]); filet(c1, 1.35, [G, [x, y]]); filet(c2, 1, [[A[0] - .1, A[1] - .1], [G[0] - .1, G[1] - .1]]); filet(c2, .7, [G, [x, y - .1]]);
+  };
+  if (marche) ctx.translate(0, -Math.abs(pas) * .35);
+  if (enVol) arriere(1.2, -.5, true); else piedCrapaud(-2.2 + pas * .5, -.4, .05, 1.9, fonce);
+  avant(1.3, true, Math.PI);
+  // le corps et la tête d'un seul trait ; un léger halo doré le détache des fonds sombres
+  const corps = [[-6.5, -1.4], [-7, -4.6 - respire, -4.7, -7.1 - respire, -1.4, -7.5 - respire], [.4, -7.7 - respire, 1.4, -7.1, 2.2, -7.2], [4, -7.5, 5.7, -6.5, 6.6, -5.3], [7.3, -4.4, 7.2, -3.7, 6.7, -3.1], [5.9, -1.9 + gorge, 4.4, -1.1 + gorge, 2.6, -1], [0, -.45, -3, -.35, -5, -.5], [-6, -.6, -6.4, -.9, -6.5, -1.4]];
+  const g = ctx.createLinearGradient(0, -7.8, 0, -.4); for (const [k, v] of [[0, clair], [.28, or], [.6, "#b98c30"], [.78, "#dcbf78"], [1, ventre]]) g.addColorStop(k, v);
+  ctx.shadowColor = "rgba(255,226,160,.8)"; ctx.shadowBlur = 2 * echelle; forme(g, corps); ctx.shadowBlur = 0;
+  ctx.save(); ctx.beginPath(); for (const q of corps) q.length === 2 ? ctx.moveTo(...q) : ctx.bezierCurveTo(...q); ctx.clip();
+  forme("rgba(252,240,202,.9)", [[7.4, -3.6], [5.4, -2.9, 3.6, -2.9, 2.4, -3], [1, -2.2, -.6, -1.6, -3, -1.3], [-3, 0, 7, 1, 7.4, -3.6]]);                       // la gorge et le ventre crème
+  for (const [x, y] of [[3.2, -1.9], [4.4, -2.2], [1.8, -1.6], [5.4, -2.5], [.4, -1.2]]) { ctx.fillStyle = "rgba(150,112,44,.16)"; ovale(x, y, .34, .22, 0); }
+  for (const [x, y, a, b, q] of [[-3.8, -5.2, 1.5, .8, -.6], [-.9, -4.4, 1.3, .7, -.1], [-5.3, -2.9, .9, .7, .3], [1.2, -3.8, .7, .45, .2]]) { ctx.fillStyle = "rgba(130,94,30,.2)"; ovale(x, y, a, b, q); }      // les taches
+  filet("rgba(255,246,200,.55)", .6, [[-5.9, -4], [-4.7, -6.4 - respire, -1.8, -7.2 - respire, 1.6, -6.95]]);
+  ctx.restore(); filet("rgba(90,66,22,.34)", .24, [...corps]);
+  for (const [x, y, r] of [[-3.9, -5.6, .55], [-2.2, -6.4, .5], [-5.3, -4.1, .45], [-2.5, -4.6, .5], [-.9, -5.2, .38], [-4.2, -3.8, .36], [-.8, -3.5, .36], [-5.6, -2.6, .34]]) verrue(x, y - respire * .5, r);
+  { const q = ctx.createLinearGradient(0, -6.9, 0, -5.1); q.addColorStop(0, reflet); q.addColorStop(1, moyen); forme("rgba(120,86,28,.26)", [[-1.3, -5.9], [-1, -7.1, 1.4, -6.9, 1.9, -6], [2, -5, -.8, -4.7, -1.3, -5.9]]); forme(q, [[-1.1, -6.1], [-.8, -7, 1.3, -6.9, 1.7, -6.1], [1.7, -5.3, -.7, -5.1, -1.1, -6.1]]); }   // la grosse glande derrière l'œil
+  ctx.fillStyle = "rgba(120,86,28,.3)"; ovale(2.2, -4.9, .62, .72, 0); ctx.fillStyle = "#c79a3a"; ovale(2.25, -4.95, .42, .52, 0);                                             // le tympan
+  // la gueule : un large sourire, la narine
+  filet(PEAU.trait, .36, [[6.95, -3.9], [5.4, -3.1, 3.8, -3.1, 2.7, -3.7], [2.5, -3.85, 2.4, -4.05, 2.45, -4.25]]); filet("rgba(255,246,200,.6)", .22, [[6.7, -4.3], [5.4, -3.55, 4, -3.55, 3.1, -3.95]]);
+  ctx.fillStyle = PEAU.trait; ovale(6.25, -5.1, .26, .17, .5);
+  // l'œil d'or sous sa paupière ; il cligne
+  ctx.fillStyle = moyen; ovale(3.75, -6.85, 2.05, 1.8, 0); ctx.fillStyle = or; ovale(3.65, -7.05, 1.8, 1.5, 0);
+  if (!enVol && t % 170 > 164) { filet(PEAU.trait, .35, [[2.5, -6.8], [3.2, -6.3, 4.4, -6.3, 5.1, -6.8]]); filet("rgba(255,246,200,.6)", .22, [[2.8, -7.9], [3.4, -8.3, 4.2, -8.3, 4.7, -7.9]]); }
+  else {
+    ctx.fillStyle = PEAU.trait; rond(3.85, -6.95, 1.42); const iris = ctx.createRadialGradient(3.7, -7.2, .2, 3.85, -6.95, 1.3); iris.addColorStop(0, "#fff0a0"); iris.addColorStop(.6, "#f5b93a"); iris.addColorStop(1, "#c8721c"); ctx.fillStyle = iris; rond(3.85, -6.95, 1.24);
+    ctx.fillStyle = "#120d05"; ovale(4, -6.9, .9, .42, 0); ctx.fillStyle = "#fff"; rond(3.5, -7.45, .28); rond(4.5, -6.6, .13);
+    filet(fonce, .5, [[2.4, -7.2], [2.8, -8.5, 4.8, -8.6, 5.3, -7.3]]); filet(reflet, .2, [[2.7, -8], [3.3, -8.75, 4.3, -8.75, 4.8, -8.1]]);
+  }
+  avant(0, false, 0);
+  if (enVol) arriere(0, 0, false);
+  else {                                                                   // assis : la grosse cuisse repliée, le long pied à plat
+    piedCrapaud(-2.6 - pas * .5, -.35, .05, 2.2, moyen); filet(moyen, 1.3, [[-5.8, -.7], [-2.8 - pas * .5, -.5]]); filet(or, .7, [[-5.6, -.85], [-2.9 - pas * .5, -.7]]);
+    const q = ctx.createRadialGradient(-4.6, -3.6, .3, -4.1, -2.4, 3.3); q.addColorStop(0, clair); q.addColorStop(.5, or); q.addColorStop(1, moyen); ctx.fillStyle = "rgba(110,78,24,.3)"; ovale(-4.1, -2.3, 2.95, 1.95, -.35); ctx.fillStyle = q; ovale(-4.15, -2.4, 2.75, 1.75, -.35);
+    for (const k of [0, 1, 2]) filet("rgba(120,86,28,.2)", .55, [[-5.4 + k * 1.15, -3 - k * .35], [-5.1 + k * 1.15, -2.6 - k * .3, -5 + k * 1.15, -2.2 - k * .3, -5.1 + k * 1.15, -1.7 - k * .3]]);
+  }
+  // quand il attend depuis un moment, une mouche passe… un coup de langue, et il l'avale
+  if (!enVol && !marche && typeof heros !== "undefined" && c === heros && c.auSol) {
+    const u = t % 640 - 540;
+    if (u > 0 && u < 88) { const v = Math.min(1, u / 60), X = 24 - v * 10 + Math.sin(u / 4) * 1.6 * (1 - v), Y = -9 + Math.sin(u / 5) * 2.2 * (1 - v) + v * 2, l = u > 74 ? Math.sin((u - 74) / 14 * Math.PI) : 0, pris = u > 81;
+      if (l) { const bx = 6.6 + (X - 6.6) * l, by = -3.9 + (Y + 3.9) * l; filet("#c8505a", .8, [[6.6, -3.9], [(6.6 + bx) / 2, by + 1.4, bx - 1, by + .4, bx, by]]); ctx.fillStyle = "#e0707a"; rond(bx, by, .75); if (pris) { ctx.fillStyle = "#1c1610"; rond(bx, by - .3, .5); } }
+      if (!pris) { ctx.fillStyle = "rgba(235,245,255,.75)"; const b = Math.sin(u * 2) * .5; ovale(X - .4, Y - .7 + b * .4, .65, .32, -.6); ovale(X + .4, Y - .7 - b * .4, .65, .32, .6); ctx.fillStyle = "#1c1610"; ovale(X, Y, .62, .44, 0); } }
+  }
   ctx.restore();
 }
 

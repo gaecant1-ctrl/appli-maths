@@ -97,7 +97,7 @@ function qSignesEgyptien() {
 }
 
 // ============================================================
-//  LES ÉNIGMES D'ANUBIS (en cas de danger : il pèse ton cœur)
+//  LES ÉNIGMES D'HORUS (en cas de danger : la dernière chance)
 // ============================================================
 let derniereEnigme = -1;
 function nouvelleEnigme() {

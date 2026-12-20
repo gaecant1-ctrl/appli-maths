@@ -54,10 +54,10 @@ function majPoints(delta) {
   d.className = ""; void d.offsetWidth; d.className = delta > 0 ? "gain" : "perte";
 }
 
-// ---------- Le danger : Anubis vient en aide ----------
-// À 1 ou 2 points, un halo rouge entoure le jeu et le bouton « Appeler Anubis » apparaît (une fois par plateau).
-// Anubis pose une énigme (le jeu est en pause) : juste, +5 points ; faux, −2 points.
-// Dès l'entrée dans le danger, un écran « Dernière chance ! » propose de lui-même l'énigme d'Anubis.
+// ---------- Le danger : Horus vient en aide ----------
+// À 1 ou 2 points, un halo rouge entoure le jeu et le bouton « Appeler Horus » apparaît (une fois par plateau).
+// Horus pose une énigme (le jeu est en pause) : juste, +5 points ; faux, −2 points.
+// Dès l'entrée dans le danger, un écran « Dernière chance ! » propose de lui-même l'énigme d'Horus.
 // (Le code garde ses anciens noms, « chouette », hérités du jeu d'Ulysse.)
 let enigme = null, questionSauvee = null;
 const enDanger = () => !partie.fin && parcours.points > 0 && parcours.points < 3;
@@ -74,16 +74,16 @@ function appelerChouette(test) {
   enigme = nouvelleEnigme();
   questionSauvee = question; question = null;
   partie.chouette = { t: 0, phase: "arrive", x: L + 20, y: 20, texte: enigme.texte };
-  majDanger(); panneauChouette("arrive"); son("chouette"); majBoutonTestAnubis();
+  majDanger(); panneauChouette("arrive"); son("chouette"); majBoutonTestHorus();
 }
 function panneauChouette(etape) {
-  $("titreQuestions").textContent = "Anubis"; $("btnAide").hidden = true; montrerAide(false); $("lexique").hidden = true; $("compteur").hidden = true; $("bulle").hidden = true;
+  $("titreQuestions").textContent = "Horus"; $("btnAide").hidden = true; montrerAide(false); $("lexique").hidden = true; $("compteur").hidden = true; $("bulle").hidden = true;
   $("choix").hidden = true; $("btnAction").hidden = true;
   const zone = $("calcul"), champ = $("champReponse");
   $("retour").className = "vide";
-  if (etape === "arrive") { zone.className = "calcul attente chouette"; zone.innerHTML = "Anubis, le dieu à tête de chacal, sort de l'ombre…"; $("formReponse").style.display = "none"; champ.disabled = true; return; }
+  if (etape === "arrive") { zone.className = "calcul attente chouette"; zone.innerHTML = "Horus, le dieu à tête de faucon, descend du ciel…"; $("formReponse").style.display = "none"; champ.disabled = true; return; }
   zone.className = "calcul chouette";
-  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Petit crapaud, je suis Anubis. Résous mon énigme : <b>+5 points</b>. Si tu te trompes, tu en perdras 2. »</span></div><div class="enigme">« ${enigme.texte} »</div>`);
+  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Petit crapaud, je suis Horus. Résous mon énigme : <b>+5 points</b>. Si tu te trompes, tu en perdras 2. »</span></div><div class="enigme">« ${enigme.texte} »</div>`);
   $("formReponse").style.display = ""; champ.placeholder = "Ta réponse"; champ.disabled = false; $("btnValider").disabled = false; champ.value = ""; champ.focus();
 }
 function repondreChouette() {
@@ -95,24 +95,27 @@ function repondreChouette() {
   else son("faux");
   if (partie.chouette) { partie.chouette.phase = ok ? "benit" : "part"; partie.chouette.tp = 0; partie.chouette.rate = !ok; }
   r.className = ok ? "ok" : "ko";
-  r.textContent = fr(ok ? "Juste ! Anubis hoche la tête : +5 points." : lignes("❌ " + enigme.correction + " — Anubis retourne dans l'ombre : −2 points."));
-  enigme = null; majBoutonTestAnubis();
+  r.textContent = fr(ok ? "Juste ! Horus te protège : +5 points." : lignes("❌ " + enigme.correction + " — Horus reprend son envol : −2 points."));
+  enigme = null; majBoutonTestHorus();
   $("formReponse").style.display = "none"; $("champReponse").disabled = true;
   suiteEnAttente = () => { if (partie.chouette) { partie.chouette.phase = "part"; partie.chouette.tp = 0; } question = questionSauvee; questionSauvee = null; majPanneau(); };
   const b = $("btnSuiteCorrection"); b.textContent = parcours.points <= 0 ? "Tu n'as plus de points… →" : "Continuer →"; b.hidden = false; b.focus();
   majDanger();
 }
 $("btnChouette").onclick = () => appelerChouette();
-// le sceau rond d'Anubis (bouton et panneau) : son portrait, dessiné une fois
-function sceauAnubis() {
-  const c = document.createElement("canvas"); c.width = c.height = 96; const g = c.getContext("2d");
-  if (IMG_TETE_ANUBIS.complete && IMG_TETE_ANUBIS.naturalWidth) { g.fillStyle = "#1b1530"; g.fillRect(0, 0, 96, 96); g.drawImage(IMG_TETE_ANUBIS, 96, 170, 270, 270, 0, 0, 96, 96); }
-  else { const ecran = ctx; ctx = g; try { ctx.fillStyle = "#2a2018"; ctx.fillRect(0, 0, 96, 96); ctx.setTransform(1.05, 0, 0, 1.05, 0, 0); anubis(60, 236, 1.5, 0, true); } finally { ctx = ecran; } }
-  document.documentElement.style.setProperty("--sceau-anubis", `url(${c.toDataURL()})`);
+// les sceaux ronds d'Horus (bouton et panneau) et d'Anubis (diplôme) : leurs portraits, dessinés une fois
+function sceauDieu(nom, img, x, y, cote) {
+  const faire = () => {
+    if (!img.complete || !img.naturalWidth) return;
+    const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    g.fillStyle = "#1b1530"; g.fillRect(0, 0, 128, 128); g.drawImage(img, x, y, cote, cote, 0, 0, 128, 128);
+    document.documentElement.style.setProperty("--sceau-" + nom, `url(${c.toDataURL()})`);
+  };
+  faire(); img.addEventListener("load", faire);
 }
-setTimeout(() => { sceauAnubis(); IMG_TETE_ANUBIS.onload = sceauAnubis; });   // une fois tout le fichier lu
-// en mode test, le même bouton appelle Anubis… puis, tant que son énigme attend, en tire une autre
-function majBoutonTestAnubis() { $("btnTestChouette").textContent = enigme ? "🔄 Autre énigme d'Anubis (test)" : "⚖️ Appeler Anubis (test)"; }
+setTimeout(() => { sceauDieu("anubis", IMG_TETE_ANUBIS, 96, 170, 270); sceauDieu("horus", IMG_HORUS, 164, 218, 240); });   // une fois tout le fichier lu
+// en mode test, le même bouton appelle Horus… puis, tant que son énigme attend, en tire une autre
+function majBoutonTestHorus() { $("btnTestChouette").textContent = enigme ? "🔄 Autre énigme d'Horus (test)" : "🦅 Appeler Horus (test)"; }
 $("btnTestChouette").onclick = () => {
   if (!enigme) { appelerChouette(true); return; }
   enigme = nouvelleEnigme();
@@ -129,7 +132,6 @@ function bougerChouette() {
   else if (C.phase === "part") { C.x -= 2.6; C.y -= 1.4; if (C.tp > 90) { partie.chouette = null; majDanger(); } }
   else { C.x = perche[0]; C.y = perche[1]; }
 }
-// Anubis : la scène s'assombrit, il monte de l'ombre, à droite, auréolé d'or ; ses yeux s'allument quand il parle.
 const lisse = u => u * u * (3 - 2 * u);
 const IMG_ANUBIS = Object.assign(new Image(), { src: "images/anubis-detoure.png" }), YEUX_ANUBIS = [[172, 312], [290, 312]];   // dans l'image de la tête   // les yeux, dans l'image détourée
 const IMG_ANUBIS_FOND = Object.assign(new Image(), { src: "images/anubis.jpg" });
@@ -144,28 +146,48 @@ function teteAnubis() {
   g.drawImage(IMG_TETE_ANUBIS, 0, 0);
   return (teteAnubisCache = c);
 }
+// HORUS, le sauveur de la dernière chance : la scène s'assombrit, un faucon fond du ciel dans un rai de lumière, puis le dieu paraît,
+// à droite, et ses grandes ailes d'or s'ouvrent derrière lui ; ses yeux s'allument quand il parle.
+const IMG_HORUS = Object.assign(new Image(), { src: "images/horus.png" }), HORUS = { axe: 284, w: 520, h: 704, yeux: [[243, 291], [323, 291]] };   // l'axe du corps et les yeux, dans l'image
+function aileHorus(c, u, t) {                                              // c : le côté ; u : de 0 (repliée) à 1 (grande ouverte)
+  ctx.save(); ctx.scale(c, 1);
+  for (const [n, l0, l1, large, coul, bord] of [[13, 66, 44, 10, "rgba(168,112,34,.95)", "rgba(255,226,150,.5)"], [11, 46, 32, 9, "rgba(44,92,140,.95)", "rgba(150,205,235,.5)"], [9, 30, 22, 8, "rgba(226,172,66,.98)", "rgba(255,240,190,.6)"]])
+    for (let k = n - 1; k >= 0; k--) {                                     // trois rangs de plumes : or, lapis, or clair
+      const v = k / (n - 1), ang = Math.PI / 2 - (.1 + u * 2.55 * (1 - v * .8)) + Math.sin(t / 22 + v * 2) * .02, l = (l0 + (l1 - l0) * v) * (.5 + .5 * u);
+      ctx.save(); ctx.translate(9 + 12 * u * (1 - v), -6 * u * (1 - v) + v * 8); ctx.rotate(ang);
+      ctx.fillStyle = coul; ctx.beginPath(); ctx.moveTo(0, -large * .4); ctx.bezierCurveTo(l * .4, -large * .62, l * .97, -large * .6, l, 0); ctx.bezierCurveTo(l * .97, large * .6, l * .4, large * .62, 0, large * .4); ctx.fill(); ctx.strokeStyle = "rgba(50,28,8,.55)"; ctx.lineWidth = .4; ctx.stroke();
+      ctx.strokeStyle = bord; ctx.lineWidth = .35; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(l * .95, 0); ctx.stroke(); ctx.restore();
+    }
+  ctx.restore();
+}
+function fauconPlonge(x, y, s, ang) {                                      // le faucon en piqué, à contre-jour, ailes à demi repliées
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.scale(s, s); ctx.fillStyle = "#2a1c10"; ctx.beginPath(); ctx.moveTo(9, 0);
+  ctx.quadraticCurveTo(6, -2.4, 3, -1.9); ctx.quadraticCurveTo(-1, -7, -10, -9); ctx.quadraticCurveTo(-5, -4.6, -4, -1.5); ctx.lineTo(-11, -2); ctx.lineTo(-11, 2); ctx.lineTo(-4, 1.5); ctx.quadraticCurveTo(-5, 4.6, -10, 9); ctx.quadraticCurveTo(-1, 7, 3, 1.9); ctx.quadraticCurveTo(6, 2.4, 9, 0); ctx.fill(); ctx.restore();
+}
 function dessinerChouetteVol(t) {
   const C = partie.chouette; if (!C) return;
-  const e = C.phase === "arrive" ? lisse(Math.min(1, C.t / 45)) : C.phase === "part" ? 1 - lisse(Math.min(1, C.tp / 45)) : 1;
+  const part = C.phase === "part" ? lisse(Math.min(1, C.tp / 45)) : 0, e = C.phase === "arrive" ? lisse(Math.min(1, C.t / 22)) : 1 - part;
   if (e <= 0) return;
+  const venue = C.phase === "arrive" ? lisse(Math.max(0, Math.min(1, (C.t - 20) / 22))) : 1, ailes = C.phase === "arrive" ? lisse(Math.max(0, Math.min(1, (C.t - 28) / 22))) : 1;
+  const parle = C.phase === "pose" || C.phase === "benit", cx = L * .74, T = HORUS, sc = H * .95 / T.h, y0 = 7 - (1 - venue) * 16 - part * 30 + Math.sin(t / 25) * .8;
   ctx.save();
-  ctx.fillStyle = `rgba(8,8,16,${.66 * e})`; ctx.fillRect(0, 0, L, H);
-  const cx = L * .74, g = ctx.createRadialGradient(cx, 70, 4, cx, 70, 110); g.addColorStop(0, `rgba(255,206,110,${.38 * e})`); g.addColorStop(1, "rgba(255,190,90,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H);
-  ctx.globalAlpha = e;
-  const parle = C.phase === "pose" || C.phase === "benit", bas = H + 4 + (1 - e) * 40 + Math.sin(t / 25);
-  const tete = teteAnubis();
-  if (tete) {
-    // seulement la tête d'Anubis (prise dans l'illustration détourée), en grand, qui se fond vers le bas ; ses yeux s'allument quand il parle
-    const T = TETE_ANUBIS, sc = H * .9 / T.h, w = T.w * sc, x0 = cx - w / 2, y0 = 10 + (1 - e) * 30 + Math.sin(t / 25);
-    ctx.drawImage(tete, x0, y0, w, T.h * sc);
-    if (parle) for (const [u0, v0] of YEUX_ANUBIS) { const u = u0 - T.x, v = v0 - T.y, ex = x0 + u * sc, ey = y0 + v * sc, gg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 3.5); gg.addColorStop(0, `rgba(255,210,90,${.5 + .3 * Math.sin(t / 8)})`); gg.addColorStop(1, "rgba(255,170,50,0)"); ctx.fillStyle = gg; rond(ex, ey, 3.5); }
-  } else anubis(cx, bas, .95, t, parle);
+  ctx.fillStyle = `rgba(8,8,16,${.7 * e})`; ctx.fillRect(0, 0, L, H);
+  // le rai de lumière qui tombe du ciel, et l'auréole
+  const rai = ctx.createLinearGradient(0, 0, 0, H); rai.addColorStop(0, `rgba(255,226,150,${.42 * e})`); rai.addColorStop(1, "rgba(255,200,110,0)"); ctx.fillStyle = rai;
+  for (const w of [16, 34]) { ctx.beginPath(); ctx.moveTo(cx - w * .4, 0); ctx.lineTo(cx + w * .4, 0); ctx.lineTo(cx + w * 2, H); ctx.lineTo(cx - w * 2, H); ctx.fill(); }
+  const g = ctx.createRadialGradient(cx, 76, 4, cx, 76, 112); g.addColorStop(0, `rgba(255,206,110,${(C.phase === "benit" ? .62 : .42) * e})`); g.addColorStop(1, "rgba(255,190,90,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H);
+  if (C.phase === "arrive" && C.t < 30) { const u = Math.min(1, C.t / 24), x = cx - 70 * (1 - u), y = -14 + 92 * u * u; ctx.globalAlpha = Math.min(1, (30 - C.t) / 8); fauconPlonge(x, y, 1.1 + .9 * u, Math.atan2(184 * u, 70)); }
+  if (IMG_HORUS.complete && IMG_HORUS.naturalWidth) {
+    ctx.globalAlpha = e * Math.min(1, ailes * 2); ctx.save(); ctx.translate(cx, y0 + 108); for (const c of [-1, 1]) aileHorus(c, ailes * (1 - part * .5), t); ctx.restore();
+    ctx.globalAlpha = e * venue; ctx.drawImage(IMG_HORUS, cx - T.axe * sc, y0, T.w * sc, T.h * sc);
+    if (parle) for (const [u, v] of T.yeux) { const ex = cx + (u - T.axe) * sc, ey = y0 + v * sc, gg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 3.4); gg.addColorStop(0, `rgba(255,214,96,${.5 + .3 * Math.sin(t / 8)})`); gg.addColorStop(1, "rgba(255,170,50,0)"); ctx.fillStyle = gg; rond(ex, ey, 3.4); }
+  }
   ctx.globalAlpha = 1;
   if (C.texte && C.phase !== "arrive") parcheminEnigme(C, e, t);
   if (C.phase === "benit") for (let k = 0; k < 50; k++) { const u = ((t * (.9 + bruit(k) * .8) + bruit(k + 40) * 70) % 70) / 70, x = L * (.15 + .7 * bruit(k + 80)), y = 10 + (H - 16) * u; ctx.fillStyle = `rgba(255,236,170,${(1 - u) * .8})`; rond(x + Math.sin(k + t / 7) * 3, y, 1.2 * (1 - u) + .4); }
   ctx.restore();
 }
-// l'énigme écrite dans la scène, sur un papyrus face à Anubis (lisible au vidéoprojecteur) ; après la réponse : juste ou faux
+// l'énigme écrite dans la scène, sur un papyrus face à Horus (lisible au vidéoprojecteur) ; après la réponse : juste ou faux
 function parcheminEnigme(C, e, t) {
   ctx.save(); ctx.globalAlpha = e * Math.min(1, (C.t - 50) / 15);
   const lw = 116, x = 6, w = lw + 12, taille = 7.6, pas = 9.4;
@@ -173,9 +195,9 @@ function parcheminEnigme(C, e, t) {
   const lignes = [""];
   for (const m of ("«\u00a0" + C.texte.replace(/ ([?:;!%])/g, "\u00a0$1") + "\u00a0»").split(" ")) { const essai = lignes[lignes.length - 1] ? lignes[lignes.length - 1] + " " + m : m; if (ctx.measureText(essai).width > lw) lignes.push(m); else lignes[lignes.length - 1] = essai; }
   const h = 12 + lignes.length * pas + 12, y = Math.max(6, (H - h) / 2 - 6);
-  // le papyrus, ses deux rouleaux, et une queue de bulle vers la gueule d'Anubis
+  // le papyrus, ses deux rouleaux, et une queue de bulle vers le bec d'Horus
   ctx.fillStyle = "rgba(244,230,196,.97)"; ctx.strokeStyle = "rgba(120,86,40,.9)"; ctx.lineWidth = .7;
-  ctx.beginPath(); ctx.moveTo(x + w - .4, y + 22); ctx.lineTo(L * .74 - 26, 62); ctx.lineTo(x + w - .4, y + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + w - .4, y + 22); ctx.lineTo(L * .74 - 25, 84); ctx.lineTo(x + w - .4, y + 34); ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 2); ctx.fill(); ctx.stroke();
   for (const yy of [y, y + h]) { ctx.fillStyle = "#c9a86a"; ctx.beginPath(); ctx.roundRect(x - 2, yy - 2.2, w + 4, 4.4, 2.2); ctx.fill(); ctx.stroke(); }
   ctx.fillStyle = "#3a2410"; ctx.textAlign = "left";
@@ -185,7 +207,7 @@ function parcheminEnigme(C, e, t) {
   const yb = y + h - 6;
   if (C.phase === "pose") { ctx.fillStyle = `rgba(150,96,30,${.65 + .3 * Math.sin(t / 7)})`; ctx.fillText("Ta réponse ?", x + w / 2, yb); }
   else if (C.rate) { ctx.fillStyle = "#b8321e"; ctx.fillText("✗ Faux : −2 points", x + w / 2, yb); }
-  else { ctx.fillStyle = "#2f7a2a"; ctx.fillText("✓ Juste : +3 points", x + w / 2, yb); }
+  else { ctx.fillStyle = "#2f7a2a"; ctx.fillText("✓ Juste : +5 points", x + w / 2, yb); }
   ctx.textAlign = "left"; ctx.restore();
 }
 // Anubis en buste, de profil vers la gauche (à l'égyptienne) : tête de chacal noire, hautes oreilles, perruque rayée, grand collier
@@ -216,8 +238,8 @@ function chargerNiveau(n, recommence = false) {
   partie.niveau = n;
   if (typeof fermerTablette === "function") fermerTablette();
   if (n === 0 && !recommence) { parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART, fautes: {}, aides: {} }; eleve.points = POINTS_DEPART; dejaPosees.clear(); }
-  partie.fin = null; partie.finJeu = false; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.anubisPropose = false; partie.minuteurs = [];
-  enigme = null; questionSauvee = null; question = null; questionCorrigee = null; majBoutonTestAnubis();
+  partie.fin = null; partie.finJeu = false; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.secoursPropose = false; partie.minuteurs = [];
+  enigme = null; questionSauvee = null; question = null; questionCorrigee = null; majBoutonTestHorus();
   niv = NIVEAUX[n];
   const [x, y] = niv.depart || [0, 0];
   heros = { x, y, vx: 0, vy: 0, auSol: false, dir: 1, etat: "libre", pas: 0 };
@@ -271,7 +293,7 @@ function pas() {
   // les minuteurs
   const m = partie.minuteurs; partie.minuteurs = [];
   for (const x of m) { if (--x.n <= 0) x.fn(); else partie.minuteurs.push(x); }
-  if (partie.fin) return;
+  if (partie.fin) { if (niv.apresFin) niv.apresFin(P); return; }
   if (niv.maj) niv.maj(P);
   if (niv.fixe || partie.fin) return;
   const c = heros;
@@ -407,7 +429,7 @@ function afficherQuestion() {
   if (q.choix) {
     // les réponses à choisir ; après une erreur, la bonne en vert et celle qu'on a choisie en rouge
     $("formReponse").style.display = "none"; champ.disabled = true; champ.blur();
-    choix.hidden = !!(q.steles && !suiteEnAttente);   // au plateau 9, on répond en allant toucher une stèle
+    choix.hidden = !!q.pierres;   // au plateau 9, on répond en cliquant sur une pierre, dans la scène
     choix.innerHTML = q.choix.map((c, i) => `<button type="button" data-i="${i}"${suiteEnAttente ? " disabled" : ""} class="${suiteEnAttente ? (i === q.bonne ? "bonne" : i === choixFait ? "mauvaise" : "") : ""}"><span class="lettre">${niv.lettres ? "ABCD"[i] : i + 1}</span><span>${fr(esc(c))}</span></button>`).join("");
     return;
   }
@@ -437,6 +459,12 @@ $("formReponse").addEventListener("submit", ev => {
 // juste : l'escale réagit (une marche, un tronc…) et la question suivante vient ; faux : la correction, puis une autre question
 function traiterReponse(ok, q, presque) {
   if (!q || partie.fin) return;
+  // un plateau à plusieurs essais : tant qu'il en reste, un indice, la même question, et aucun point perdu
+  if (!ok && niv.essais && (P.essais = (P.essais || 0) + 1) < niv.essais) {
+    const reste = niv.essais - P.essais, r = $("retour");
+    son("faux"); r.className = "ko"; r.textContent = fr(`❌ ${niv.indice(P, P.essais)}\n${reste > 1 ? `Il te reste ${reste} essais.` : "C'est ton dernier essai."}`);
+    $("champReponse").focus(); $("champReponse").select(); return;
+  }
   compterReponse(ok);
   question = null; questionCorrigee = q;
   const r = $("retour");
@@ -464,7 +492,7 @@ function annoncerErreur(texte) {
 }
 function apresErreur() {
   if (parcours.points <= 0) { finDePartie(); return; }
-  poserQuestion(); majDanger(); proposerAnubis();
+  poserQuestion(); majDanger(); proposerSecours();
 }
 // ---------- Après une erreur : la correction reste affichée, le jeu attend « Continuer » ----------
 function attendreSuite(fn) {
@@ -481,11 +509,11 @@ function lancerSuite() {
   if (parcours.points <= 0) { finDePartie(); return; }
   fn();
   afficherQuestion(); majDanger();
-  proposerAnubis();
+  proposerSecours();
 }
-// la dernière chance : à l'entrée dans la zone de danger, Anubis vient lui-même proposer son énigme (une fois par plateau)
-function proposerAnubis() {
-  if (enDanger() && !partie.chouetteUtilisee && !partie.chouette && !partie.anubisPropose && !enigme) { partie.anubisPropose = true; montrerEcran("anubis"); }
+// la dernière chance : à l'entrée dans la zone de danger, Horus vient lui-même proposer son énigme (une fois par plateau)
+function proposerSecours() {
+  if (enDanger() && !partie.chouetteUtilisee && !partie.chouette && !partie.secoursPropose && !enigme) { partie.secoursPropose = true; montrerEcran("secours"); }
 }
 function finDePartie() { partie.fin = "perdu"; question = null; majDanger(); son("perdu"); afficherQuestion(); montrerEcran("perdu"); }
 $("btnSuiteCorrection").onclick = lancerSuite;
@@ -545,22 +573,22 @@ function montrerEcran(sorte) {
       <p class="regle-depart">Tu pars avec <b>${POINTS_DEPART} points</b>.</p>
       <ul class="regle-points">
         <li><span class="rp-bon">+${POINT_BON}</span> pour une réponse juste</li>
-        <li><span class="rp-faux">−${POINT_FAUX}</span> pour une erreur <small>(−3 quand on bavarde en chemin avec Dory, le crocodile ou le chacal)</small></li>
+        <li><span class="rp-faux">−${POINT_FAUX}</span> pour une erreur <small>(−3 quand on bavarde en chemin avec Dory ou le crocodile)</small></li>
         <li><span class="rp-zero">0</span> point : <b>le voyage s'arrête</b>, retour au premier plateau.</li>
-        <li><span class="rp-danger">1-2</span> points : <b>danger</b>, le jeu devient rouge. Appelle Anubis : son énigme, <b>+5</b> si juste, −2 sinon (une fois par plateau).</li>
+        <li><span class="rp-danger">1-2</span> points : <b>danger</b>, le jeu devient rouge. Appelle Horus : son énigme, <b>+5</b> si juste, −2 sinon (une fois par plateau).</li>
       </ul>
       <p>Une erreur coûte plus qu'une bonne réponse ne rapporte : <b>prends le temps de lire !</b></p>
       <p><button class="suite" id="btnSuite">J'ai compris, je commence</button></p>`;
     $("btnSuite").onclick = () => { partie.fin = null; fermerEcran(); afficherQuestion(); majDanger(); };
-  } else if (sorte === "anubis") {
+  } else if (sorte === "secours") {
     const p = parcours.points;
     c.classList.add("regle");
     c.innerHTML = `<h3 class="titre-grec">Dernière chance !</h3>
       <p>Il ne te reste que <b>${p} point${p > 1 ? "s" : ""}</b>. À 0, le voyage s'arrête et tu repars du premier plateau.</p>
-      <div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Petit crapaud, je suis Anubis, le gardien des chemins. Résous mon énigme : <b>+5 points</b>. Mais si tu te trompes, tu en perds 2. »</span></div>
-      <div class="boutons-confirm"><button class="second" id="btnRefusAnubis" type="button">Non merci, je continue</button><button class="suite" id="btnSuite" type="button">Accepter l'énigme d'Anubis</button></div>`;
+      <div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Petit crapaud, je suis Horus. Du haut du ciel, mon œil veille sur toi. Résous mon énigme : <b>+5 points</b>. Mais si tu te trompes, tu en perds 2. »</span></div>
+      <div class="boutons-confirm"><button class="second" id="btnRefusSecours" type="button">Non merci, je continue</button><button class="suite" id="btnSuite" type="button">Accepter l'énigme d'Horus</button></div>`;
     $("btnSuite").onclick = () => { fermerEcran(); appelerChouette(); };
-    $("btnRefusAnubis").onclick = () => { fermerEcran(); majDanger(); };
+    $("btnRefusSecours").onclick = () => { fermerEcran(); majDanger(); };
   } else if (sorte === "perdu") {
     c.innerHTML = `<h3 class="titre-grec">Plus de points !</h3><p>Le voyage s'arrête là pour cette fois.</p>
       <p>Tu repars du premier plateau avec 10 points.</p>
@@ -578,8 +606,16 @@ function afficherFinal() {
   const nbAide = (eleve.aidees || []).filter(k => NIVEAUX[k]).length, nbEt = (eleve.etoiles || []).filter(k => NIVEAUX[k]).length;
   $("titreQuestions").textContent = "Crapaud d'or"; $("compteur").hidden = true; $("btnAction").hidden = true; $("choix").hidden = true;
   $("formReponse").style.display = "none"; $("champReponse").disabled = true; $("bulle").hidden = true;
-  $("btnAide").hidden = true; montrerAide(false); $("aideTouches").textContent = "Le soleil s'est levé : le voyage est terminé.";
+  $("btnAide").hidden = true; montrerAide(false);
   zone.className = "calcul fin-jeu";
+  // tant que la musique et la scène de Dory ne sont pas finies, le panneau reste discret : le bravo vient à la toute fin
+  if (P.musiqueT && !P.bonusVu && !P.voirFin) {
+    $("titreQuestions").textContent = "L'aube"; $("aideTouches").textContent = "Le soleil se lève… reste jusqu'au bout !";
+    zone.innerHTML = fr(`<p>Regarde, écoute… ce n'est pas tout à fait fini.</p><p class="prog-actions"><button type="button" class="second" id="btnVoirFin">Voir mes résultats tout de suite</button></p>`);
+    $("btnVoirFin").onclick = () => { P.voirFin = true; afficherFinal(); };
+    return;
+  }
+  $("aideTouches").textContent = "Le soleil s'est levé : le voyage est terminé.";
   zone.innerHTML = fr(`<div class="fin-titre">Bravo${qui} !</div><p>Tu as traversé l'Égypte des pharaons, petit crapaud d'or ! Anubis et Sobek sont fiers de leur pilote.</p>
     <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}${taux !== null ? ` (${taux} %)` : ""} · Points : <b>${parcours.points}</b></p>
     ${enTest() || eleve.test ? "" : `<p>Mention : <b>${mention(NIVEAUX.length, taux ?? 0, nbAide)}</b></p>`}
@@ -771,6 +807,7 @@ function son(s) {
   if (s === "bois") { bip(180, .08, "square", 120, .05); bip(140, .1, "triangle", 90, .05, .07); }
   if (s === "rocher") { bip(70, .6, "sawtooth", 40, .05); bip(55, .7, "triangle", 35, .06, .05); }
   if (s === "grogne") { bip(65, .9, "sawtooth", 48, .07); bip(98, .7, "sawtooth", 70, .04, .08); bip(52, 1.1, "square", 40, .03, .15); }
+  if (s === "rire") for (let k = 0; k < 6; k++) { bip(128 - k * 7, .16, "sawtooth", 84 - k * 4, .06, k * .21); bip(250 - k * 12, .12, "triangle", 160, .03, k * .21); }
   if (s === "croc") { bip(160, .12, "square", 90, .07); bip(120, .14, "square", 70, .06, .08); }
   if (s === "sable") { for (let k = 0; k < 6; k++) bip(1800 + k * 300, .12, "sawtooth", 900, .008, k * .05); bip(200, .5, "triangle", 120, .02); }
   if (s === "vent") bip(500, .8, "sine", 200, .02);
@@ -783,12 +820,12 @@ function son(s) {
   if (s === "perdu") [7, 4, 2, 0].forEach((n, k) => lyre(DORIEN[n], k * .22, .07, .5));
   if (s === "victoire") [0, 2, 4, 5, 7].forEach((n, k) => lyre(DORIEN[n] * 2, k * .13, .06, .5));
 }
-// les voix enregistrées : Dory (« Bonjour, moi c'est Dory », « Waouh, t'es un maître ! », « Toi aussi, on t'appelle Dory ? »)
-// et l'ibis (« Ils me font peur, les deux ! »)
+// les voix enregistrées : Dory (« Bonjour, moi c'est Dory », « Ahh, quel maître ! », « Toi aussi, on t'appelle Dory ? »)
+// et l'ibis (« Séparez-les, ils me font peur ! »)
 const VOIX = { dory: new Audio("sons/dory-bonjour.wav?v=2"), waouh: new Audio("sons/dory-waouh.wav?v=2"),
                toiAussi: new Audio("sons/dory-toi-aussi.wav?v=2"), peur: new Audio("sons/ibis-peur.wav?v=2"), qui: new Audio("sons/dory-qui.wav"),
                matin: new Audio("sons/ibis-matin.wav"), boulet: new Audio("sons/ibis-boulet.wav"), lourd: new Audio("sons/ibis-lourd.wav"), leger: new Audio("sons/ibis-leger.wav"),
-               salut: new Audio("sons/ibis-salut.wav") };
+               salut: new Audio("sons/ibis-salut.wav"), voeux: new Audio("sons/ibis-voeux.wav?v=3") };
 Object.values(VOIX).forEach(a => a.preload = "auto");
 // Les voix passent par le même moteur que les autres sons : une balise audio lancée hors d'un clic peut être refusée (Safari, iPad).
 // Les balises ne servent plus que de secours, quand les fichiers n'ont pas pu être chargés (jeu ouvert sans serveur).

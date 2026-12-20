@@ -27,10 +27,10 @@ const PERSOS = {
 // la cinquième case : le fichier déjà utilisé dans le jeu
 const REPLIQUES = [
   ["dory-bonjour", "dory", "Bonjour, moi c'est Dory.", "Plateau 5. Tout content, comme si c'était la première fois. On l'entend souvent : reste court.", "dory-bonjour"],
-  ["dory-waouh", "dory", "Waouh, t'es un maître !", "Après une bonne réponse. Épaté.", "dory-waouh"],
+  ["dory-waouh", "dory", "Ahh, quel maître !", "Après une bonne réponse. Épaté.", "dory-waouh"],
   ["dory-toi-aussi", "dory", "Toi aussi, on t'appelle Dory ?", "Après une erreur. Ravi de trouver un copain. Moins de 2 secondes.", "dory-toi-aussi"],
   ["dory-qui", "dory", "C'est qui, lui ?", "Après « Continuer ». Dory a déjà tout oublié : il regarde à gauche, à droite, sincèrement étonné. Environ 1 seconde."],
-  ["ibis-peur", "ibis", "Ils me font peur, les deux !", "Juste après Dory, en s'arrachant les plumes. Paniqué.", "ibis-peur"],
+  ["ibis-peur", "ibis", "Séparez-les, ils me font peur !", "Juste après Dory, en s'arrachant les plumes. Paniqué. Moins de 2,5 secondes.", "ibis-peur"],
   ["anubis-pilote", "anubis", "Je suis Anubis. Rê a perdu son pilote.", "Plateau 11. Lent et solennel."],
   ["anubis-aube", "anubis", "Sans pilote, pas d'aube. À toi de jouer !", "Plateau 11. Grave, puis un défi."],
   ["chacal-barque", "chacal", "La barque du soleil t'attend, tout en bas.", "Plateau 10. Mystérieux, presque chuchoté."],
@@ -46,8 +46,11 @@ const REPLIQUES = [
   ["ibis-boulet", "ibis", "Allez, je t'emmène voir l'oie : on a du travail pour toi. T'es pas un boulet, toi ?", "Pressé, puis méfiant."],
   ["ibis-lourd", "ibis", "Ça va faire lourd…", "Soupir."],
   ["ibis-leger", "ibis", "Ça fera plus léger !", "Soulagé."],
-  ["ibis-salut", "ibis", "Salut Dory, on t'aime !", "En plein vol, en s'éloignant. Tendre, un peu crié de loin. Moins de 2,5 secondes."]
+  ["ibis-salut", "ibis", "Salut Dory, on t'aime !", "En plein vol, en s'éloignant. Tendre, un peu crié de loin. Moins de 2,5 secondes."],
+  ["ibis-voeux", "ibis", "Je vous souhaite une belle fin d'année. À bientôt, les enfants !", "Toute fin du jeu, une fois la musique finie. Chaleureux, face aux élèves. Moins de 6 secondes."]
 ];
+// pour ces phrases, la voix naturelle n'est jamais écrite sur le disque : elle reste dans la page, le temps de régler, et disparaît quand on la ferme
+const SANS_TRACE = new Set(["ibis-voeux"]);
 const HZ = 48000, $ = id => document.getElementById(id), prises = {}, reglages = JSON.parse(localStorage.getItem("studio.reglages") || "{}");
 let ctx, flux, enCours = null, lecture = null;
 const dire = t => $("msg").textContent = t, audio = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
@@ -89,13 +92,13 @@ async function demarrer(id, qui) {
   m.ondataavailable = e => bouts.push(e.data);
   m.onstop = async () => { enCours = null; afficherTout();
     try { const d = couper(await enMono(await new Blob(bouts, { type: m.mimeType }).arrayBuffer())); if (!d) { dire("Je n'ai rien entendu : vérifie le micro, puis recommence."); return; }
-      prises[id] = { brut: d }; await ranger(id, "brut", d); await transformer(id, qui); ecouter(prises[id].voix); } catch (e) { dire("La prise n'a pas pu être gardée : " + e.message); } };
+      prises[id] = { brut: d }; if (!SANS_TRACE.has(id)) await ranger(id, "brut", d); await transformer(id, qui); ecouter(prises[id].voix); } catch (e) { dire("La prise n'a pas pu être gardée : " + e.message); } };
   m.start();
 }
 function afficher(id) {
   const a = $(id), p = prises[id], rec = enCours && enCours.id === id; a.classList.toggle("ici", !!rec);
   const r = a.querySelector(".rec"); r.textContent = rec ? "■ Arrêter" : p ? "⏺ Refaire" : "⏺ Enregistrer"; r.disabled = !!enCours && !rec;
-  a.querySelector(".v").disabled = !p || !p.voix || !!enCours; a.querySelector(".b").disabled = !p || !!enCours; a.querySelector("input").disabled = !p || !!enCours; a.querySelector(".etat").textContent = p && p.voix ? `✓ ${(p.voix.length / HZ).toFixed(1)} s` : "";
+  a.querySelector(".v").disabled = !p || !p.voix || !!enCours; a.querySelector(".b").disabled = !p || !p.brut || !!enCours; a.querySelector("input").disabled = !p || !p.brut || !!enCours; a.querySelector(".etat").textContent = p && p.voix ? `✓ ${(p.voix.length / HZ).toFixed(1)} s` : "";
 }
 const afficherTout = () => REPLIQUES.forEach(r => afficher(r[0]));
 for (const qui in PERSOS) { const h = document.createElement("h2"); h.textContent = PERSOS[qui].nom; $("liste").append(h);
@@ -106,7 +109,10 @@ for (const qui in PERSOS) { const h = document.createElement("h2"); h.textConten
     if (actuelle) a.querySelector(".a").onclick = async () => { try { ecouter(await enMono(await (await fetch(`/actuelles/${actuelle}.wav`)).arrayBuffer())); } catch (e) { dire("Voix actuelle illisible : " + e.message); } };
     a.querySelector("input").onchange = async e => { reglages[id] = +e.target.value; localStorage.setItem("studio.reglages", JSON.stringify(reglages)); try { await transformer(id, qui); ecouter(prises[id].voix); } catch (x) { dire("Réglage non gardé : " + x.message); } };
     $("liste").append(a); } }
+for (const id of SANS_TRACE) $(id).querySelector(".jeu").append(" 🔒 Ta voix naturelle n'est pas enregistrée sur l'ordinateur : seule la voix transformée est gardée.");
 afficherTout();
+if (location.hash && $(location.hash.slice(1))) $(location.hash.slice(1)).scrollIntoView({ block: "center" });
 (async () => { const la = await (await fetch("/prises")).json();          // on retrouve les prises déjà faites
+  for (const id of SANS_TRACE) if (la.includes(id + ".voix") && !prises[id]) { prises[id] = { brut: null, voix: await enMono(await (await fetch(`/prises/${id}.voix.wav`)).arrayBuffer()) }; afficher(id); }
   for (const [id] of REPLIQUES) if (la.includes(id + ".brut")) { const lire = async s => enMono(await (await fetch(`/prises/${id}.${s}.wav`)).arrayBuffer()); prises[id] = { brut: await lire("brut"), voix: la.includes(id + ".voix") ? await lire("voix") : null }; afficher(id); } })().catch(e => dire("Prises non relues : " + e.message));
 </script></body></html>
