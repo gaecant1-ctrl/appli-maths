@@ -4828,7 +4828,7 @@ function obelisque(x, base, h, lumiere, t) {
   poly([[ombre(haut), haut], [x, yp], [ar(haut), haut]], melange("7a5a2a", "e2a83a", or));
   poly([[ar(haut), haut], [x, yp], [jour(haut), haut]], melange("9a7638", "fff0b0", or));
   ctx.fillStyle = melange("5a3e20", "c88a2a", or); ctx.fillRect(x - wh - .5, haut - .4, wh * 2 + 1, 1.3);
-  if (or > 0) { const a = or * (.55 + .45 * Math.sin(t / 10 + c)), l = 4 + 2 * a; trait([[x - l, yp], [x + l, yp]], `rgba(255,250,220,${a})`, .5); trait([[x, yp - l], [x, yp + l]], `rgba(255,250,220,${a})`, .5); }
+  if (or > 0) trait([[ar(haut), haut - .4], [x, yp + .3]], `rgba(255,255,235,${or * (.6 + .3 * Math.sin(t / 22 + c))})`, .55);      // l'arête brille doucement
 }
 // la palmeraie de l'autre rive : des palmiers élancés, tout à l'échelle, par bouquets ; basse au centre (le soleil y monte), haute sur les bords.
 // À contre-jour : sombres la nuit, puis verts, avec un liseré d'or du côté du soleil. Le vent du matin les balance à peine.
