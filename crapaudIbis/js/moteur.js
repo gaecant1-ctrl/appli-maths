@@ -12,7 +12,8 @@ let eleve = { nom: "", plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: P
 let enregistre = null;
 function empreinte(e) {
   const m = e.meilleur;
-  const t = "ibis✦" + [e.nom, e.plateaux, e.record, e.reponses, e.bonnes, e.points].join("✦") + (m ? "✦" + [m.points, m.reponses, m.bonnes].join("✦") : "") + (e.test ? "✦test" : "");   // la trace du mode test fait partie de l'empreinte
+  const t = "ibis✦" + [e.nom, e.plateaux, e.record, e.reponses, e.bonnes, e.points].join("✦") + (m ? "✦" + [m.points, m.reponses, m.bonnes].join("✦") : "") + (e.test ? "✦test" : "")   // la trace du mode test fait partie de l'empreinte
+    + (e.etoiles && e.etoiles.length ? "✦★" + e.etoiles.join(",") : "") + (e.aidees && e.aidees.length ? "✦✋" + e.aidees.join(",") : "");
   let h = 2166136261;
   for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
   return h.toString(36);
@@ -20,14 +21,15 @@ function empreinte(e) {
 try {
   const e = JSON.parse(localStorage.getItem(CLE_ELEVE));
   if (e && typeof e.nom === "string" && e.cle === empreinte(e))
-    enregistre = { nom: e.nom, plateaux: e.plateaux | 0, record: e.record | 0, reponses: e.reponses | 0, bonnes: e.bonnes | 0, points: e.points | 0, meilleur: e.meilleur || null, test: !!e.test };
+    enregistre = { nom: e.nom, plateaux: e.plateaux | 0, record: e.record | 0, reponses: e.reponses | 0, bonnes: e.bonnes | 0, points: e.points | 0, meilleur: e.meilleur || null, test: !!e.test,
+      etoiles: Array.isArray(e.etoiles) ? e.etoiles.filter(k => Number.isInteger(k)) : [], aidees: Array.isArray(e.aidees) ? e.aidees.filter(k => Number.isInteger(k)) : [] };
 } catch (e) {}
 const sauverEleve = () => { try { localStorage.setItem(CLE_ELEVE, JSON.stringify({ ...eleve, cle: empreinte(eleve) })); } catch (e) {} };
 const prenom = () => eleve.nom.split(" ")[0];
 
 // ---------- État de la partie ----------
 let niv, heros, gardien, P = {}, partie = { image: 0, fin: null, niveau: 0, minuteurs: [] }, question = null, questionCorrigee = null, choixFait = -1;
-let parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART };
+let parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART, fautes: {}, aides: {} };      // fautes : le nombre d'erreurs de ce voyage, plateau par plateau
 let suiteEnAttente = null;
 // un minuteur, compté en images de jeu (il s'arrête quand le jeu est en pause)
 const apres = (n, fn) => partie.minuteurs.push({ n, fn });
@@ -35,6 +37,7 @@ const apres = (n, fn) => partie.minuteurs.push({ n, fn });
 function compterReponse(ok) {
   eleve.reponses++; parcours.reponses++;
   if (ok) { eleve.bonnes++; parcours.bonnes++; }
+  else { const f = parcours.fautes || (parcours.fautes = {}); f[partie.niveau] = (f[partie.niveau] || 0) + 1; }
   const avant = parcours.points;
   const [pb, pf] = (niv && niv.points) || [POINT_BON, POINT_FAUX];   // un plateau peut avoir son propre barème
   parcours.points = Math.max(0, parcours.points + (ok ? pb : -pf));
@@ -53,7 +56,8 @@ function majPoints(delta) {
 
 // ---------- Le danger : Anubis vient en aide ----------
 // À 1 ou 2 points, un halo rouge entoure le jeu et le bouton « Appeler Anubis » apparaît (une fois par plateau).
-// Anubis pose une énigme (le jeu est en pause) : juste, +3 points ; faux, −2 points.
+// Anubis pose une énigme (le jeu est en pause) : juste, +5 points ; faux, −2 points.
+// Dès l'entrée dans le danger, un écran « Dernière chance ! » propose de lui-même l'énigme d'Anubis.
 // (Le code garde ses anciens noms, « chouette », hérités du jeu d'Ulysse.)
 let enigme = null, questionSauvee = null;
 const enDanger = () => !partie.fin && parcours.points > 0 && parcours.points < 3;
@@ -61,7 +65,7 @@ function majDanger() {
   const d = enDanger();
   $("cadreJeu").classList.toggle("danger", d);
   $("badgePoints").classList.toggle("danger", d);
-  $("btnChouette").hidden = !d || !!partie.chouetteUtilisee || !!partie.chouette || !!suiteEnAttente;
+  $("btnChouette").hidden = !d || !!partie.chouetteUtilisee || !!partie.chouette || !!suiteEnAttente || $("ecranJeu").classList.contains("visible");
 }
 function appelerChouette(test) {
   if (partie.fin || partie.chouette || suiteEnAttente || (!test && (!enDanger() || partie.chouetteUtilisee))) return;
@@ -79,7 +83,7 @@ function panneauChouette(etape) {
   $("retour").className = "vide";
   if (etape === "arrive") { zone.className = "calcul attente chouette"; zone.innerHTML = "Anubis, le dieu à tête de chacal, sort de l'ombre…"; $("formReponse").style.display = "none"; champ.disabled = true; return; }
   zone.className = "calcul chouette";
-  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Petit crapaud, je suis Anubis. Résous mon énigme : <b>+3 points</b>. Si tu te trompes, tu en perdras 2. »</span></div><div class="enigme">« ${enigme.texte} »</div>`);
+  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Petit crapaud, je suis Anubis. Résous mon énigme : <b>+5 points</b>. Si tu te trompes, tu en perdras 2. »</span></div><div class="enigme">« ${enigme.texte} »</div>`);
   $("formReponse").style.display = ""; champ.placeholder = "Ta réponse"; champ.disabled = false; $("btnValider").disabled = false; champ.value = ""; champ.focus();
 }
 function repondreChouette() {
@@ -87,11 +91,11 @@ function repondreChouette() {
   if (!/^\d+$/.test(t)) { r.className = "aide"; r.textContent = "Écris un nombre entier."; $("champReponse").focus(); return; }
   const ok = +t === enigme.r;
   compterReponse(ok);
-  if (ok) { parcours.points += 2; eleve.points = parcours.points; sauverEleve(); majPoints(3); son("bravo"); }
+  if (ok) { parcours.points += 4; eleve.points = parcours.points; sauverEleve(); majPoints(5); son("bravo"); }
   else son("faux");
   if (partie.chouette) { partie.chouette.phase = ok ? "benit" : "part"; partie.chouette.tp = 0; partie.chouette.rate = !ok; }
   r.className = ok ? "ok" : "ko";
-  r.textContent = fr(ok ? "Juste ! Anubis hoche la tête : +3 points." : lignes("❌ " + enigme.correction + " — Anubis retourne dans l'ombre : −2 points."));
+  r.textContent = fr(ok ? "Juste ! Anubis hoche la tête : +5 points." : lignes("❌ " + enigme.correction + " — Anubis retourne dans l'ombre : −2 points."));
   enigme = null; majBoutonTestAnubis();
   $("formReponse").style.display = "none"; $("champReponse").disabled = true;
   suiteEnAttente = () => { if (partie.chouette) { partie.chouette.phase = "part"; partie.chouette.tp = 0; } question = questionSauvee; questionSauvee = null; majPanneau(); };
@@ -211,8 +215,8 @@ function anubis(x, base, s, t, parle) {
 function chargerNiveau(n, recommence = false) {
   partie.niveau = n;
   if (typeof fermerTablette === "function") fermerTablette();
-  if (n === 0 && !recommence) { parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART }; eleve.points = POINTS_DEPART; dejaPosees.clear(); }
-  partie.fin = null; partie.finJeu = false; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.minuteurs = [];
+  if (n === 0 && !recommence) { parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART, fautes: {}, aides: {} }; eleve.points = POINTS_DEPART; dejaPosees.clear(); }
+  partie.fin = null; partie.finJeu = false; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.anubisPropose = false; partie.minuteurs = [];
   enigme = null; questionSauvee = null; question = null; questionCorrigee = null; majBoutonTestAnubis();
   niv = NIVEAUX[n];
   const [x, y] = niv.depart || [0, 0];
@@ -224,6 +228,8 @@ function chargerNiveau(n, recommence = false) {
   arreterMusique();
   majPoints(0); majPanneau(); afficherQuestion(); majDanger();
   if (niv.demarrer) niv.demarrer(P);
+  // au premier plateau (nouvelle partie, ou après « Plus de points ! »), la règle des points, à valider avant de jouer
+  if (n === 0 && !recommence && !document.body.classList.contains("sans-nom")) montrerEcran("regle");
 }
 
 // ---------- Contrôles : clavier ----------
@@ -232,6 +238,7 @@ const CLAVIER = { ArrowLeft: "gauche", ArrowRight: "droite", ArrowUp: "saut", " 
 const guideOuvert = () => $("overlayGuide").classList.contains("visible");
 addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT") return;
+  if ($("ecranJeu").classList.contains("visible")) return;      // un écran (règle, dernière chance, plus de points) : seul son bouton répond
   if (guideOuvert() || document.body.classList.contains("sans-nom")) return;
   // Entrée : « Continuer » après une correction, ou le bouton d'action de l'escale
   if (e.key === "Enter") {
@@ -348,6 +355,12 @@ function plateauFranchi() {
   if (!m || atteint > eleve.record || (atteint === eleve.record && parcours.points >= m.points))
     eleve.meilleur = { points: parcours.points, reponses: parcours.reponses, bonnes: parcours.bonnes };
   eleve.record = Math.max(eleve.record, atteint);
+  // une étoile d'or : le plateau a été franchi sans aucune erreur (elle reste acquise, même si l'on se trompe en rejouant)
+  // un plateau passé par le professeur : marqué ✋ (sans étoile) ; franchi seul plus tard, la marque s'efface
+  const aidee = !!(parcours.aides || {})[partie.niveau], ai = eleve.aidees || (eleve.aidees = []);
+  if (aidee) { if (!ai.includes(partie.niveau) && !(eleve.etoiles || []).includes(partie.niveau)) ai.push(partie.niveau); }
+  else if (ai.includes(partie.niveau)) ai.splice(ai.indexOf(partie.niveau), 1);
+  if (!aidee && !(parcours.fautes || {})[partie.niveau]) { const e = eleve.etoiles || (eleve.etoiles = []); if (!e.includes(partie.niveau)) e.push(partie.niveau); }
   sauverEleve(); majEntete();
   const n = partie.niveau;
   setTimeout(() => {
@@ -436,12 +449,22 @@ function traiterReponse(ok, q, presque) {
     afficherQuestion(); return;
   }
   son("faux");
+  if (niv.sansCorrection) { annoncerErreur("❌ Faux ! Calcul suivant."); apresErreur(); return; }
   const bonneRep = q.annonce ? q.annonce + "\n" : q.choix ? `La bonne réponse : « ${q.bonneRep || q.choix[q.bonne]} ». ` : "";
   // une correction en dialogue : le portrait de celui qui parle, et sa phrase à côté
   if (q.repliques) { r.className = "ko"; r.innerHTML = q.repliques.map(([img, t]) => `<div class="replique"><img src="${img}" alt=""><span>${esc(fr(t))}</span></div>`).join(""); }
   else r.className = "ko", r.textContent = fr(lignes("❌ " + (q.reaction ? q.reaction + "\n" : "") + (presque ? presque + " " : "") + bonneRep + q.correction + (q.suite ? " — " + q.suite : "")));
   if (niv.effetFaux) niv.effetFaux(P, q);
   attendreSuite(() => { if (niv.apresFaux) niv.apresFaux(P, q); else poserQuestion(); });
+}
+// ---------- Sur un plateau chronométré (sansCorrection) : un message net, et on enchaîne aussitôt ----------
+function annoncerErreur(texte) {
+  const r = $("retour"); r.className = "vide"; void r.offsetWidth;       // on relance le clignotement, même si le message est le même qu'avant
+  r.textContent = fr(texte); r.className = "ko net"; question = null; questionCorrigee = null;
+}
+function apresErreur() {
+  if (parcours.points <= 0) { finDePartie(); return; }
+  poserQuestion(); majDanger(); proposerAnubis();
 }
 // ---------- Après une erreur : la correction reste affichée, le jeu attend « Continuer » ----------
 function attendreSuite(fn) {
@@ -458,6 +481,11 @@ function lancerSuite() {
   if (parcours.points <= 0) { finDePartie(); return; }
   fn();
   afficherQuestion(); majDanger();
+  proposerAnubis();
+}
+// la dernière chance : à l'entrée dans la zone de danger, Anubis vient lui-même proposer son énigme (une fois par plateau)
+function proposerAnubis() {
+  if (enDanger() && !partie.chouetteUtilisee && !partie.chouette && !partie.anubisPropose && !enigme) { partie.anubisPropose = true; montrerEcran("anubis"); }
 }
 function finDePartie() { partie.fin = "perdu"; question = null; majDanger(); son("perdu"); afficherQuestion(); montrerEcran("perdu"); }
 $("btnSuiteCorrection").onclick = lancerSuite;
@@ -511,7 +539,29 @@ $("plateaux").addEventListener("click", e => { const p = e.target.closest("[data
 // ---------- Écrans (par-dessus le jeu) ----------
 function montrerEcran(sorte) {
   const c = $("carteJeu");
-  if (sorte === "perdu") {
+  if (sorte === "regle") {
+    partie.fin = "regle"; c.classList.add("regle");          // le jeu attend : rien ne bouge tant que la règle n'est pas validée
+    c.innerHTML = `<h3 class="titre-grec">La règle des points</h3>
+      <p class="regle-depart">Tu pars avec <b>${POINTS_DEPART} points</b>.</p>
+      <ul class="regle-points">
+        <li><span class="rp-bon">+${POINT_BON}</span> pour une réponse juste</li>
+        <li><span class="rp-faux">−${POINT_FAUX}</span> pour une erreur <small>(−3 quand on bavarde en chemin avec Dory, le crocodile ou le chacal)</small></li>
+        <li><span class="rp-zero">0</span> point : <b>le voyage s'arrête</b>, retour au premier plateau.</li>
+        <li><span class="rp-danger">1-2</span> points : <b>danger</b>, le jeu devient rouge. Appelle Anubis : son énigme, <b>+5</b> si juste, −2 sinon (une fois par plateau).</li>
+      </ul>
+      <p>Une erreur coûte plus qu'une bonne réponse ne rapporte : <b>prends le temps de lire !</b></p>
+      <p><button class="suite" id="btnSuite">J'ai compris, je commence</button></p>`;
+    $("btnSuite").onclick = () => { partie.fin = null; fermerEcran(); afficherQuestion(); majDanger(); };
+  } else if (sorte === "anubis") {
+    const p = parcours.points;
+    c.classList.add("regle");
+    c.innerHTML = `<h3 class="titre-grec">Dernière chance !</h3>
+      <p>Il ne te reste que <b>${p} point${p > 1 ? "s" : ""}</b>. À 0, le voyage s'arrête et tu repars du premier plateau.</p>
+      <div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Petit crapaud, je suis Anubis, le gardien des chemins. Résous mon énigme : <b>+5 points</b>. Mais si tu te trompes, tu en perds 2. »</span></div>
+      <div class="boutons-confirm"><button class="second" id="btnRefusAnubis" type="button">Non merci, je continue</button><button class="suite" id="btnSuite" type="button">Accepter l'énigme d'Anubis</button></div>`;
+    $("btnSuite").onclick = () => { fermerEcran(); appelerChouette(); };
+    $("btnRefusAnubis").onclick = () => { fermerEcran(); majDanger(); };
+  } else if (sorte === "perdu") {
     c.innerHTML = `<h3 class="titre-grec">Plus de points !</h3><p>Le voyage s'arrête là pour cette fois.</p>
       <p>Tu repars du premier plateau avec 10 points.</p>
       <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}.</p>
@@ -519,22 +569,27 @@ function montrerEcran(sorte) {
     $("btnSuite").onclick = () => chargerNiveau(0);
   } else { partie.finJeu = true; afficherFinal(); return; }   // le final : l'illustration reste à l'écran, le bravo va dans le panneau
   $("ecranJeu").classList.toggle("final", sorte === "fin");
-  $("ecranJeu").classList.add("visible");
-  setTimeout(() => { const b = c.querySelector("button"); if (b) b.focus(); }, 0);
+  $("ecranJeu").classList.add("visible"); majDanger();
+  setTimeout(() => { const b = c.querySelector("button.suite") || c.querySelector("button"); if (b) b.focus(); }, 0);
 }
 function afficherFinal() {
   const zone = $("calcul"), qui = prenom() ? `, ${esc(prenom())}` : "";
+  const taux = parcours.reponses ? Math.round(100 * parcours.bonnes / parcours.reponses) : null;
+  const nbAide = (eleve.aidees || []).filter(k => NIVEAUX[k]).length, nbEt = (eleve.etoiles || []).filter(k => NIVEAUX[k]).length;
   $("titreQuestions").textContent = "Crapaud d'or"; $("compteur").hidden = true; $("btnAction").hidden = true; $("choix").hidden = true;
   $("formReponse").style.display = "none"; $("champReponse").disabled = true; $("bulle").hidden = true;
   $("btnAide").hidden = true; montrerAide(false); $("aideTouches").textContent = "Le soleil s'est levé : le voyage est terminé.";
   zone.className = "calcul fin-jeu";
-  zone.innerHTML = fr(`<div class="fin-titre">Bravo${qui} !</div><p>Tu as traversé l'Égypte des pharaons, petit crapaud d'or !</p>
-    <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses} · Points : <b>${parcours.points}</b></p>
+  zone.innerHTML = fr(`<div class="fin-titre">Bravo${qui} !</div><p>Tu as traversé l'Égypte des pharaons, petit crapaud d'or ! Anubis et Sobek sont fiers de leur pilote.</p>
+    <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}${taux !== null ? ` (${taux} %)` : ""} · Points : <b>${parcours.points}</b></p>
+    ${enTest() || eleve.test ? "" : `<p>Mention : <b>${mention(NIVEAUX.length, taux ?? 0, nbAide)}</b></p>`}
+    ${nbAide ? `<p>✋ Plateau${nbAide > 1 ? "x" : ""} passé${nbAide > 1 ? "s" : ""} avec l'aide du professeur : <b>${nbAide}</b>.</p>` : ""}
+    <p>★ Plateaux réussis sans aucune erreur : <b>${nbEt}</b> sur ${NIVEAUX.length}.${nbEt < NIVEAUX.length ? " Rejoue pour décrocher toutes les étoiles d'or !" : " Toutes les étoiles d'or : voyage parfait !"}</p>
     <p class="prog-actions"><button type="button" class="suite" id="btnSuite">↺ Rejouer</button> <button type="button" class="suite" id="btnFinDiplome">🎓 Diplôme</button></p>`);
   $("btnSuite").onclick = () => chargerNiveau(0);
   $("btnFinDiplome").onclick = ouvrirDiplome;
 }
-function fermerEcran() { $("ecranJeu").classList.remove("visible"); }
+function fermerEcran() { $("ecranJeu").classList.remove("visible"); $("carteJeu").classList.remove("regle"); }
 
 // ---------- Dessin d'une image ----------
 function dessiner() {
@@ -728,9 +783,44 @@ function son(s) {
   if (s === "perdu") [7, 4, 2, 0].forEach((n, k) => lyre(DORIEN[n], k * .22, .07, .5));
   if (s === "victoire") [0, 2, 4, 5, 7].forEach((n, k) => lyre(DORIEN[n] * 2, k * .13, .06, .5));
 }
-$("btnSon").onclick = () => { sonActif = !sonActif; if (!sonActif) arreterMusique(); $("btnSon").textContent = sonActif ? "🔊" : "🔇"; };
-addEventListener("pointerdown", () => { if (contexteAudio() && audio.state === "suspended") audio.resume(); });
-addEventListener("keydown", () => { if (contexteAudio() && audio.state === "suspended") audio.resume(); }, { once: true });
+// les voix enregistrées : Dory (« Bonjour, moi c'est Dory », « Waouh, t'es un maître ! », « Toi aussi, on t'appelle Dory ? »)
+// et l'ibis (« Ils me font peur, les deux ! »)
+const VOIX = { dory: new Audio("sons/dory-bonjour.wav?v=2"), waouh: new Audio("sons/dory-waouh.wav?v=2"),
+               toiAussi: new Audio("sons/dory-toi-aussi.wav?v=2"), peur: new Audio("sons/ibis-peur.wav?v=2"), qui: new Audio("sons/dory-qui.wav"),
+               matin: new Audio("sons/ibis-matin.wav"), boulet: new Audio("sons/ibis-boulet.wav"), lourd: new Audio("sons/ibis-lourd.wav"), leger: new Audio("sons/ibis-leger.wav"),
+               salut: new Audio("sons/ibis-salut.wav") };
+Object.values(VOIX).forEach(a => a.preload = "auto");
+// Les voix passent par le même moteur que les autres sons : une balise audio lancée hors d'un clic peut être refusée (Safari, iPad).
+// Les balises ne servent plus que de secours, quand les fichiers n'ont pas pu être chargés (jeu ouvert sans serveur).
+const VOIX_PRETES = {};
+let voixEnCours = null, demandeVoix = 0, balisesPretes = false;
+for (const [qui, a] of Object.entries(VOIX)) fetch(a.src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  .then(d => new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 48000).decodeAudioData(d)).then(t => { VOIX_PRETES[qui] = t; }).catch(() => {});
+function arreterVoix() {
+  demandeVoix++;
+  if (voixEnCours) { try { voixEnCours.stop(); } catch (e) {} voixEnCours = null; }
+  Object.values(VOIX).forEach(v => v.pause());
+}
+function voix(qui) {
+  if (!sonActif || !VOIX[qui]) return;
+  arreterVoix();
+  const n = demandeVoix, t0 = performance.now();
+  if (!VOIX_PRETES[qui] || !contexteAudio()) { const a = VOIX[qui]; a.muted = false; a.currentTime = 0; a.play().catch(e => console.warn("Voix non jouée :", qui, e.name)); return; }
+  const jouer = () => {
+    if (n !== demandeVoix || !sonActif || performance.now() - t0 > 1500) return;      // trop tard : la réplique est passée
+    const s = audio.createBufferSource(); s.buffer = VOIX_PRETES[qui]; s.connect(audio.destination); s.start(); voixEnCours = s;
+  };
+  if (audio.state === "running") jouer(); else audio.resume().then(jouer, () => {});
+}
+// à chaque geste, on réveille le son : le navigateur peut l'endormir à tout moment (onglet quitté, appel, écran éteint)
+function reveillerSon() {
+  if (contexteAudio() && audio.state !== "running") audio.resume().catch(() => {});
+  if (balisesPretes) return; balisesPretes = true;
+  for (const [qui, a] of Object.entries(VOIX)) if (!VOIX_PRETES[qui]) { const n = demandeVoix; a.muted = true; a.play().then(() => { if (n === demandeVoix) a.pause(); a.muted = false; }, () => { a.muted = false; }); }
+}
+const voixDory = () => voix("dory");
+$("btnSon").onclick = () => { sonActif = !sonActif; if (!sonActif) { arreterMusique(); arreterVoix(); } $("btnSon").textContent = sonActif ? "🔊" : "🔇"; };
+["pointerdown", "pointerup", "click", "keydown"].forEach(g => addEventListener(g, reveillerSon, true));      // sur tablette, seul le doigt qui se lève compte comme un geste
 
 // ============================================================
 //  EN-TÊTE, ACCUEIL, GUIDE, RÉINITIALISATION
@@ -741,7 +831,7 @@ function majEntete() {
 const enTest = () => new URLSearchParams(location.search).has("test");
 function choisirEleve(nom) {
   if (nom !== eleve.nom) {
-    eleve = enregistre && enregistre.nom === nom ? enregistre : { nom, plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART };
+    eleve = enregistre && enregistre.nom === nom ? enregistre : { nom, plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART, etoiles: [], aidees: [] };
     enregistre = eleve; sauverEleve();
   }
   // le mode test laisse une trace durable sur ce parcours : le diplôme le dira, même si l'on revient ensuite sans ?test
@@ -770,7 +860,7 @@ $("voileConfirm").addEventListener("click", e => { if (e.target === $("voileConf
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("voileConfirm").hidden) fermerConfirm(); });
 $("btnOuiReinit").onclick = () => {
   fermerConfirm();
-  Object.assign(eleve, { plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART, meilleur: null, test: enTest() });   // repartir de zéro sans ?test efface la trace du mode test
+  Object.assign(eleve, { plateaux: 0, record: 0, reponses: 0, bonnes: 0, points: POINTS_DEPART, meilleur: null, test: enTest(), etoiles: [], aidees: [] });   // repartir de zéro sans ?test efface la trace du mode test
   sauverEleve(); majEntete(); chargerNiveau(0);
 };
 
@@ -785,33 +875,37 @@ const FICHE_CSS = `#overlayFiche{position:fixed;inset:0;background:rgba(20,14,10
 #overlayFiche .fiche-actions button{border:1px solid #8f3f17;background:#8f3f17;color:#fff;border-radius:6px;padding:8px 14px;font:inherit;font-size:.95rem;cursor:pointer;}
 #overlayFiche .note-impression{font-size:.85rem;color:#6b6158;margin:0 0 10mm;}
 #overlayFiche .diplome{width:277mm;height:190mm;flex:none;transform-origin:0 0;background:radial-gradient(ellipse at center,#fff8ea 0%,#f2e1c0 100%);color:#1b130e;padding:4mm;border-radius:2mm;box-shadow:inset 0 0 0 1.5mm #1b130e;font-family:Georgia,"Times New Roman",serif;}
-#overlayFiche .d-cadre{position:relative;height:100%;border:.8mm solid #c8642c;padding:12mm 16mm 6mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
+#overlayFiche .d-cadre{position:relative;height:100%;border:.8mm solid #c8642c;padding:10mm 16mm 9mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;}
 #overlayFiche .d-frise{position:absolute;left:0;right:0;height:7mm;background:var(--meandre-d) repeat-x;background-size:14mm 7mm;}
 #overlayFiche .d-frise.haut{top:1.5mm;} #overlayFiche .d-frise.bas{bottom:1.5mm;transform:scaleY(-1);}
 #overlayFiche .d-sceau{position:absolute;top:12mm;width:22mm;height:22mm;border-radius:50%;background:#c8642c;color:#1b130e;display:flex;align-items:center;justify-content:center;font-family:"Cinzel",serif;font-weight:800;font-size:14mm;box-shadow:inset 0 0 0 1mm #1b130e;}
 #overlayFiche .d-sceau.g{left:14mm;} #overlayFiche .d-sceau.d{right:14mm;font-size:12mm;}
 #overlayFiche .d-athena{position:absolute;left:50%;top:34mm;width:100mm;transform:translateX(-50%);opacity:.14;mix-blend-mode:multiply;pointer-events:none;}
 #overlayFiche .d-cadre > :not(.d-athena):not(.d-frise):not(.d-sceau):not(.d-test){position:relative;}
-#overlayFiche .d-titre{font-family:"Cinzel",Georgia,serif;font-size:46pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8f3f17;line-height:1.05;margin-top:4mm;}
+#overlayFiche .d-titre{font-family:"Cinzel",Georgia,serif;font-size:40pt;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8f3f17;line-height:1.05;margin-top:2mm;}
 #overlayFiche .d-sous{font-size:14pt;color:#6b4a2e;letter-spacing:.04em;margin-top:1mm;}
 #overlayFiche .d-sous b{color:#8f3f17;}
 #overlayFiche .d-texte{text-align:center;}
 #overlayFiche .d-decerne{font-style:italic;font-size:15pt;color:#6b4a2e;}
-#overlayFiche .d-nom{font-family:"Dancing Script","Brush Script MT",cursive;font-size:42pt;font-weight:700;color:#8f3f17;margin:1mm auto;padding:0 10mm 1mm;border-bottom:.4mm solid #c8642c;display:inline-block;min-width:120mm;}
-#overlayFiche .d-pour{font-size:12.5pt;font-style:italic;color:#4a4a4a;margin-top:2mm;}
-#overlayFiche .d-points{font-size:14pt;color:#6b4a2e;margin-top:2mm;}
+#overlayFiche .d-nom{font-family:"Dancing Script","Brush Script MT",cursive;font-size:36pt;font-weight:700;color:#8f3f17;margin:0 auto;padding:0 10mm 1mm;border-bottom:.4mm solid #c8642c;display:inline-block;min-width:120mm;}
+#overlayFiche .d-pour{font-size:12.5pt;font-style:italic;color:#4a4a4a;margin-top:1.5mm;}
+#overlayFiche .d-points{font-size:14pt;color:#6b4a2e;margin-top:1mm;}
 #overlayFiche .d-points b{font-size:20pt;color:#8f3f17;font-family:"Cinzel",Georgia,serif;}
-#overlayFiche .d-mention{font-size:18pt;font-weight:700;color:#1d4f7a;margin-top:3mm;letter-spacing:.03em;}
-#overlayFiche .d-meds{display:flex;gap:2.5mm;justify-content:center;flex-wrap:wrap;}
-#overlayFiche .d-med{border:.4mm solid #d9c08a;border-radius:3mm;padding:2.5mm 3mm;min-width:28mm;text-align:center;background:rgba(255,255,255,.6);}
+#overlayFiche .d-mention{font-size:18pt;font-weight:700;color:#1d4f7a;margin-top:1.5mm;letter-spacing:.03em;}
+#overlayFiche .d-meds{display:flex;gap:2mm;justify-content:center;flex-wrap:wrap;}
+#overlayFiche .d-med{border:.4mm solid #d9c08a;border-radius:3mm;padding:1.2mm 2.5mm;min-width:26mm;text-align:center;background:rgba(255,255,255,.6);}
 #overlayFiche .d-med.complete{border-color:#1b130e;background:#f4c9a6;}
+#overlayFiche .d-med.etoile .d-med-pts{color:#b8860b;text-shadow:0 0 .6mm #fff3c0;}
+#overlayFiche .d-med.aidee{border-style:dashed;}
+#overlayFiche .d-aide{font-size:12pt;font-weight:700;color:#a8301f;margin-top:1mm;}
+#overlayFiche .d-legende{font-size:9.5pt;color:#6b4a2e;text-align:center;line-height:1.35;}
 #overlayFiche .d-med-nom{font-size:9pt;color:#6b4a2e;text-transform:uppercase;letter-spacing:.04em;}
-#overlayFiche .d-med-pts{font-size:15pt;font-weight:700;color:#8f3f17;}
-#overlayFiche .d-bas{display:flex;justify-content:space-between;align-items:flex-end;width:100%;padding:0 6mm 6mm;font-size:12pt;}
+#overlayFiche .d-med-pts{font-size:13pt;font-weight:700;color:#8f3f17;}
+#overlayFiche .d-bas{display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;width:100%;padding:0 6mm 2mm;font-size:12pt;}
 #overlayFiche .d-cadre > .d-test{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:5;}
 #overlayFiche .d-test span{transform:rotate(-18deg);font-family:"Cinzel",Georgia,serif;font-weight:800;font-size:64pt;letter-spacing:.12em;color:rgba(200,30,30,.28);border:2mm solid rgba(200,30,30,.28);padding:2mm 10mm;border-radius:4mm;white-space:nowrap;}
-#overlayFiche .d-test-note{font-size:14pt;font-weight:700;color:#b81e1e;margin-top:3mm;}
-#overlayFiche .d-signature{min-width:70mm;border-top:.3mm solid #1b130e;padding-top:1mm;text-align:center;margin-top:10mm;color:#4a4a4a;}
+#overlayFiche .d-test-note{font-size:14pt;font-weight:700;color:#b81e1e;margin-top:1.5mm;}
+#overlayFiche .d-signature{min-width:70mm;border-top:.3mm solid #1b130e;padding-top:1mm;text-align:center;margin-top:8mm;color:#4a4a4a;}
 body.fiche-ouverte{overflow:hidden;}
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
@@ -846,10 +940,20 @@ function ouvrirOverlay(contenu) {
   return ov;
 }
 function fermerOverlay() { const ov = $("overlayFiche"); if (ov) ov.classList.remove("ouverte"); document.body.classList.remove("fiche-ouverte"); }
+// la mention : seulement une fois le voyage achevé, et selon le taux de réponses justes (arriver au bout ne suffit pas)
+const SEUILS_MENTION = [[90, "Félicitations !"], [75, "Très bien"], [60, "Bien"]];
+function mention(n, taux, aide = 0) {
+  if (n < NIVEAUX.length) return "Voyage en cours : continue ta route !";
+  const m = SEUILS_MENTION.find(([s]) => taux >= s);
+  if (!m) return "Voyage achevé : rejoue pour décrocher une mention";
+  return aide && m[1] === "Félicitations !" ? "Très bien" : m[1];      // un plateau passé avec l'aide du professeur : pas de félicitations
+}
 function ouvrirDiplome() {
   if (!eleve.nom) { document.body.classList.add("sans-nom"); return; }
   const n = eleve.record, date = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  const medailles = NIVEAUX.map((niveau, k) => `<div class="d-med${n > k ? " complete" : ""}"><div class="d-med-nom">${niveau.court || niveau.nom}</div><div class="d-med-pts">${n > k ? "✓" : "—"}</div></div>`).join("");
+  const aidees = eleve.aidees || [], nbAide = aidees.filter(k => NIVEAUX[k]).length;
+  const etoiles = eleve.etoiles || [], nbEt = etoiles.filter(k => NIVEAUX[k]).length;
+  const medailles = NIVEAUX.map((niveau, k) => `<div class="d-med${n > k ? " complete" : ""}${etoiles.includes(k) ? " etoile" : aidees.includes(k) ? " aidee" : ""}"><div class="d-med-nom">${niveau.court || niveau.nom}</div><div class="d-med-pts">${etoiles.includes(k) ? "★" : aidees.includes(k) && n > k ? "✋" : n > k ? "✓" : "—"}</div></div>`).join("");
   const Q = eleve.meilleur || parcours;
   const test = !!eleve.test || enTest();
   const taux = Q.reponses ? Math.round(100 * Q.bonnes / Q.reponses) : 0;
@@ -865,12 +969,13 @@ function ouvrirDiplome() {
       <div class="d-pour">pour avoir guidé le crapaud d'or le long du Nil, au pays des pharaons.</div>
       <div class="d-pour"><b>${Q.reponses}</b> réponse${Q.reponses > 1 ? "s" : ""}, dont <b>${Q.bonnes}</b> juste${Q.bonnes > 1 ? "s" : ""}${Q.reponses ? ` (${taux} %)` : ""} · <b>${n}</b> plateau${n > 1 ? "x" : ""} franchi${n > 1 ? "s" : ""} sur ${NIVEAUX.length}.</div>
       <div class="d-points">Points : <b>${Q.points}</b></div>
+      ${nbAide ? `<div class="d-aide">✋ ${nbAide} plateau${nbAide > 1 ? "x" : ""} passé${nbAide > 1 ? "s" : ""} avec l'aide du professeur</div>` : ""}
       ${test ? `<div class="d-test-note">⚠ Parcours fait en mode test : des plateaux ont pu être ouverts sans répondre.</div>`   // en test, pas de mention
-        : `<div class="d-mention">${["Continue tes efforts", "Bien", "Très bien", "Félicitations !"][Math.round(3 * n / NIVEAUX.length)]}</div>`}
+        : `<div class="d-mention">${mention(n, taux, nbAide)}</div>`}
     </div>
     <div class="d-meds">${medailles}</div>
     ${test ? `<div class="d-test"><span>Mode test</span></div>` : ""}
-    <div class="d-bas"><div>Fait le ${date}</div><div class="d-signature">Signature du professeur</div></div>
+    <div class="d-bas"><div>Fait le ${date}</div><div class="d-legende">★ plateau réussi sans aucune erreur (${nbEt} sur ${NIVEAUX.length})<br>✓ plateau franchi${aidees.length ? " · ✋ passé avec l'aide du professeur" : ""}</div><div class="d-signature">Signature du professeur</div></div>
   </div></div>`);
   const d = ov.querySelector(".diplome"), carte = getComputedStyle(d.parentElement);
   const place = d.parentElement.clientWidth - parseFloat(carte.paddingLeft) - parseFloat(carte.paddingRight);
@@ -889,3 +994,59 @@ chargerNiveau(0);
 if (params.get("nom")) choisirEleve(params.get("nom"));
 if (!eleve.nom) { document.body.classList.add("sans-nom"); setTimeout(() => $("champNom").focus(), 0); }
 requestAnimationFrame(boucle);
+
+// ============================================================
+//  L'AIDE DU PROFESSEUR : Ctrl+Maj+P, puis le code : on choisit le plateau où envoyer l'élève (les plateaux sautés sont marqués ✋ sur le diplôme)
+//  Le code est un défi qui change à chaque fois : deux petits nombres a et b sont affichés, il faut taper a² + b².
+// ============================================================
+let defiProf = null;
+const voileProfOuvert = () => !$("voileProf").hidden;
+function ouvrirProf() {
+  if (document.body.classList.contains("sans-nom") || !niv) return;
+  const possible = !!gardien;
+  $("texteProf").textContent = possible ? "Tape le code pour choisir le plateau où envoyer l'élève." : "Rien à faire ici pour l'instant.";
+  const a = entier(2, 9), b = entier(2, 9); defiProf = a * a + b * b;
+  $("defiProf").textContent = possible ? `${a}   ${b}` : "";
+  $("titreProf").textContent = "Aide du professeur"; $("choixProf").hidden = true; $("choixProf").innerHTML = "";
+  $("codeProf").value = ""; $("erreurProf").textContent = ""; $("codeProf").hidden = !possible; $("btnOuiProf").hidden = !possible;
+  $("voileProf").hidden = false; for (const k in touches) touches[k] = false;
+  (possible ? $("codeProf") : $("btnAnnulerProf")).focus();
+}
+function fermerProf() { $("voileProf").hidden = true; }
+function validerProf() {
+  if (!defiProf || $("codeProf").value.trim() !== String(defiProf)) { $("erreurProf").textContent = "Code incorrect."; $("codeProf").select(); return; }
+  defiProf = null;
+  // le bon code : on choisit le plateau où envoyer l'élève
+  const ici = partie.niveau;
+  $("titreProf").textContent = "Aller au plateau…";
+  $("texteProf").textContent = "Les plateaux sautés (avant celui choisi) compteront comme franchis, marqués ✋ sur le diplôme.";
+  $("defiProf").textContent = ""; $("codeProf").hidden = true; $("erreurProf").textContent = ""; $("btnOuiProf").hidden = true;
+  const z = $("choixProf"); z.hidden = false;
+  z.innerHTML = NIVEAUX.map((v, k) => `<button type="button" data-k="${k}" class="${k === ici ? "ici" : k < ici ? "avant" : ""}"><b>${k + 1}</b><span>${esc(v.court || v.nom)}</span></button>`).join("");
+  z.querySelectorAll("button").forEach(b => b.onclick = () => allerPlateauProf(+b.dataset.k));
+  (z.querySelector(".ici") || z.querySelector("button")).focus();
+}
+// envoyer l'élève au plateau k ; en avançant, les plateaux sautés sont marqués ✋ (aidés) et comptent comme franchis
+function allerPlateauProf(k) {
+  fermerProf();
+  const ici = partie.niveau;
+  if (k > ici) {
+    const ai = eleve.aidees || (eleve.aidees = []), et = eleve.etoiles || [];
+    for (let j = ici; j < k; j++) { (parcours.aides || (parcours.aides = {}))[j] = true; if (j >= eleve.record && !ai.includes(j) && !et.includes(j)) ai.push(j); }
+    eleve.record = Math.max(eleve.record, k);
+    sauverEleve(); majEntete();
+  }
+  partie.chouette = null; enigme = null; questionSauvee = null;
+  if (k !== ici) partie.chouetteUtilisee = false;
+  chargerNiveau(k, true);
+}
+addEventListener("keydown", e => {
+  if (e.ctrlKey && e.shiftKey && (e.key === "P" || e.key === "p")) { e.preventDefault(); e.stopImmediatePropagation(); if (voileProfOuvert()) fermerProf(); else ouvrirProf(); return; }
+  if (!voileProfOuvert()) return;
+  e.stopImmediatePropagation();
+  if (e.key === "Escape") fermerProf();
+  else if (e.key === "Enter" && $("choixProf").hidden) { e.preventDefault(); if (!$("btnOuiProf").hidden && document.activeElement !== $("btnAnnulerProf")) validerProf(); else fermerProf(); }
+}, true);
+$("btnAnnulerProf").onclick = fermerProf;
+$("btnOuiProf").onclick = validerProf;
+$("voileProf").addEventListener("click", e => { if (e.target.id === "voileProf") fermerProf(); });

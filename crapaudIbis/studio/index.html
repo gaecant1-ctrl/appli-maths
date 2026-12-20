@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Le studio des voix</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#1b140d;color:#3a2410;font:17px/1.45 Georgia,serif}
+header{position:sticky;top:0;z-index:2;background:#2a1d10;color:#f2dca4;padding:14px 20px;border-bottom:3px solid #c89048}
+h1{font-size:22px;margin:0} header p{margin:4px 0 8px;font-size:15px;color:#e0c9a0}
+#niveau{height:8px;background:#120c06;border-radius:4px;overflow:hidden} #niveau i{display:block;height:100%;width:0;background:#58b070}
+main{max-width:780px;margin:0 auto;padding:18px 14px 60px} h2{color:#f2dca4;font-size:19px;margin:26px 0 8px}
+article{background:#f8eed4;border:2px solid #c89048;border-radius:10px;padding:12px 14px;margin-bottom:10px} article.ici{border-color:#d8402e;box-shadow:0 0 0 2px #d8402e}
+.txt{font-size:20px;font-weight:bold} .jeu{font-style:italic;color:#7a5a34;font-size:15px;margin:2px 0 8px}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center} button{font:inherit;font-size:16px;min-height:42px;padding:6px 14px;border:1px solid #8a5c26;border-radius:8px;background:#fff8e6;color:#3a2410;cursor:pointer}
+button.rec{background:#b5301e;color:#fff;border-color:#7a1c10} button:disabled{opacity:.4;cursor:default} label{display:flex;gap:6px;align-items:center;font-size:15px} .etat{font-size:15px;color:#2f6b3c;margin-left:auto}
+#msg{color:#ffb8a0;font-size:15px;margin:6px 0 0}
+</style></head><body>
+<header><h1>Le studio des voix</h1><p>Enregistre, réécoute, recommence autant que tu veux : la dernière prise est gardée. Le silence au début et à la fin est coupé.</p><div id="niveau"><i></i></div><p id="msg" role="status"></p></header>
+<main id="liste"></main>
+<script>
+// taux : la hauteur (plus petit = plus grave et plus lent) ; echo : la part de caverne ; grain : la voix rauque ; bas : coupe les graves (Hz)
+const PERSOS = {
+  dory: { nom: "Dory, le crapaud du ponton", taux: 1.1, echo: 0, duree: .2, grain: 0, bas: 120 },
+  anubis: { nom: "Anubis", taux: .8, echo: .38, duree: 1.8, grain: 0, bas: 60 },
+  chacal: { nom: "Le chacal Oupouaout", taux: .92, echo: .14, duree: .9, grain: 5, bas: 110 },
+  croco: { nom: "Le crocodile", taux: .74, echo: .06, duree: .5, grain: 9, bas: 60 },
+  ibis: { nom: "L'ibis", taux: 1.24, echo: 0, duree: .2, grain: 0, bas: 260 },
+  crapaud: { nom: "Le crapaud", taux: 1.14, echo: .1, duree: .8, grain: 0, bas: 120 }
+};
+// la cinquième case : le fichier déjà utilisé dans le jeu
+const REPLIQUES = [
+  ["dory-bonjour", "dory", "Bonjour, moi c'est Dory.", "Plateau 5. Tout content, comme si c'était la première fois. On l'entend souvent : reste court.", "dory-bonjour"],
+  ["dory-waouh", "dory", "Waouh, t'es un maître !", "Après une bonne réponse. Épaté.", "dory-waouh"],
+  ["dory-toi-aussi", "dory", "Toi aussi, on t'appelle Dory ?", "Après une erreur. Ravi de trouver un copain. Moins de 2 secondes.", "dory-toi-aussi"],
+  ["dory-qui", "dory", "C'est qui, lui ?", "Après « Continuer ». Dory a déjà tout oublié : il regarde à gauche, à droite, sincèrement étonné. Environ 1 seconde."],
+  ["ibis-peur", "ibis", "Ils me font peur, les deux !", "Juste après Dory, en s'arrachant les plumes. Paniqué.", "ibis-peur"],
+  ["anubis-pilote", "anubis", "Je suis Anubis. Rê a perdu son pilote.", "Plateau 11. Lent et solennel."],
+  ["anubis-aube", "anubis", "Sans pilote, pas d'aube. À toi de jouer !", "Plateau 11. Grave, puis un défi."],
+  ["chacal-barque", "chacal", "La barque du soleil t'attend, tout en bas.", "Plateau 10. Mystérieux, presque chuchoté."],
+  ["chacal-calcule", "chacal", "Pour passer, calcule vite !", "Plateau 10. Sec et pressant."],
+  ["crapaud-tremble", "crapaud", "Le sol tremble… Aaaah !", "Plateau 10. Inquiet, puis le cri de la chute."],
+  ["chacal-ouvreur", "chacal", "Je suis Oupouaout, l'ouvreur des chemins. Suis-moi, et réponds-moi en chemin.", "On prononce « Ou-pou-a-oute »."],
+  ["chacal-bien", "chacal", "Bien. Le chemin s'ouvre.", "Après une bonne réponse."],
+  ["chacal-non", "chacal", "Non… La nuit se referme sur toi.", "Après une erreur. Menaçant."],
+  ["croco-bien", "croco", "Bien, petit crapaud. Sobek sera content.", "Après une bonne réponse. Un peu gourmand."],
+  ["croco-grrr", "croco", "Grrr… Sobek n'aimerait pas ça.", "Après une erreur. Un vrai grognement au début."],
+  ["croco-arrive", "croco", "Voilà, petit crapaud, tu es arrivé. Oupouaout va te guider. Bonne route !", "Fin de la balade. Presque gentil."],
+  ["ibis-matin", "ibis", "Je sais… tu me l'as dit ce matin.", "À Dory. Très las."],
+  ["ibis-boulet", "ibis", "Allez, je t'emmène voir l'oie : on a du travail pour toi. T'es pas un boulet, toi ?", "Pressé, puis méfiant."],
+  ["ibis-lourd", "ibis", "Ça va faire lourd…", "Soupir."],
+  ["ibis-leger", "ibis", "Ça fera plus léger !", "Soulagé."],
+  ["ibis-salut", "ibis", "Salut Dory, on t'aime !", "En plein vol, en s'éloignant. Tendre, un peu crié de loin. Moins de 2,5 secondes."]
+];
+const HZ = 48000, $ = id => document.getElementById(id), prises = {}, reglages = JSON.parse(localStorage.getItem("studio.reglages") || "{}");
+let ctx, flux, enCours = null, lecture = null;
+const dire = t => $("msg").textContent = t, audio = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
+const tampon = d => { const b = new OfflineAudioContext(1, 1, HZ).createBuffer(1, d.length, HZ); b.copyToChannel(d, 0); return b; };
+async function enMono(donnees) {                          // décodé, ramené à 48 kHz et une seule voie
+  const b = await audio().decodeAudioData(donnees), o = new OfflineAudioContext(1, Math.max(1, Math.ceil(b.duration * HZ)), HZ), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); return (await o.startRendering()).getChannelData(0);
+}
+function couper(d) {                                      // on enlève le silence des deux bouts
+  const pas = 480, e = []; for (let i = 0; i + pas <= d.length; i += pas) { let s = 0; for (let k = 0; k < pas; k++) s += d[i + k] ** 2; e.push(Math.sqrt(s / pas)); }
+  const haut = Math.max(0, ...e); if (haut < .004) return null;
+  const seuil = Math.max(.003, haut * .05), a = e.findIndex(x => x > seuil), z = e.length - 1 - [...e].reverse().findIndex(x => x > seuil);
+  return d.slice(Math.max(0, (a - 8) * pas), Math.min(d.length, (z + 20) * pas));
+}
+function normer(d, crete = .85) { let m = 0; for (const x of d) m = Math.max(m, Math.abs(x)); return m ? d.map(x => x * crete / m) : d; }
+async function effet(d, p) {
+  const n = Math.ceil(d.length / p.taux + (p.echo ? p.duree * HZ * .8 : 0)), o = new OfflineAudioContext(1, n, HZ), s = o.createBufferSource(), f = o.createBiquadFilter(); s.buffer = tampon(normer(d)); s.playbackRate.value = p.taux; f.type = "highpass"; f.frequency.value = p.bas; s.connect(f);
+  let fin = f; if (p.grain) { const w = o.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = i / 512 - 1; c[i] = Math.tanh(x * (1 + p.grain)) / Math.tanh(1 + p.grain); } w.curve = c; const g = o.createGain(), sec = o.createGain(), m = o.createGain(); g.gain.value = .3; sec.gain.value = .7; f.connect(w).connect(g).connect(m); f.connect(sec).connect(m); fin = m; }
+  fin.connect(o.destination);
+  if (p.echo) { const l = Math.ceil(p.duree * HZ), r = new Float32Array(l); for (let i = 0; i < l; i++) r[i] = (Math.random() * 2 - 1) * (1 - i / l) ** 3; const c = o.createConvolver(), g = o.createGain(); c.buffer = tampon(r); g.gain.value = p.echo; fin.connect(c).connect(g).connect(o.destination); }
+  s.start(); return normer((await o.startRendering()).getChannelData(0), .8);
+}
+function wav(d) {
+  const v = new DataView(new ArrayBuffer(44 + d.length * 2)), t = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  t(0, "RIFF"); v.setUint32(4, 36 + d.length * 2, true); t(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, HZ, true); v.setUint32(28, HZ * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, "data"); v.setUint32(40, d.length * 2, true);
+  d.forEach((x, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true)); return new Blob([v], { type: "audio/wav" });
+}
+async function ranger(id, sorte, d) { const r = await fetch(`/prises/${id}.${sorte}.wav`, { method: "PUT", body: wav(d) }); if (!r.ok) throw new Error("rangement impossible (" + r.status + ")"); }
+const reglage = (id, qui) => ({ ...PERSOS[qui], taux: reglages[id] || PERSOS[qui].taux });
+async function transformer(id, qui) { const p = prises[id]; p.voix = await effet(p.brut, reglage(id, qui)); await ranger(id, "voix", p.voix); afficher(id); }
+function stopLecture() { if (lecture) { try { lecture.stop(); } catch (e) {} lecture = null; } }
+function ecouter(d) { stopLecture(); const c = audio(); c.resume(); lecture = c.createBufferSource(); lecture.buffer = tampon(d); lecture.connect(c.destination); lecture.start(); }
+async function demarrer(id, qui) {
+  stopLecture(); dire("");
+  try { flux = flux && flux.active ? flux : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { dire(e.name === "NotAllowedError" ? "Le navigateur n'a pas accès au micro. Autorise-le pour cette page, ou ouvre http://localhost:8770 dans Chrome ou Safari." : "Micro introuvable : " + e.name); return; }
+  const c = audio(); await c.resume(); const an = c.createAnalyser(), src = c.createMediaStreamSource(flux), m = new MediaRecorder(flux), bouts = []; src.connect(an);
+  enCours = { id, m }; afficherTout();
+  const b = new Float32Array(an.fftSize), jauge = () => { if (!enCours || enCours.m !== m) { src.disconnect(); $("niveau").firstChild.style.width = 0; return; } an.getFloatTimeDomainData(b); $("niveau").firstChild.style.width = Math.min(100, Math.max(...b.map(Math.abs)) * 130) + "%"; requestAnimationFrame(jauge); }; jauge();
+  m.ondataavailable = e => bouts.push(e.data);
+  m.onstop = async () => { enCours = null; afficherTout();
+    try { const d = couper(await enMono(await new Blob(bouts, { type: m.mimeType }).arrayBuffer())); if (!d) { dire("Je n'ai rien entendu : vérifie le micro, puis recommence."); return; }
+      prises[id] = { brut: d }; await ranger(id, "brut", d); await transformer(id, qui); ecouter(prises[id].voix); } catch (e) { dire("La prise n'a pas pu être gardée : " + e.message); } };
+  m.start();
+}
+function afficher(id) {
+  const a = $(id), p = prises[id], rec = enCours && enCours.id === id; a.classList.toggle("ici", !!rec);
+  const r = a.querySelector(".rec"); r.textContent = rec ? "■ Arrêter" : p ? "⏺ Refaire" : "⏺ Enregistrer"; r.disabled = !!enCours && !rec;
+  a.querySelector(".v").disabled = !p || !p.voix || !!enCours; a.querySelector(".b").disabled = !p || !!enCours; a.querySelector("input").disabled = !p || !!enCours; a.querySelector(".etat").textContent = p && p.voix ? `✓ ${(p.voix.length / HZ).toFixed(1)} s` : "";
+}
+const afficherTout = () => REPLIQUES.forEach(r => afficher(r[0]));
+for (const qui in PERSOS) { const h = document.createElement("h2"); h.textContent = PERSOS[qui].nom; $("liste").append(h);
+  for (const [id, q, txt, jeu, actuelle] of REPLIQUES) { if (q !== qui) continue; const a = document.createElement("article"); a.id = id;
+    a.innerHTML = `<div class="txt"></div><div class="jeu"></div><div class="act"><button class="rec"></button><button class="v">▶ Transformée</button><button class="b">▶ Naturelle</button>${actuelle ? `<button class="a">▶ Dans le jeu</button>` : ""}<label>grave <input type="range" min="0.6" max="1.5" step="0.02" value="${reglages[id] || PERSOS[qui].taux}"> aigu</label><span class="etat"></span></div>`;
+    a.querySelector(".txt").textContent = `« ${txt} »`; a.querySelector(".jeu").textContent = jeu;
+    a.querySelector(".rec").onclick = () => enCours ? enCours.m.stop() : demarrer(id, qui); a.querySelector(".v").onclick = () => ecouter(prises[id].voix); a.querySelector(".b").onclick = () => ecouter(prises[id].brut);
+    if (actuelle) a.querySelector(".a").onclick = async () => { try { ecouter(await enMono(await (await fetch(`/actuelles/${actuelle}.wav`)).arrayBuffer())); } catch (e) { dire("Voix actuelle illisible : " + e.message); } };
+    a.querySelector("input").onchange = async e => { reglages[id] = +e.target.value; localStorage.setItem("studio.reglages", JSON.stringify(reglages)); try { await transformer(id, qui); ecouter(prises[id].voix); } catch (x) { dire("Réglage non gardé : " + x.message); } };
+    $("liste").append(a); } }
+afficherTout();
+(async () => { const la = await (await fetch("/prises")).json();          // on retrouve les prises déjà faites
+  for (const [id] of REPLIQUES) if (la.includes(id + ".brut")) { const lire = async s => enMono(await (await fetch(`/prises/${id}.${s}.wav`)).arrayBuffer()); prises[id] = { brut: await lire("brut"), voix: la.includes(id + ".voix") ? await lire("voix") : null }; afficher(id); } })().catch(e => dire("Prises non relues : " + e.message));
+</script></body></html>

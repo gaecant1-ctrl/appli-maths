@@ -12,6 +12,18 @@ function eclats(x, y, t, n = 10, r = 8) {
 //  LA VÉGÉTATION DU NIL
 // ============================================================
 // un palmier dattier : un stipe courbe et annelé, une couronne de palmes, des régimes de dattes
+// un crapaud d'une autre couleur (Dory, le crapaud d'or) : on le peint à part, puis on le recopie en le teintant d'un coup.
+// Poser le filtre directement sur le dessin le recalculerait à chaque trait : l'image mettait 30 ms à se faire.
+const TEINTE_DORY = "hue-rotate(70deg) saturate(.8)";
+let toileCrapaud = null;
+function crapaudTeinte(c, t, filtre) {
+  const e = echelle * 1.5, w = 64, h = 56, x0 = c.x - 24, y0 = c.y - 26, garde = ctx;
+  const T = toileCrapaud || (toileCrapaud = document.createElement("canvas")), lp = Math.ceil(w * e), hp = Math.ceil(h * e);
+  if (T.width !== lp || T.height !== hp) { T.width = lp; T.height = hp; }
+  const g = T.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lp, hp); g.setTransform(e, 0, 0, e, -x0 * e, -y0 * e);
+  ctx = g; try { dessinerCrapaud(c, t); } finally { ctx = garde; }
+  ctx.save(); ctx.filter = filtre; ctx.drawImage(T, x0, y0, lp / e, hp / e); ctx.restore();
+}
 function palmier(x, base, h, graine, penche = 0, voile = 0) {
   const tx = x + penche * h * .25, ty = base - h;
   ctx.strokeStyle = melange("6a5034", "c4b8a0", voile); ctx.lineCap = "round"; ctx.lineWidth = 2.6 + h * .012;
@@ -385,7 +397,7 @@ function decorVoyage(P, t) {
     palmier(xr + 70, 122, 58, 951, -.15); paysanChamp(xr + 44, 121, t, 3);
     ctx.fillStyle = "#8a6a3a"; ctx.fillRect(xr - 4, 128, 28, 3); for (const px of [xr - 2, xr + 10]) ctx.fillRect(px, 128, 2, 16);   // le ponton
     // un crapaud compagnon, vert-de-gris, qui attend sur le ponton, tourné vers le fleuve
-    ctx.save(); ctx.filter = "hue-rotate(70deg) saturate(.8)"; dessinerCrapaud({ x: xr + 8, y: 128 - HH, auSol: true, dir: -1, vx: 0, vy: 0 }, t); ctx.restore();
+    crapaudTeinte({ x: xr + 8, y: 128 - HH, auSol: true, dir: -1, vx: 0, vy: 0 }, t, TEINTE_DORY);
     if (gardien.etat === "questions" || P.question) { ctx.fillStyle = "rgba(255,250,235,.95)"; arrondi(xr + 6, 106, 14, 10, 4); ctx.fill(); poly([[xr + 10, 116], [xr + 14, 116], [xr + 12, 119]], "rgba(255,250,235,.95)"); ctx.fillStyle = "#3a2410"; ctx.font = "bold 8px Georgia, serif"; ctx.textAlign = "center"; ctx.fillText("?", xr + 13, 114); ctx.textAlign = "left"; }
   }
   // la felouque et ses passagers
@@ -1360,6 +1372,9 @@ const enonceChamp = C => [`Le champ de ${C.nom} est un rectangle : <b>${C.a} cou
   `Le champ de ${C.nom} est un rectangle de <b>périmètre ${C.Pm} coudées</b>. Son côté le long du canal mesure <b>${C.a} coudées</b>.`][C.k];
 const donneesChamp = C => [`${C.nom} : ${C.a} coudées le long du canal, ${C.b} de large.`, `${C.nom} : aire ${C.A} coudées carrées ; le long du canal, ${C.a} coudées.`, `${C.nom} : périmètre ${C.Pm} coudées ; le long du canal, ${C.a} coudées.`][C.k];
 
+// le résumé, pendant la pause : la donnée de départ (l'aire, ou le périmètre au troisième champ) et les dimensions trouvées
+const resumeChamp = C => `Le champ ${C.k === 2 ? `de <b>périmètre ${C.Pm} coudées</b>` : `d'<b>aire ${C.A} coudées carrées</b>`} a bien pour dimensions <b>${C.a} coudées</b> et <b>${C.b} coudées</b>.`;
+
 // --- l'accroche : la vallée après la crue, en perspective (le point de fuite sur l'horizon, le sol à 80 sous les yeux)
 const HORIZ = { x: 120, y: 76, sol: 80 };
 const projSol = (X, s) => [HORIZ.x + X * s, HORIZ.y + HORIZ.sol * s];
@@ -1463,6 +1478,49 @@ function oieDessus(x, y, ang, t, marche) {
   ctx.fillStyle = "#e88a6a"; poly([[8.8, -.6], [10.8, 0], [8.8, .6]], "#e88a6a");
   ctx.restore();
 }
+// le champ retracé par l'oie : chacun a sa culture, bien différente du blé vert des voisins. Elle pousse à partir de la
+// borne, comme une vague, puis ondule au vent ; un carré sur deux est plus clair : on voit les coudées carrées.
+const CULTURES = [
+  { pousse: "le blé doré", sols: ["#b8862e", "#c8983a"], tige: "#8a6420" },
+  { pousse: "le lin bleu", sols: ["#3f7358", "#4b8264"], tige: "#2c5440" },
+  { pousse: "l'orge aux coquelicots", sols: ["#a3a850", "#b1b660"], tige: "#747a30" }
+];
+function planteDessus(k, x, y, g, n, vent) {
+  if (k === 0) {                                             // un épi de blé, penché par le vent
+    const px = x + vent * 1.1, py = y - 2.6 * g;
+    trait([[x, y + 1.4], [px, py]], "#8a6420", .45);
+    ctx.fillStyle = n < .5 ? "#f6d468" : "#eab83e"; ovale(px, py, .95 * g, 1.9 * g, vent * .35);
+    trait([[px, py - 1.4 * g], [px + vent * .5, py - 3 * g]], "#fbe7a0", .25);
+  } else if (k === 1) {                                      // une fleur de lin : cinq pétales bleus, un cœur clair
+    const px = x + vent * .7, py = y;
+    ctx.fillStyle = n < .5 ? "#7f9cf4" : "#a9bcfb"; for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2 + n * 6; rond(px + Math.cos(a) * 1.05 * g, py + Math.sin(a) * 1.05 * g, .85 * g); }
+    ctx.fillStyle = "#fff6c8"; rond(px, py, .5 * g);
+  } else if (n < .3) {                                       // un coquelicot
+    const px = x + vent * .7;
+    ctx.fillStyle = "#b8281e"; rond(px, y, 2 * g); ctx.fillStyle = "#ea4a34"; for (let p = 0; p < 4; p++) { const a = p / 4 * Math.PI * 2 + n * 9; rond(px + Math.cos(a) * .9 * g, y + Math.sin(a) * .9 * g, 1 * g); }
+    ctx.fillStyle = "#241410"; rond(px, y, .6 * g);
+  } else {                                                   // l'orge : trois barbes claires
+    for (const d of [-1, 0, 1]) trait([[x, y + 1.6], [x + d * 1.3 * g + vent, y - 2.2 * g]], d ? "#d6d890" : "#eef0b4", .4);
+  }
+}
+function champRetrace(R, C, t) {
+  const V = CULTURES[C.k], [bx, by] = caseCh(...C.borne), [x0, y0] = caseCh(R.x0, R.y0), [x1, y1] = caseCh(R.x1, R.y1), c = CH.c;
+  const leve = (x, y) => Math.max(0, Math.min(1, (R.t - Math.hypot(x - bx, y - by) * .25) / 18));
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.clip();
+  for (let j = R.y0; j < R.y1; j++) for (let i = R.x0; i < R.x1; i++) {
+    const [x, y] = caseCh(i, j), g = leve(x + c / 2, y + c / 2); if (!g) continue;
+    ctx.globalAlpha = g; ctx.fillStyle = V.sols[(i + j) % 2]; ctx.fillRect(x, y, c, c);
+    ctx.globalAlpha = g * .4; for (let q = 0; q < 3; q++) trait([[x, y + 3.4 + q * 4], [x + c, y + 3.4 + q * 4]], V.tige, .5);   // les sillons
+  }
+  ctx.globalAlpha = 1;
+  for (let j = R.y0; j < R.y1; j++) for (let q = 0; q < 9; q++) for (let i = R.x0; i < R.x1; i++) {
+    const n = bruit(i * 31 + j * 57 + q * 7), m = bruit(i * 17 + j * 29 + q * 13 + 5), x = CH.x + i * c + 2 + (q % 3) * 4 + (n - .5) * 1.6, y = CH.y + j * c + 2.4 + Math.floor(q / 3) * 4 + (m - .5) * 1.2, g = leve(x, y);
+    if (g) planteDessus(C.k, x, y, g, m, Math.sin(t / 12 - x / 16 - y / 30));
+  }
+  ctx.restore();
+  // la diguette neuve, tout autour
+  ctx.save(); ctx.globalAlpha = Math.min(1, R.t / 30); ctx.lineJoin = "miter"; ctx.strokeStyle = "#5e4222"; ctx.lineWidth = 2.6; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.strokeStyle = "#e2c48a"; ctx.lineWidth = 1.3; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.restore();
+}
 function decorCrueFace(P, t) {
   ctx.drawImage(fondPeint("crue", peindreCrue), 0, 0, L, H);
   oieCote(176, 166, 2.2, t);
@@ -1473,12 +1531,8 @@ function decorCrue(P, t) {
   if (P.vue === "face") return decorCrueFace(P, t);
   const C = P.champs[Math.min(P.salle, 2)], E = P.exec;
   ctx.drawImage(fondPeint("champ" + C.id, () => peindreChamp(C)), 0, 0, L, H);
-  // le champ retracé : le blé y pousse
-  if (P.pousse) {
-    const R = P.pousse, [x0, y0] = caseCh(R.x0, R.y0), [x1, y1] = caseCh(R.x1, R.y1), u = Math.min(1, R.t / 50);
-    ctx.fillStyle = `rgba(122,168,68,${u})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-    ctx.strokeStyle = `rgba(40,70,20,${.4 * u})`; ctx.lineWidth = .5; for (let x = x0 + 2; x < x1; x += 3) { ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); }
-  }
+  // le champ retracé : sa culture y pousse
+  if (P.pousse) champRetrace(P.pousse, C, t);
   // la corde tirée par l'oie, avec ses nœuds : un par coudée
   const trace = E ? E.trace.map(([i, j]) => caseCh(i, j)) : [], pos = E ? E.px : caseCh(...C.borne);
   if (trace.length) {
@@ -1629,7 +1683,8 @@ function editeurActif() {
   return null;
 }
 // --- l'éditeur à blocs : glisser depuis la palette pour accrocher, glisser dans le programme pour déplacer,
-// glisser hors du programme (ou sur la poubelle) pour décrocher ; un simple clic sur un bloc de la palette l'ajoute à la fin
+// glisser sur la palette ou la poubelle pour supprimer (lâché ailleurs, il revient à sa place) ; un simple clic sur un bloc de la palette l'ajoute à la fin.
+// Comme dans Scratch, un bloc emporte tous ceux qui le suivent dans sa liste ; avec la touche Maj, il part seul.
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-be-n]"), Ed = editeurActif();
   if (!b || !Ed || Ed.verrou) return;
@@ -1638,11 +1693,11 @@ document.addEventListener("click", e => {
 });
 let glisse = null;
 function programmeVise(x, y) {
-  const zones = [...document.querySelectorAll('[data-be="prog"], [data-be="corps"]')].filter(z => !(glisse && glisse.el.contains(z)) && z.offsetParent);
+  const zones = [...document.querySelectorAll('[data-be="prog"], [data-be="corps"]')].filter(z => !(glisse && glisse.pile.some(b => b.contains(z))) && z.offsetParent);
   let zone = null;
   for (const z of zones) { const R = z.getBoundingClientRect(), haut = z.dataset.be === "prog"; if (x >= R.left - (haut ? 10 : 0) && x <= R.right + (haut ? 10 : 0) && y >= R.top - (haut ? 10 : 2) && y <= R.bottom + (haut ? 30 : 2) && (!zone || zone.contains(z))) zone = z; }
   if (!zone) return null;
-  const blocs = [...zone.children].filter(el => el.matches("[data-be-bloc]") && el !== (glisse && glisse.el));
+  const blocs = [...zone.children].filter(el => el.matches("[data-be-bloc]") && !(glisse && glisse.pile.includes(el)));
   let rang = blocs.length; for (let k = 0; k < blocs.length; k++) { const r = blocs[k].getBoundingClientRect(); if (y < r.top + Math.min(r.height / 2, 12)) { rang = k; break; } }
   return { zone, chemin: zone.dataset.chemin || "", blocs, rang };
 }
@@ -1659,24 +1714,25 @@ document.addEventListener("pointerdown", e => {
   const Ed = editeurActif();
   if (!el || e.target.closest("button") || !Ed || Ed.verrou) return;
   e.preventDefault();
-  const R = el.getBoundingClientRect();
-  glisse = { el, source: el.dataset.beBloc, t: el.dataset.t, x0: e.clientX, y0: e.clientY, dx: e.clientX - R.left, dy: e.clientY - R.top, bouge: false, fantome: null };
+  const R = el.getBoundingClientRect(), pile = [el];
+  if (!el.dataset.beBloc.startsWith("pal") && !e.shiftKey) for (let s = el.nextElementSibling; s; s = s.nextElementSibling) if (s.matches("[data-be-bloc]")) pile.push(s);
+  glisse = { el, pile, source: el.dataset.beBloc, t: el.dataset.t, x0: e.clientX, y0: e.clientY, dx: e.clientX - R.left, dy: e.clientY - R.top, bouge: false, fantome: null };
 });
 document.addEventListener("pointermove", e => {
   if (!glisse) return;
   if (!glisse.bouge && Math.hypot(e.clientX - glisse.x0, e.clientY - glisse.y0) < 5) return;
   if (!glisse.bouge) {
     glisse.bouge = true;
-    const f = glisse.el.cloneNode(true); f.classList.add("be-fantome"); f.style.width = glisse.el.getBoundingClientRect().width + "px"; document.body.appendChild(f); glisse.fantome = f;
-    if (!glisse.source.startsWith("pal")) glisse.el.classList.add("be-parti");
+    const f = document.createElement("div"); f.className = "be-fantome"; f.append(...glisse.pile.map(b => b.cloneNode(true))); f.style.width = glisse.el.getBoundingClientRect().width + "px"; document.body.appendChild(f); glisse.fantome = f;
+    if (!glisse.source.startsWith("pal")) glisse.pile.forEach(b => b.classList.add("be-parti"));
   }
   glisse.fantome.style.left = (e.clientX - glisse.dx) + "px"; glisse.fantome.style.top = (e.clientY - glisse.dy) + "px";
-  const V = programmeVise(e.clientX, e.clientY), poub = document.querySelector('[data-be="poubelle"]'), Rp = poub && poub.getBoundingClientRect();
+  const V = programmeVise(e.clientX, e.clientY), poub = document.querySelector('[data-be="poubelle"]'), pal = poub && poub.closest(".be-palette"), Rp = pal && pal.getBoundingClientRect();
   const surPoubelle = Rp && e.clientX >= Rp.left && e.clientX <= Rp.right && e.clientY >= Rp.top && e.clientY <= Rp.bottom;
   const dePalette = glisse.source.startsWith("pal");
-  glisse.fantome.classList.toggle("be-supprime", !dePalette && (!V || surPoubelle));
+  glisse.fantome.classList.toggle("be-supprime", !dePalette && !!surPoubelle);
   if (poub) poub.classList.toggle("vise", !!surPoubelle && !dePalette);
-  marquerInsertion(surPoubelle ? null : V); glisse.cible = surPoubelle ? null : V;
+  marquerInsertion(surPoubelle ? null : V); glisse.cible = surPoubelle ? null : V; glisse.jeter = !!surPoubelle;
 });
 document.addEventListener("pointerup", e => {
   if (!glisse) return;
@@ -1687,7 +1743,7 @@ document.addEventListener("pointerup", e => {
   if (!G.bouge) { if (dePalette && compterBlocs(Ed.prog) < Ed.max) { Ed.prog.push(Ed.nouveau(G.t)); son("bois"); afficherQuestion(); } return; }
   const V = G.cible, cible = V ? listeDeZone(Ed.prog, V.chemin) : null;        // la liste visée, repérée avant de décrocher le bloc
   if (dePalette) { if (cible && compterBlocs(Ed.prog) < Ed.max) { cible.splice(V.rang, 0, Ed.nouveau(G.t)); son("bois"); } }
-  else { const { liste, rang } = trouverListe(Ed.prog, G.source), [I] = liste.splice(rang, 1); if (cible) cible.splice(V.rang, 0, I); else son("croc"); }
+  else { const { liste, rang } = trouverListe(Ed.prog, G.source), pile = cible || G.jeter ? liste.splice(rang, G.pile.length) : []; if (cible) { cible.splice(V.rang, 0, ...pile); son("bois"); } else if (G.jeter) son("croc"); }
   afficherQuestion();
 });
 // --- l'exécution : l'oie suit le programme, coudée par coudée ; puis on vérifie le champ tracé
@@ -1702,17 +1758,25 @@ function verdictChamp(C, E) {
   if (h !== C.a || w !== C.b) return { ok: false, msg: `Le champ tracé mesure ${h} coudées le long du canal et ${w} de large : ce n'est pas le champ de ${C.nom}.` };
   return { ok: true, rect: { x0, x1, y0, y1 } };
 }
+// le bouton, une fois le champ retracé : au champ suivant, ou à la fin du plateau
+function champSuivant() {
+  if (!P.pret) return;
+  P.pret = false; $("retour").className = "vide";
+  if (gardien.justes >= 3) { gardien.etat = "fini"; P.sortie = 1; }
+  else { P.salle++; Object.assign(P, { prog: [], pousse: null }); }
+  afficherQuestion();
+}
 function bougerCrue(P) {
   if (P.bascule) { if (++P.bascule.t === 20) { P.vue = "dessus"; afficherQuestion(); } if (P.bascule.t >= 40) P.bascule = null; return; }
   if (P.vue === "face") return;
   if (P.pousse) P.pousse.t++;
   if (P.sortie) { if (++P.sortie === 90) plateauFranchi(); return; }
-  if (P.attente) { if (--P.attente === 0) { P.salle++; Object.assign(P, { montre: false, prog: [], pousse: null }); afficherQuestion(); } return; }
+  if (P.pret) return;                                        // le champ est retracé : on attend le clic sur « Continuer »
   const E = P.exec; if (!E) return;
   const C = P.champs[P.salle];
   if (E.phase === "pause") { if (++E.t < 8) return; E.t = 0;
     if (E.i >= E.plat.length) { const V = verdictChamp(C, E); E.phase = V.ok ? "fin" : "rate"; E.t = 0;
-      if (V.ok) { compterReponse(true); son("bravo"); gardien.justes++; majCompteur(); P.pousse = { ...V.rect, t: 0 }; messageTemple(`Le champ de ${C.nom} est retracé : le blé peut pousser !`, true); }
+      if (V.ok) { compterReponse(true); son("bravo"); gardien.justes++; majCompteur(); P.pousse = { ...V.rect, t: 0 }; messageTemple(`Le champ de ${C.nom} est retracé : ${CULTURES[C.k].pousse} peut pousser !`, true); }
       else { compterReponse(false); son("croc"); messageTemple(V.msg, false); }
       afficherQuestion(); return; }
     const I = E.plat[E.i++].I; afficherQuestion();
@@ -1731,7 +1795,7 @@ function bougerCrue(P) {
     E.px = [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
     if (E.t >= 8) { E.pos = suiv; E.t = 0; E.trace.push([...suiv]); E.noeuds.push([...suiv]); if (--E.reste <= 0) { E.phase = "pause"; } }
     return; }
-  if (E.phase === "fin") { if (++E.t >= 70) { P.exec = null; if (gardien.justes >= 3) { gardien.etat = "fini"; P.sortie = 1; } else P.attente = 40; afficherQuestion(); } return; }
+  if (E.phase === "fin") { if (++E.t >= 70) { Object.assign(P, { exec: null, montre: false, pret: true }); afficherQuestion(); } return; }
   if (E.phase === "rate") { if (++E.t >= 60) { P.exec = null; afficherQuestion(); } }
 }
 // ============================================================
@@ -1788,10 +1852,39 @@ function posGlisse(g) {
   const u = Math.min(1, (g - GLISSE.conduit) / (GLISSE.sol - GLISSE.conduit)), e = 1 - (1 - u) ** 3;
   return [SAL.mg - 2 + (104 - SAL.mg + 2) * e, SAL.sol, .95 * (1 - Math.min(1, u * 4))];
 }
+// le mur du fond : de grands blocs dans la pénombre, une barque solaire en relief (elle annonce le plateau suivant),
+// des colonnes de hiéroglyphes et une plinthe peinte, aux couleurs passées
+function fondDuPuits() {
+  const { mg, md, sol } = SAL, cx = 130, cy = 92;
+  ctx.save(); ctx.beginPath(); ctx.rect(mg, 0, md - mg, sol); ctx.clip();
+  blocsAppareil(mg, md, 0, sol, 83, "86643f", "553c26");
+  // un creux plus lisse, encadré, pour le relief
+  ctx.fillStyle = "rgba(150,112,70,.35)"; ctx.fillRect(88, 50, 84, 72);
+  ctx.strokeStyle = "rgba(20,10,4,.5)"; ctx.lineWidth = .9; ctx.strokeRect(88, 50, 84, 72); ctx.strokeStyle = "rgba(255,226,170,.22)"; ctx.lineWidth = .4; ctx.strokeRect(89, 51, 84, 72);
+  // le ciel étoilé, au-dessus de la barque
+  ctx.fillStyle = "rgba(40,74,112,.6)"; ctx.fillRect(90, 53, 80, 8); for (let k = 0; k < 13; k++) { const x = 93 + k * 6.2, y = 57 + (k % 2 ? 1.2 : -1.2); for (let a = 0; a < 5; a++) { const an = a / 5 * Math.PI * 2 - Math.PI / 2; trait([[x, y], [x + Math.cos(an) * 1.3, y + Math.sin(an) * 1.3]], "rgba(236,204,120,.75)", .35); } }
+  // la barque : gravée (une ombre, un bord éclairé), avec des restes de couleur
+  const barque = () => { ctx.beginPath(); ctx.moveTo(cx - 34, cy - 9); ctx.quadraticCurveTo(cx - 29, cy + 11, cx - 10, cy + 12); ctx.lineTo(cx + 10, cy + 12); ctx.quadraticCurveTo(cx + 29, cy + 11, cx + 34, cy - 9); ctx.quadraticCurveTo(cx + 24, cy + 5, cx + 8, cy + 5.5); ctx.lineTo(cx - 8, cy + 5.5); ctx.quadraticCurveTo(cx - 24, cy + 5, cx - 34, cy - 9); ctx.closePath(); };
+  ctx.save(); ctx.translate(.8, .8); barque(); ctx.fillStyle = "rgba(255,226,170,.3)"; ctx.fill(); ctx.restore();
+  barque(); ctx.fillStyle = "#7a4a28"; ctx.fill(); ctx.strokeStyle = "rgba(24,12,4,.7)"; ctx.lineWidth = .6; ctx.stroke();
+  for (let k = -2; k <= 2; k++) trait([[cx + k * 7, cy + 6], [cx + k * 6.4, cy + 11.4]], "rgba(212,165,53,.5)", .6);
+  // le disque du soleil, dans sa cabine
+  ctx.fillStyle = "rgba(212,165,53,.85)"; rond(cx, cy - 7, 6); ctx.strokeStyle = "rgba(60,30,10,.7)"; ctx.lineWidth = .6; ctx.beginPath(); ctx.arc(cx, cy - 7, 6, 0, 7); ctx.stroke(); ctx.fillStyle = "rgba(180,64,42,.8)"; rond(cx, cy - 7, 2.2);
+  for (const c of [-1, 1]) { trait([[cx + c * 10, cy + 5], [cx + c * 10, cy - 16]], "rgba(58,30,12,.8)", .9); hieroglyphe(cx + c * 19, cy - 4, 2, c < 0 ? 3 : 5, "rgba(44,22,8,.75)"); }
+  trait([[cx - 12, cy - 16.5], [cx + 12, cy - 16.5]], "rgba(58,30,12,.8)", 1.1);
+  // les eaux de la nuit, sous la barque
+  for (let j = 0; j < 2; j++) { ctx.strokeStyle = `rgba(70,130,140,${.65 - j * .2})`; ctx.lineWidth = .8; ctx.beginPath(); for (let x = 92, k = 0; x <= 168; x += 3, k++) k ? ctx.lineTo(x, 110 + j * 5 + (k % 2 ? -1.4 : 0)) : ctx.moveTo(x, 110 + j * 5); ctx.stroke(); }
+  // les colonnes de hiéroglyphes, de chaque côté
+  for (const x of [66, 76, 177]) { ctx.fillStyle = "rgba(20,10,4,.25)"; ctx.fillRect(x - 4.2, 14, .5, 114); ctx.fillRect(x + 4.2, 14, .5, 114); for (let k = 0; k < 13; k++) { hieroglyphe(x + .35, 18.35 + k * 8.6, 1.35, k * 4 + x, "rgba(255,226,170,.22)"); hieroglyphe(x, 18 + k * 8.6, 1.35, k * 4 + x, "rgba(28,14,5,.62)"); } }
+  // la plinthe peinte
+  ctx.fillStyle = "#33231a"; ctx.fillRect(mg, 136, md - mg, 16); for (let x = mg, k = 0; x < md; x += 5, k++) { ctx.fillStyle = ["rgba(40,82,128,.8)", "rgba(206,170,96,.7)", "rgba(156,62,40,.8)", "rgba(206,170,96,.7)"][k % 4]; ctx.fillRect(x, 133, 4.2, 3.4); }
+  // la pénombre : les coins et le bas du puits
+  const v = ctx.createRadialGradient(134, 96, 24, 120, 84, 104); v.addColorStop(0, "rgba(8,4,2,.12)"); v.addColorStop(1, "rgba(8,4,2,.74)"); ctx.fillStyle = v; ctx.fillRect(mg, 0, md - mg, sol);
+  ctx.restore();
+}
 function peindreSalleBloc() {
   ctx.fillStyle = "#2a1a0e"; ctx.fillRect(0, 0, L, H);
-  // le fond du puits : le noir
-  ctx.fillStyle = "#070504"; ctx.fillRect(SAL.mg, 0, SAL.md - SAL.mg, SAL.sol);
+  fondDuPuits();
   // les deux murs coupés : plus clairs (on est devant), avec la rainure sombre où glisse la dalle
   for (const [x0, x1, g] of [[0, SAL.mg, 31], [SAL.md, L, 47]]) {
     ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, H); ctx.clip(); blocsAppareil(x0, x1, 0, H, g, "c8a46e", "8a6a44"); ctx.restore();   // coupé net au bord du puits
@@ -1815,24 +1908,33 @@ function peindreSalleBloc() {
   // le tunnel voûté, à droite, à hauteur du crapaud : au bout, la lumière du dehors
   const D = SAL.porte;
   ctx.fillStyle = "#070504"; ctx.fillRect(D.x, D.y - 2, L - D.x, D.h + 2);   // le tunnel, derrière les pierres : le noir
+  ctx.fillStyle = degrade(D.y - 14, D.y - 2, "#e6c894", "#b08a58"); ctx.fillRect(D.x + 3, D.y - 14, L - D.x, 12); ctx.fillStyle = "rgba(30,14,4,.5)"; ctx.fillRect(D.x + 3, D.y - 2.8, L - D.x, .9);
+  for (let x = D.x + 5, k = 0; x < L; x += 4, k++) { ctx.fillStyle = ["#1f4e8c", "#b5402a", "#3a9a7a"][k % 3]; ctx.fillRect(x, D.y - 13.4, 3, 2.6); }
+  for (let k = 0; k < 6; k++) hieroglyphe(D.x + 11 + k * 9, D.y - 7, 1.1, k + 3, "rgba(80,46,18,.7)");
+  ctx.fillStyle = "#8a6a44"; ctx.fillRect(D.x, SAL.sol, L - D.x, 1.4);
 }
-// la tête de lion, sculptée dans le mur gauche, tournée vers le puits, la gueule grande ouverte
+// la gargouille : l'avant d'un lion couché, sculpté dans un bloc qui sort du mur gauche ; de profil, la gueule ouverte
 function teteLion(lx, ly) {
   ctx.save(); ctx.translate(lx, ly);
-  ctx.fillStyle = "rgba(0,0,0,.35)"; ovale(8, 3, 15, 14);
-  // la grande crinière ronde, en mèches rayonnantes
-  for (let k = 0; k < 18; k++) { const an = k / 18 * Math.PI * 2, r0 = 6, r1 = 13 + (k % 2) * 1.6; ctx.fillStyle = k % 2 ? "#a87e4c" : "#b88e58";
-    ctx.beginPath(); ctx.moveTo(5 + Math.cos(an - .18) * r0, Math.sin(an - .18) * r0); ctx.lineTo(5 + Math.cos(an) * r1, Math.sin(an) * r1); ctx.lineTo(5 + Math.cos(an + .18) * r0, Math.sin(an + .18) * r0); ctx.fill(); }
-  ctx.fillStyle = "#c8a068"; rond(5, 0, 9);
-  // la face ronde, les oreilles, le museau large et court
-  const g = ctx.createRadialGradient(4, -3, 1, 6, 0, 10); g.addColorStop(0, "#f0d8a8"); g.addColorStop(1, "#c09868"); ctx.fillStyle = g; rond(7, 0, 7.4);
-  ctx.fillStyle = "#b88e58"; rond(3, -7, 2); rond(10, -7.4, 2); ctx.fillStyle = "#8a6440"; rond(3, -7, .9); rond(10, -7.4, .9);
-  ctx.fillStyle = "#e8cc96"; ctx.beginPath(); ctx.ellipse(12, 1.4, 5, 3.6, 0, 0, Math.PI * 2); ctx.fill();               // le museau, vers le puits
-  ctx.fillStyle = "#6a4426"; ctx.beginPath(); ctx.moveTo(14.6, -1.2); ctx.lineTo(17, -.4); ctx.lineTo(15, 1); ctx.fill();   // le nez
-  ctx.fillStyle = "#2a1408"; ctx.beginPath(); ctx.ellipse(13.4, 4.4, 3.6, 2.4, 0, 0, Math.PI * 2); ctx.fill();            // la gueule grande ouverte
-  ctx.fillStyle = "#f2ead8"; poly([[11.4, 2.4], [12, 4], [12.6, 2.4]], "#f2ead8"); poly([[14.6, 2.6], [15.2, 4.2], [15.8, 2.6]], "#f2ead8");   // les crocs
-  ctx.fillStyle = "#3a2410"; ovale(8.4, -2.6, 1.6, 1.1); ovale(12.6, -2.8, 1.3, 1); ctx.fillStyle = "#e8b040"; rond(8.6, -2.6, .55); rond(12.8, -2.8, .45);   // les yeux
-  ctx.strokeStyle = "rgba(90,60,30,.5)"; ctx.lineWidth = .45; ctx.beginPath(); ctx.moveTo(6.4, -4.6); ctx.quadraticCurveTo(9, -5.4, 10.4, -4.4); ctx.stroke();
+  ctx.fillStyle = "rgba(0,0,0,.4)"; ovale(8, 13, 13, 3);
+  // la console de pierre qui le porte
+  poly([[-1, 8], [15, 8], [12, 12], [-1, 17]], "#a07a4c"); ctx.fillStyle = "#dcb980"; ctx.fillRect(-1, 7, 16.5, 1.6); ctx.fillStyle = "rgba(30,14,4,.4)"; ctx.fillRect(-1, 11.4, 12, .6);
+  // la patte allongée
+  ctx.fillStyle = "#b99260"; arrondi(2, 3.6, 13, 3.8, 1.8); ctx.fill(); for (const x of [12, 13.4]) trait([[x, 5], [x, 7]], "rgba(80,46,18,.6)", .35);
+  // la crinière, lisse et rayée, comme sur les lions des pharaons
+  ctx.fillStyle = degrade(-13, 7, "#d2aa70", "#8c663c"); ctx.beginPath(); ctx.moveTo(-1, -12); ctx.quadraticCurveTo(7, -14.5, 10, -9); ctx.quadraticCurveTo(9.4, -1, 8, 5.4); ctx.lineTo(-1, 7); ctx.closePath(); ctx.fill();
+  for (let k = 0; k < 5; k++) { ctx.strokeStyle = "rgba(80,46,18,.55)"; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(8.6 - k * 1.9, -11 - (k < 3 ? .6 : 0)); ctx.quadraticCurveTo(7.6 - k * 2, -3, 6.8 - k * 1.9, 5.4); ctx.stroke(); }
+  // la tête de profil : le front, le nez, la mâchoire du haut
+  ctx.fillStyle = degrade(-11, 3, "#f0d49e", "#bd925c"); ctx.beginPath(); ctx.moveTo(5.6, -10); ctx.quadraticCurveTo(10, -12, 13, -8.4); ctx.lineTo(18.4, -5.6); ctx.quadraticCurveTo(19.8, -4.4, 18.8, -1.4); ctx.lineTo(12.6, -.8); ctx.lineTo(12, 3.8); ctx.quadraticCurveTo(7.4, 4.6, 6, 1); ctx.closePath(); ctx.fill();
+  // la gueule, et la mâchoire du bas
+  poly([[12, -1], [18.2, -1.6], [16.8, 4.6], [11.6, 3.6]], "#2a1206");
+  ctx.fillStyle = "#c79c64"; ctx.beginPath(); ctx.moveTo(9.4, 2.6); ctx.lineTo(16.6, 3.8); ctx.quadraticCurveTo(17.4, 5.8, 15, 6.2); ctx.quadraticCurveTo(10.6, 6.4, 8.6, 4.4); ctx.closePath(); ctx.fill();
+  poly([[16.6, -1.5], [17.8, -1.6], [17, .9]], "#f6eed8"); poly([[14.9, 3.6], [16.2, 3.8], [15.8, 1.8]], "#f6eed8");
+  // l'oreille, l'œil souligné de noir, le nez, les moustaches gravées
+  ctx.fillStyle = "#b08550"; ovale(6.6, -10.4, 1.9, 2.3, -.4); ctx.fillStyle = "#6e4826"; ovale(6.8, -10.2, .9, 1.3, -.4);
+  ctx.fillStyle = "#1e0e06"; ovale(12.2, -6.2, 1.7, .95, .25); ctx.fillStyle = "#f0bc48"; rond(12.5, -6.2, .65); trait([[10.8, -6.2], [9.2, -5.2]], "#1e0e06", .5);
+  ctx.fillStyle = "#6a4020"; ovale(18.4, -5, 1.1, .8, .4);
+  for (let k = 0; k < 3; k++) trait([[16.8, -3.4 + k * .7], [13.6, -3.6 + k * 1]], "rgba(80,46,18,.5)", .3);
   ctx.restore();
 }
 // une des cinq pierres taillées qui bouchent le tunnel
@@ -1840,22 +1942,28 @@ function pierreMur(x, y, w, h, n) {
   ctx.fillStyle = degrade(y, y + h, "#d8b47a", "#9a7444"); ctx.fillRect(x, y, w, h);
   ctx.fillStyle = "rgba(255,244,220,.3)"; ctx.fillRect(x, y, w, 1.4); ctx.fillStyle = "rgba(40,20,8,.45)"; ctx.fillRect(x + w - 1.2, y, 1.2, h); ctx.fillRect(x, y + h - 1, w, 1);
   ctx.strokeStyle = "rgba(90,60,30,.35)"; ctx.lineWidth = .3; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.moveTo(x + 2 + k * 3, y + 3); ctx.lineTo(x + 1 + k * 3, y + h - 4); ctx.stroke(); }   // les traces du ciseau
-  ctx.fillStyle = "rgba(70,40,16,.75)"; ctx.font = "bold 5.6px Georgia, serif"; ctx.textAlign = "center"; ctx.fillText(String(n), x + w / 2, y + h / 2 + 2); ctx.textAlign = "left";
+  for (const [cx, cy, sx, sy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x + w, y + h, -1, -1], [x, y + h, 1, -1]]) { const e = .7 + bruit(n * 5 + cx + cy) * 1.5; poly([[cx, cy], [cx + sx * e, cy], [cx, cy + sy * e]], "#2a180a"); }   // les coins ébréchés
+  // le numéro, en chiffres égyptiens : une barre par unité, en rangées de trois au plus (4 = 2 + 2, 5 = 3 + 2), gravées dans la pierre
+  const rangees = n <= 3 ? [n] : n === 4 ? [2, 2] : [3, 2], hb = rangees.length > 1 ? 6 : 8, pas = 2.7;
+  rangees.forEach((nb, j) => { const yb = y + h / 2 + (j - (rangees.length - 1) / 2) * (hb + 1.8) - hb / 2;
+    for (let k = 0; k < nb; k++) { const xb = x + w / 2 + (k - (nb - 1) / 2) * pas; trait([[xb + .4, yb + .4], [xb + .4, yb + hb + .4]], "rgba(255,244,220,.55)", 1.2); trait([[xb, yb], [xb, yb + hb]], "#4a2810", 1.2); } });
 }
 const descenteBloc = P => SAL.haut + (SAL.bas - SAL.haut) * Math.min(1, P.bloc);
 function decorBloc(P, t) {
   if (P.entree) { decorEntree(P, t); return; }
-  ctx.drawImage(fondPeint("salleBloc8", peindreSalleBloc), 0, 0, L, H);
+  ctx.drawImage(fondPeint("salleBloc9", peindreSalleBloc), 0, 0, L, H);
   const D = SAL.porte, pw = (L - D.x) / NB_PIERRES, [lx, ly] = SAL.lion;
-  // le rai de soleil qui tombe de l'ouverture du puits, en biais, et la poussière qui y danse
-  ctx.save(); ctx.globalCompositeOperation = "lighter";
-  const gr = ctx.createLinearGradient(150, 0, 96, SAL.sol); gr.addColorStop(0, "rgba(255,226,150,.28)"); gr.addColorStop(1, "rgba(255,226,150,.04)");
-  ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(132, 0); ctx.lineTo(172, 0); ctx.lineTo(130, SAL.sol); ctx.lineTo(84, SAL.sol); ctx.fill();
+  // le rai de soleil : il passe par la fente qui reste à gauche de la dalle, s'élargit et s'adoucit en descendant
+  ctx.save(); ctx.beginPath(); ctx.rect(SAL.mg, 0, SAL.md - SAL.mg, SAL.sol); ctx.clip(); ctx.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 5; k++) { const e = k * 2.4, g = ctx.createLinearGradient(0, 0, 0, SAL.sol); g.addColorStop(0, "rgba(255,226,150,.085)"); g.addColorStop(1, "rgba(255,214,130,.02)"); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(62 + e * .6, 0); ctx.lineTo(81 - e * .6, 0); ctx.lineTo(128 - e, SAL.sol); ctx.lineTo(86 + e, SAL.sol); ctx.fill(); }
   ctx.restore();
-  for (let k = 0; k < 18; k++) { const u = bruit(k + 80), y = (bruit(k + 81) * SAL.sol + t * (.1 + u * .1)) % SAL.sol, x = 150 - y * .32 + (u - .5) * 30 + Math.sin(t / 25 + k) * 2; ctx.fillStyle = `rgba(255,236,190,${.25 + .25 * Math.sin(t / 10 + k)})`; rond(x, y, .5); }
-  // la torche, au-dessus du tunnel
-  { const x = D.x - 8, y = D.y - 22, f = Math.sin(t / 3) * .6 + Math.sin(t / 1.7) * .4, g = ctx.createRadialGradient(x, y, 1, x, y, 38); g.addColorStop(0, "rgba(255,170,80,.4)"); g.addColorStop(1, "rgba(255,140,60,0)"); ctx.fillStyle = g; ctx.fillRect(x - 38, y - 38, 76, 76);
-    ctx.fillStyle = "#5a3a1e"; ctx.fillRect(x - .8, y + 2, 1.6, 8); ctx.fillStyle = "rgba(255,120,40,.95)"; ovale(x, y - 1 - f * .4, 2.2, 3.4 + f); ctx.fillStyle = "rgba(255,226,130,.95)"; ovale(x, y, 1, 1.8); }
+  for (let k = 0; k < 18; k++) { const u = bruit(k + 80), y = (bruit(k + 81) * SAL.sol + t * (.1 + u * .1)) % SAL.sol, x = 72 + y * .23 + (u - .5) * (14 + y * .12) + Math.sin(t / 25 + k) * 1.5; ctx.fillStyle = `rgba(255,236,190,${.25 + .25 * Math.sin(t / 10 + k)})`; rond(x, y, .5); }
+  // la torche, dans son support de bronze, contre le mur du fond : sa lumière danse sur les reliefs
+  { const x = D.x - 10, y = D.y - 16, f = Math.sin(t / 3) * .6 + Math.sin(t / 1.7) * .4, R = 62 + f * 3; ctx.save(); ctx.beginPath(); ctx.rect(SAL.mg, 0, L, SAL.sol); ctx.clip(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(x, y, 1, x, y, R); g.addColorStop(0, "rgba(255,160,70,.5)"); g.addColorStop(.4, "rgba(255,130,50,.2)"); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R); ctx.restore();
+    ctx.fillStyle = "#2c1a0c"; ctx.fillRect(x - 2.6, y + 8, 5.2, 1.6); poly([[x - 1.8, y + 2], [x + 1.8, y + 2], [x + .7, y + 12], [x - .7, y + 12]], "#6a4422"); ctx.fillStyle = "#c08a3a"; ctx.fillRect(x - 2.2, y + 1.4, 4.4, 1.4);
+    ctx.fillStyle = "rgba(255,110,36,.95)"; ctx.beginPath(); ctx.moveTo(x - 2.6, y + 1); ctx.quadraticCurveTo(x - 3 + f, y - 4, x + f, y - 8 - f); ctx.quadraticCurveTo(x + 3 + f, y - 3, x + 2.6, y + 1); ctx.closePath(); ctx.fill(); ctx.fillStyle = "rgba(255,226,130,.95)"; ovale(x + f * .3, y - 1.4, 1.2, 2.6); }
+  // le jour, au bout du tunnel : il grandit à chaque pierre qui tombe
+  { const u = P.otees / NB_PIERRES; ctx.save(); ctx.beginPath(); ctx.rect(D.x, D.y - 2, D.w, D.h + 2); ctx.clip(); const g = ctx.createLinearGradient(L, 0, D.x, 0); g.addColorStop(0, `rgba(255,236,170,${u ? .7 + .3 * u : 0})`); g.addColorStop(.5, `rgba(255,196,96,${u ? .35 + .4 * u : 0})`); g.addColorStop(1, `rgba(230,130,50,${.5 * u})`); ctx.fillStyle = g; ctx.fillRect(D.x, D.y - 2, D.w, D.h + 2); ctx.restore(); }
   // les cinq pierres du tunnel, de 5 (contre le puits) à 1 (au bout) ; elles s'effondrent de la 1 à la 5
   for (let i = 0; i < NB_PIERRES; i++) {
     const rang = NB_PIERRES - 1 - i, x = D.x + i * pw;
@@ -1880,8 +1988,8 @@ function decorBloc(P, t) {
   if (bouge) for (let k = 0; k < 6; k++) { const u = ((t * .04 + k / 6) % 1); ctx.fillStyle = `rgba(220,200,170,${.5 * (1 - u)})`; rond(k % 2 ? xb + 1 : xb + bw - 1, yb + hb + u * 30, .5); }
   // la tête de lion et le sable qui jaillit de sa gueule, en arc, et s'entasse
   teteLion(lx, ly);
-  if (bouge) { ctx.strokeStyle = "rgba(226,192,122,.55)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(lx + 14, ly + 5); ctx.quadraticCurveTo(lx + 21, ly + 8, lx + 22, SAL.sol); ctx.stroke();
-    for (let k = 0; k < 26; k++) { const u = ((t * .03 + k / 26) % 1), x = lx + 14 + 8 * Math.sqrt(u) + (bruit(k) - .5) * 1.6, y = ly + 5 + (SAL.sol - ly - 5) * u * u; ctx.fillStyle = k % 4 ? "#e8c880" : "#fff0c0"; rond(x, y, .5); } }
+  if (bouge) { ctx.strokeStyle = "rgba(226,192,122,.55)"; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(lx + 16, ly + 2); ctx.quadraticCurveTo(lx + 21, ly + 6, lx + 22, SAL.sol); ctx.stroke();
+    for (let k = 0; k < 26; k++) { const u = ((t * .03 + k / 26) % 1), x = lx + 16 + 6 * Math.sqrt(u) + (bruit(k) - .5) * 1.6, y = ly + 2 + (SAL.sol - ly - 2) * u * u; ctx.fillStyle = k % 4 ? "#e8c880" : "#fff0c0"; rond(x, y, .5); } }
   const tas = Math.min(1, P.bloc + P.tas);
   ctx.fillStyle = degrade(SAL.sol - 16, SAL.sol, "#e2c07a", "#b8904a"); ctx.beginPath(); ctx.moveTo(SAL.mg, SAL.sol); ctx.quadraticCurveTo(lx + 22, SAL.sol - 3 - 16 * tas, lx + 40 + 34 * tas, SAL.sol); ctx.fill();
   ctx.fillStyle = "rgba(255,244,210,.5)"; for (let k = 0; k < 8; k++) rond(SAL.mg + 6 + bruit(k + 90) * (24 + 30 * tas), SAL.sol - 1 - bruit(k + 91) * 8 * tas, .4);
@@ -1891,24 +1999,28 @@ function decorBloc(P, t) {
   ctx.save(); ctx.translate(gx, gy); ctx.rotate(pente * 1.05); ctx.scale(SAL.ech, SAL.ech);
   if (P.ecrase) { const e = Math.max(.35, 1 - P.ecrase / 10); ctx.scale(1 + (1 - e) * .8, e); }
   dessinerCrapaud({ x: -HW / 2, y: -HH, auSol: !P.glisse || P.glisse > GLISSE.conduit, dir: 1, vx: P.sortie ? 1 : 0, vy: P.glisse && P.glisse <= GLISSE.conduit ? 2 : 0 }, t); ctx.restore();
-  // la jauge du danger : la place qui reste sous la dalle
-  if (!P.sortie && !P.glisse) { const reste = 1 - Math.min(1, P.bloc); ctx.fillStyle = "rgba(20,12,6,.65)"; arrondi(8, 8, 46, 6, 2); ctx.fill(); ctx.fillStyle = reste > .3 ? "#7aa844" : "#d8503a"; ctx.fillRect(9, 9, 44 * reste, 4); }
+  // le danger : une échelle gravée dans le mur, le long de la rainure ; le repère d'or descend avec la dalle (tout en bas de l'échelle : elle touche le crapaud)
+  if (!P.sortie && !P.glisse) {
+    const y0 = SAL.haut + hb, y1 = SAL.bas + hb, xe = SAL.md + 5, bas = D.y - 16;
+    for (let k = 0; k <= 10; k++) { const u = k / 10, y = y0 + (bas - y0) * u; trait([[xe, y], [xe + (k % 5 ? 3 : 5.5), y]], u > .7 ? "#8e2a18" : "rgba(60,32,10,.75)", .8); }
+    const ym = y0 + (bas - y0) * Math.min(1, (yb + hb - y0) / (y1 - y0)), rouge = P.bloc > .7; poly([[xe - 1, ym], [xe + 8, ym - 2.6], [xe + 8, ym + 2.6]], rouge && t % 16 < 8 ? "#ff6a48" : "#f0c050"); ctx.strokeStyle = "rgba(60,30,8,.8)"; ctx.lineWidth = .4; ctx.stroke();
+    if (rouge) { const a = (P.bloc - .7) / .3 * (.22 + .1 * Math.sin(t / 5)), g = ctx.createRadialGradient(L / 2, H / 2, 60, L / 2, H / 2, 150); g.addColorStop(0, "rgba(200,30,10,0)"); g.addColorStop(1, `rgba(200,30,10,${a})`); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H); }
+  }
   // le cadre sombre, pour l'ambiance
-  const v = ctx.createRadialGradient(L / 2, H / 2, 70, L / 2, H / 2, 160); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.5)"); ctx.fillStyle = v; ctx.fillRect(0, 0, L, H);
+  const v = ctx.createRadialGradient(L / 2, H / 2, 70, L / 2, H / 2, 160); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.42)"); ctx.fillStyle = v; ctx.fillRect(0, 0, L, H);
 }
 // ------------------------------------------------------------
 // L'ARRIVÉE DANS LA GRANDE PYRAMIDE : vue à hauteur de crapaud, la grande galerie de Khéops, en perspective à un point
 // de fuite (ses murs se resserrent en sept gradins vers le plafond). Le chacal y attend à mi-pente, entre deux torches,
 // et annonce l'enjeu ; puis le sol gronde, la dalle bascule… et le crapaud glisse au fond du puits.
 // ------------------------------------------------------------
-const GAL = { fuite: [120, 62], loin: .16 };
-const ENTREE_PU = { fondu: 24, entre: 16, sauts: 5, saut: 22, l1: 130, l2: 265, l3: 400, gronde: 510, cri: 516, chute: 532, fin: 585 };
-const POS_CRAPAUD_GAL = [1.08, .68];   // d'où il entre (au bord de l'image) et où il s'arrête, en profondeur
-const REPLIQUES_PU = [
-  ["l1", "chacal", "« Nous voici dans la grande pyramide, petit crapaud. Cette galerie monte vers la chambre du roi. »"],
-  ["l2", "chacal", "« Mais nous, nous allons tout en bas : sous la pyramide coule le fleuve de la nuit, et c'est là que t'attend la barque du soleil. »"],
-  ["l3", "chacal", "« Les bâtisseurs ont fermé les passages par des herses de granit : pour passer, il faudra calculer vite. Avance… et regarde où tu poses les pattes ! »"],
-  ["cri", "crapaud", "« Euh… pourquoi le sol tremble ? Aaaah ! »"]
+const GAL = { fuite: [120, 62], loin: .16, pres: 2.6, pas: .62, avance: 6 };   // pres : les murs sortent largement du cadre ; avance : le chemin parcouru par la caméra, en blocs
+const ENTREE_PU = { fondu: 24, entre: 16, sauts: 7, saut: 20, l1: 92, l2: 174, gronde: 238, cri: 244, chute: 276, fin: 329 };
+const POS_CRAPAUD_GAL = [1.08, .62];   // d'où il entre (au bord de l'image) et où il s'arrête, en profondeur
+const REPLIQUES_PU = [                  // très court, et seulement dans les bulles de la scène : rien à lire à côté
+  ["l1", "chacal", "« La barque du soleil t'attend, tout en bas. »"],
+  ["l2", "chacal", "« Pour passer, calcule vite ! »"],
+  ["cri", "crapaud", "« Le sol tremble… Aaaah ! »"]
 ];
 // la coupe de la galerie, au premier plan : les banquettes, les murs, les sept gradins, le plafond étroit
 function profilGalerie() {
@@ -1919,47 +2031,56 @@ function profilGalerie() {
 }
 const versFuite = ([x, y], f) => [GAL.fuite[0] + (x - GAL.fuite[0]) * f, GAL.fuite[1] + (y - GAL.fuite[1]) * f];
 function peindreGalerie() {
-  const [vx, vy] = GAL.fuite, R = profilGalerie();
+  const [vx, vy] = GAL.fuite, R = profilGalerie(), R0 = R.map(p => versFuite(p, GAL.pres));
   ctx.fillStyle = "#0c0906"; ctx.fillRect(0, 0, L, H);
   // chaque face : du premier plan jusqu'au fond, de plus en plus sombre
   for (let i = 0; i < R.length; i++) {
-    const a = R[i], b = R[(i + 1) % R.length], a2 = versFuite(a, GAL.loin), b2 = versFuite(b, GAL.loin);
+    const a = R0[i], b = R0[(i + 1) % R.length], a2 = versFuite(R[i], GAL.loin), b2 = versFuite(R[(i + 1) % R.length], GAL.loin);
     const horiz = a[1] === b[1], dessous = horiz && a[1] < vy, sol = horiz && a[1] > vy;
     const base = sol ? [120, 96, 66] : dessous ? [70, 56, 40] : [150, 122, 86];
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], g = ctx.createLinearGradient(m[0], m[1], vx, vy);
-    g.addColorStop(0, `rgb(${base.join(",")})`); g.addColorStop(.75, `rgb(${base.map(c => c * .3 | 0).join(",")})`); g.addColorStop(1, "rgb(14,10,8)");
+    g.addColorStop(0, `rgb(${base.join(",")})`); g.addColorStop(.6, `rgb(${base.map(c => c * .92 | 0).join(",")})`); g.addColorStop(.9, `rgb(${base.map(c => c * .3 | 0).join(",")})`); g.addColorStop(1, "rgb(14,10,8)");
     ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...b2); ctx.lineTo(...a2); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "rgba(20,14,8,.5)"; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...a2); ctx.stroke();   // les arêtes fuient vers le point de fuite
   }
-  // les joints des blocs : des anneaux de plus en plus serrés vers le fond (la perspective)
-  for (let i = 1; i < 9; i++) {
-    const f = 1 / (1 + i * .62); ctx.strokeStyle = `rgba(20,14,8,${.45 - i * .03})`; ctx.lineWidth = .5;
-    ctx.beginPath(); R.forEach((p, k) => { const q = versFuite(p, f); k ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath(); ctx.stroke();
-  }
-  // les rainures des banquettes, où l'on calait les poutres : de petites encoches régulières
-  for (let i = 1; i < 9; i++) { const f = 1 / (1 + (i - .5) * .62); for (const x of [36, 204]) { const [ex, ey] = versFuite([x, 168], f); ctx.fillStyle = "rgba(10,8,6,.55)"; ctx.fillRect(ex - 2 * f, ey - 1.6 * f, 4 * f, 2.4 * f); } }
   // le fond : le noir, et une lueur très loin, en haut de la pente
   const fond = R.map(p => versFuite(p, GAL.loin)); ctx.fillStyle = "#050403"; ctx.beginPath(); fond.forEach((q, k) => k ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); ctx.fill();
   const lu = ctx.createRadialGradient(vx, vy - 6, 0, vx, vy - 6, 10); lu.addColorStop(0, "rgba(255,200,120,.35)"); lu.addColorStop(1, "rgba(255,200,120,0)"); ctx.fillStyle = lu; ctx.fillRect(vx - 10, vy - 16, 20, 20);
 }
-const TORCHES_GAL = [[30, 140, .62], [210, 140, .62], [30, 140, .34], [210, 140, .34]].map(([x, y, f]) => [...versFuite([x, y], f), f]);
+// ce qui défile quand la caméra avance (cam, en blocs) : à « i » blocs devant nous, l'échelle est 1 / (1 + i × pas)
+const echelleGal = i => 1 / (1 + i * GAL.pas);
+function jointsGalerie(cam) {
+  const R = profilGalerie();
+  for (let k = Math.ceil(cam - 1); k < cam + 8; k++) {                   // les joints des blocs : des anneaux de plus en plus serrés vers le fond
+    const i = k - cam, f = echelleGal(i); ctx.strokeStyle = `rgba(20,14,8,${Math.min(.45, .45 - i * .04)})`; ctx.lineWidth = .5 * Math.min(1.6, Math.max(.8, f));
+    ctx.beginPath(); R.forEach((p, n) => { const q = versFuite(p, f); n ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath(); ctx.stroke();
+    const fe = echelleGal(i + .5); for (const x of [36, 204]) { const [ex, ey] = versFuite([x, 168], fe); ctx.fillStyle = "rgba(10,8,6,.55)"; ctx.fillRect(ex - 2 * fe, ey - 1.6 * fe, 4 * fe, 2.4 * fe); }   // les encoches des banquettes
+  }
+}
+function torchesGalerie(cam) {                                           // une paire tous les deux blocs ; les plus lointaines d'abord
+  const T = [];
+  for (let k = 5; k >= -4; k--) { const i = GAL.avance + 1 + k * 2 - cam; if (i < -.9 || i > 8) continue; const f = echelleGal(i); for (const x of [30, 210]) T.push([...versFuite([x, 140], f), f, x + k]); }
+  return T;
+}
 function decorEntree(P, t) {
   const f = P.entree, E = ENTREE_PU, chute = Math.max(0, (f - E.chute) / (E.fin - E.chute));
   const secousse = f > E.gronde ? Math.min(1, (f - E.gronde) / 30) * 1.6 : 0;
-  ctx.save(); ctx.translate((Math.random() - .5) * secousse, (Math.random() - .5) * secousse);
-  ctx.drawImage(fondPeint("galerie", peindreGalerie), 0, 0, L, H);
+  const marche = Math.min(1, Math.max(0, f - E.entre) / (E.sauts * E.saut)), cam = GAL.avance * marche * marche * (3 - 2 * marche), TORCHES_GAL = torchesGalerie(cam);
+  ctx.save(); const z = 1 + secousse * .0125; ctx.translate(L / 2 + (Math.random() - .5) * secousse, H / 2 + (Math.random() - .5) * secousse); ctx.scale(z, z); ctx.translate(-L / 2, -H / 2);   // un peu agrandi pendant la secousse : les bords restent hors du cadre
+  ctx.drawImage(fondPeint("galerie2", peindreGalerie), 0, 0, L, H);
+  jointsGalerie(cam);
   // les torches : la flamme, et la lumière qui danse sur la pierre
   ctx.save(); ctx.globalCompositeOperation = "lighter";
-  TORCHES_GAL.forEach(([x, y, k], i) => { const r = 46 * k * (1 + .08 * Math.sin(t / 3 + i * 2)), g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,170,80,.42)"); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); });
+  TORCHES_GAL.forEach(([x, y, k, i]) => { const r = 46 * k * (1 + .08 * Math.sin(t / 3 + i * 2)), g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,170,80,.42)"); g.addColorStop(1, "rgba(255,120,40,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); });
   ctx.restore();
-  TORCHES_GAL.forEach(([x, y, k], i) => { ctx.fillStyle = "#3a2614"; ctx.fillRect(x - .6 * k * 2, y, 1.2 * k * 2, 7 * k * 2); const h = 4 * k * 2 * (1 + .15 * Math.sin(t / 2 + i)); ctx.fillStyle = "#ffcf6a"; ovale(x, y - h * .4, 1.3 * k * 2, h * .6, 0); ctx.fillStyle = "#fff2c0"; ovale(x, y - h * .25, .6 * k * 2, h * .3, 0); });
+  TORCHES_GAL.forEach(([x, y, k, i]) => { ctx.fillStyle = "#3a2614"; ctx.fillRect(x - .6 * k * 2, y, 1.2 * k * 2, 7 * k * 2); const h = 4 * k * 2 * (1 + .15 * Math.sin(t / 2 + i)); ctx.fillStyle = "#ffcf6a"; ovale(x, y - h * .4, 1.3 * k * 2, h * .6, 0); ctx.fillStyle = "#fff2c0"; ovale(x, y - h * .25, .6 * k * 2, h * .3, 0); });
   // la poussière qui flotte dans la lumière
   for (let k = 0; k < 18; k++) { const x = 40 + bruit(k + 400) * 160 + Math.sin(t / 40 + k) * 4, y = 40 + ((bruit(k + 401) * 120 + t * .1 * (1 + bruit(k))) % 120); ctx.fillStyle = `rgba(255,220,160,${.12 + .1 * Math.sin(t / 9 + k)})`; rond(x, y, .5); }
   // le chacal, à mi-pente, tourné vers le crapaud ; il se retourne quand le sol gronde
-  const [jx, jy] = versFuite([120, 180], .46);
+  const fj = echelleGal(GAL.avance + 2.2 - cam), [jx, jy] = versFuite([120, 180], fj), ej = fj * 2.5;   // il attend plus loin : on s'approche de lui
   const dit = REPLIQUES_PU.filter(([k]) => f >= E[k]).pop(), parleChacal = dit && dit[1] === "chacal" && f < E.gronde;
-  ctx.save(); ctx.translate(jx, jy - (parleChacal ? Math.abs(Math.sin(t / 5)) * .5 : 0)); ctx.scale(1.15, 1.15); chacal(0, 0, t, false, f > E.gronde ? 1 : -1); ctx.restore();
-  ctx.fillStyle = "rgba(0,0,0,.35)"; ovale(jx, jy + .5, 10, 1.6, 0);
+  ctx.save(); ctx.translate(jx, jy - (parleChacal ? Math.abs(Math.sin(t / 5)) * .5 : 0)); ctx.scale(ej, ej); chacal(0, 0, t, false, f > E.gronde ? 1 : -1); ctx.restore();
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ovale(jx, jy + .5, 8.7 * ej, 1.4 * ej, 0);
   // le crapaud entre dans l'image par le bas et monte la galerie, de dos, en quelques bonds ; il s'arrête sur une dalle
   const [fa, fb] = POS_CRAPAUD_GAL, k = Math.max(0, f - E.entre), n = Math.min(E.sauts, k / E.saut), bond = Math.floor(n), u = n - bond;
   const fc = n >= E.sauts ? fb : fa + (fb - fa) * (bond + u) / E.sauts, haut = n >= E.sauts ? 0 : Math.sin(Math.PI * u);
@@ -1987,22 +2108,21 @@ function decorEntree(P, t) {
   // ce qui se dit : une bulle en haut de la galerie, avec sa pointe vers celui qui parle
   if (dit && f < E.chute + 20) {
     const [k, qui, txt] = dit, a = Math.min(1, (f - E[k]) / 8);
-    bulleGalerie(txt, qui === "chacal" ? [jx + 8, jy - 24] : [cx, cy - 12 * ech], a);
+    if (qui === "chacal") bulleGalerie(txt, [jx - 13 * ej, jy - 23.5 * ej], a); else bulleGalerie(txt, [cx, cy + 3], a, true);   // au-dessus de la tête du chacal ; sous le crapaud
   }
   // le fondu du début, et le noir après la chute
   const noir = Math.max(f < E.fondu ? 1 - f / E.fondu : 0, Math.min(1, Math.max(0, (f - E.chute - 14) / 30)));
   if (noir > 0) { ctx.fillStyle = `rgba(0,0,0,${noir})`; ctx.fillRect(0, 0, L, H); }
 }
-function bulleGalerie(txt, [px, py], a) {
-  ctx.save(); ctx.globalAlpha = a; ctx.font = "5.4px Georgia, serif";
-  const mots = txt.split(" "), lignes = [""], lw = 200;
-  for (const m of mots) { const essai = lignes[lignes.length - 1] ? lignes[lignes.length - 1] + " " + m : m; if (ctx.measureText(essai).width > lw) lignes.push(m); else lignes[lignes.length - 1] = essai; }
-  const h = 6 + lignes.length * 7, x = 120 - lw / 2 - 5, y = 6, w = lw + 10;
-  ctx.fillStyle = "rgba(248,238,212,.96)"; ctx.strokeStyle = "rgba(120,86,40,.9)"; ctx.lineWidth = .6;
-  ctx.beginPath(); ctx.roundRect(x, y, w, h, 3); ctx.fill(); ctx.stroke();
-  const bx = Math.max(x + 10, Math.min(x + w - 10, px)); ctx.beginPath(); ctx.moveTo(bx - 4, y + h - .3); ctx.lineTo(px, py); ctx.lineTo(bx + 4, y + h - .3); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(bx - 4, y + h); ctx.lineTo(px, py); ctx.lineTo(bx + 4, y + h); ctx.stroke();
-  ctx.fillStyle = "#3a2410"; ctx.textAlign = "center"; lignes.forEach((l, i) => ctx.fillText(l, 120, y + 9 + i * 7)); ctx.textAlign = "left";
+// une bulle tout près de celui qui parle : au-dessus de lui (ou dessous), avec une petite pointe
+function bulleGalerie(txt, [px, py], a, dessous = false) {
+  ctx.save(); ctx.globalAlpha = a; ctx.font = "bold 8.4px Georgia, serif";
+  const w = ctx.measureText(txt).width + 12, h = 16, x = Math.max(5, Math.min(L - 5 - w, px - w / 2)), y = dessous ? py + 8 : py - 8 - h, sens = dessous ? -1 : 1, bord = dessous ? y : y + h;
+  ctx.fillStyle = "rgb(248,238,212)"; ctx.strokeStyle = "rgba(120,86,40,.9)"; ctx.lineWidth = .6;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px - 4, bord - sens * .6); ctx.lineTo(px, py); ctx.lineTo(px + 4, bord - sens * .6); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(px - 4, bord); ctx.lineTo(px, py); ctx.lineTo(px + 4, bord); ctx.stroke();
+  ctx.fillStyle = "#3a2410"; ctx.textAlign = "center"; ctx.fillText(txt, x + w / 2, y + 11); ctx.textAlign = "left";
   ctx.restore();
 }
 // le crapaud vu de dos : le dos verruqueux, les deux bosses des yeux, les pattes arrière repliées (ou tendues pendant le bond)
@@ -2030,8 +2150,7 @@ function crapaudDeDos(x, base, ech, bond, t, tremble) {
   ctx.restore();
 }
 function bougerEntree(P) {
-  const f = ++P.entree, r = $("retour");
-  for (const [k, qui, txt] of REPLIQUES_PU) if (f === ENTREE_PU[k]) (r.querySelector(".replique") || (r.className = "ok", r.innerHTML = ""), r).insertAdjacentHTML("beforeend", `<div class="replique" style="animation:repliqueApres .4s both"><img src="${portrait(qui)}" alt=""><span>${txt}</span></div>`);
+  const f = ++P.entree;
   if (f > ENTREE_PU.entre && f <= ENTREE_PU.entre + ENTREE_PU.sauts * ENTREE_PU.saut && (f - ENTREE_PU.entre) % ENTREE_PU.saut === 1) son("saut");
   if (f === ENTREE_PU.gronde) son("rocher");
   if (f === ENTREE_PU.chute) son("vent");
@@ -2043,14 +2162,14 @@ function bougerBloc(P) {
   if (P.glisse) { ++P.glisse; if (P.glisse === 2) son("vent"); if (P.glisse === GLISSE.conduit) son("sable"); if (P.glisse >= GLISSE.sol + 4) { P.glisse = 0; afficherQuestion(); } return; }
   if (P.chute && ++P.chute.t >= 26) P.chute = null;
   if (P.sortie) { if (++P.sortie === 80) plateauFranchi(); return; }
-  if (P.ecrase) { if (++P.ecrase >= 40) { P.ecrase = 0; P.bloc = .2; } return; }
-  // le sable coule et le bloc descend, sauf quand on lit une correction ou entre deux questions
-  if (!question || suiteEnAttente || gardien.etat !== "questions") return;
+  if (P.ecrase) { if (++P.ecrase >= 40) { P.ecrase = 0; P.bloc = .2; apresErreur(); } return; }
+  // le sable coule et le bloc descend, sauf entre deux questions ou quand un écran couvre le jeu
+  if (!question || suiteEnAttente || gardien.etat !== "questions" || $("ecranJeu").classList.contains("visible")) return;
   P.bloc += 1 / (75 * 30) * (1 + P.otees * .1);
   if (P.bloc >= 1) {
     P.ecrase = 1; son("croc"); compterReponse(false);
-    if (P.otees > 0) { P.otees--; gardien.justes = Math.max(0, gardien.justes - 1); majCompteur(); }
-    messageTemple("La dalle est arrivée en bas : le crapaud s'est aplati de justesse ! Elle remonte un peu… mais une pierre est retombée dans le passage.", false);
+    const retombe = P.otees > 0; if (retombe) { P.otees--; gardien.justes = Math.max(0, gardien.justes - 1); majCompteur(); }
+    annoncerErreur(retombe ? "❌ Trop tard ! Une pierre retombe." : "❌ Trop tard !"); afficherQuestion();
   }
 }
 // ============================================================
@@ -2093,6 +2212,26 @@ function peindreSolPromenade() {
   ctx.fillStyle = "#6a8a34"; for (let x = 0; x < L; x += 3) ctx.fillRect(x, PROM.sol - 1.2, 2, 2 + bruit(x + 5) * 1.6);
   for (let k = 0; k < 6; k++) papyrus(20 + k * 40 + bruit(k + 70) * 14, PROM.sol + 1, 3, 8 + bruit(k + 71) * 5, k * 7, 0);
 }
+// « Waouh, t'es un maître ! » : Dory saute de joie et tournoie sur lui-même en l'air, trois tours, le temps de sa phrase, puis retombe dans une gerbe d'étoiles
+const VRILLE = { elan: .15, duree: 1.35, tours: 3, haut: 34, etoiles: .6 };
+const secBravo = P => P.bravoT ? (performance.now() - P.bravoT) / 1000 : Infinity;
+const enVrille = P => secBravo(P) < VRILLE.elan + VRILLE.duree + .2;
+const hauteurVrille = P => { const u = (secBravo(P) - VRILLE.elan) / VRILLE.duree; return u > 0 && u < 1 ? VRILLE.haut * 4 * u * (1 - u) : 0; };
+function dessinerDory(P, t) {
+  const G = P.guide, s = secBravo(P), u = (s - VRILLE.elan) / VRILLE.duree, h = hauteurVrille(P), cx = G.x + HW / 2, sol = G.y + HH, sens = G.dir || 1;
+  const crapaud = (c, f) => { ctx.save(); f(); crapaudTeinte({ dir: sens, vx: 0, vy: 0, ...c }, t, TEINTE_DORY); ctx.restore(); };
+  if (h) {
+    ctx.fillStyle = `rgba(0,0,0,${.35 - h / 160})`; ovale(cx, sol + .3, 6.4 - h / 10, 1);                                // son ombre reste au sol
+    const a = u * u * (3 - 2 * u) * VRILLE.tours * Math.PI * 2 * sens, cy = sol - h - 5;
+    for (let k = 0; k < 2; k++) { ctx.strokeStyle = `rgba(255,236,160,${.75 * Math.sin(u * Math.PI)})`; ctx.lineWidth = .8; ctx.beginPath(); ctx.arc(cx, cy, 11, a + k * Math.PI - 1.1, a + k * Math.PI); ctx.stroke(); }   // les traits du tourbillon
+    crapaud({ x: -HW / 2, y: 5 - HH, auSol: false }, () => { ctx.translate(cx, cy); ctx.rotate(a); });
+  } else {
+    const e = s < VRILLE.elan ? Math.sin(s / VRILLE.elan * Math.PI) : u >= 1 && u < 1.15 ? Math.sin((u - 1) / .15 * Math.PI) : 0;      // il se tasse avant de sauter, et en retombant
+    crapaud({ x: -HW / 2, y: -HH, auSol: true, vx: e ? 0 : G.vx }, () => { ctx.translate(cx, sol); ctx.scale(1 + e * .2, 1 - e * .28); });
+  }
+  const r = (s - VRILLE.elan - VRILLE.duree) / VRILLE.etoiles;
+  if (r > 0 && r < 1) for (let k = 0; k < 7; k++) { const a = Math.PI * (1 + (k + .5) / 7), d = 5 + r * 16, x = cx + Math.cos(a) * d, y = sol - 2 + Math.sin(a) * d * .8, q = 2 * (1 - r); for (const b of [0, .785, 1.571, 2.356]) trait([[x - Math.cos(b) * q, y - Math.sin(b) * q], [x + Math.cos(b) * q, y + Math.sin(b) * q]], `rgba(255,214,90,${1 - r * .5})`, .55); }
+}
 function decorPromenade(P, t) {
   const d = P.dist, bande = (cle, fn, v) => { const img = fondPeint(cle, fn), o = -modL(d * v); ctx.drawImage(img, o, 0, L + .6, H); ctx.drawImage(img, o + L - .3, 0, L + .3, H); };   // un léger recouvrement : pas de fente au raccord
   ctx.drawImage(fondPeint("promCiel", peindreCielPromenade), 0, 0, L, H);
@@ -2107,14 +2246,15 @@ function decorPromenade(P, t) {
   else if (P.scene) sceneIbis(P, t);
   // le crapaud du ponton, qui marche avec toi
   const G = P.guide;
-  ctx.save(); ctx.filter = "hue-rotate(70deg) saturate(.8)"; dessinerCrapaud({ x: G.x, y: G.y, auSol: true, dir: 1, vx: G.vx, vy: 0 }, t); ctx.restore();
+  dessinerDory(P, t);
   // sa bulle : « ? » pendant sa question, Dory (🐠) quand on s'est trompé
-  const bravo = P.bravoT && performance.now() - P.bravoT < 2500, coucou = P.scene && P.scene.s > SCENE_IBIS.envol - .6;
-  if (gardien.etat === "questions" || bravo || coucou) {
-    const txt = coucou ? "👋" : gardien.etat !== "questions" ? "👑" : suiteEnAttente ? "🐠" : "?";
-    ctx.font = txt === "?" ? "bold 8px Georgia, serif" : "7px sans-serif"; const w = Math.max(12, ctx.measureText(txt).width + 8), bx = Math.max(2, Math.min(L - w - 2, G.x + 4));
-    ctx.fillStyle = "rgba(255,250,235,.95)"; arrondi(bx, G.y - 15, w, 10, 4); ctx.fill(); poly([[G.x + 7, G.y - 5], [G.x + 11, G.y - 5], [G.x + 9, G.y - 2]], "rgba(255,250,235,.95)");
-    ctx.fillStyle = "#3a2410"; ctx.textAlign = "center"; ctx.fillText(txt, bx + w / 2, G.y - 7); ctx.textAlign = "left";
+  const bravo = P.bravoT && performance.now() - P.bravoT < 2500 && !P.qui, coucou = P.scene && P.scene.s > SCENE_IBIS.envol - .6;
+  const qui = quiParle(P);
+  if (gardien.etat === "questions" || bravo || coucou || qui) {
+    const txt = qui ? "C'est qui, lui ?" : coucou ? "👋" : gardien.etat !== "questions" ? "👑" : suiteEnAttente ? "🐠" : "?";
+    ctx.font = txt === "?" || qui ? "bold 8px Georgia, serif" : "7px sans-serif"; const w = Math.max(12, ctx.measureText(txt).width + 8), bx = Math.max(2, Math.min(L - w - 2, G.x + 4)), by = G.y - 15 - hauteurVrille(P);
+    ctx.fillStyle = "rgba(255,250,235,.95)"; arrondi(bx, by, w, 10, 4); ctx.fill(); poly([[G.x + 7, by + 10], [G.x + 11, by + 10], [G.x + 9, by + 13]], "rgba(255,250,235,.95)");
+    ctx.fillStyle = "#3a2410"; ctx.textAlign = "center"; ctx.fillText(txt, bx + w / 2, by + 8); ctx.textAlign = "left";
   }
 }
 // le portrait de celui qui parle (le crapaud guide ou l'ibis), dessiné une fois pour toutes
@@ -2149,7 +2289,7 @@ const OUBLIS = [
 ];
 function qOubli() {
   const libres = OUBLIS.filter(o => !dejaPosees.has(o[0])), [def, choix] = libres.length ? libres[Math.floor(Math.random() * libres.length)] : OUBLIS[0];
-  dejaPosees.add(def);
+  dejaPosees.add(def); voixDory();
   // ce qu'on peut lui répondre : des répliques, toutes sur le même ton
   const ton = [["« Ça ? C'est %s ! »", "« Ça ? Ce sont %s ! »"], ["« Facile : c'est %s. »", "« Facile : ce sont %s. »"], ["« Voyons… c'est %s. »", "« Voyons… ce sont %s. »"]][Math.floor(Math.random() * 3)],
         dire = c => ton[c.startsWith("des ") ? 1 : 0].replace("%s", c);
@@ -2157,7 +2297,9 @@ function qOubli() {
 }
 // La fin du plateau : l'ibis se pose devant vous. Dory se présente (« Bonjour, moi c'est Dory ! »),
 // l'ibis soupire (« tu me l'as dit ce matin »), puis il t'emporte voir l'oie. Le temps de la scène est en secondes.
-const SCENE_IBIS = { pose: 1.2, dory: 1.4, ibis1: 3.6, ibis2: 6, saisit: 10, envol: 10.6, fin: 13.4 };   // l'ibis vole jusqu'à vous, se pose devant, puis t'emporte
+const SCENE_IBIS = { pose: 1.2, dory: 1.4, ibis1: 3, ibis2: 6.2, choix: 9.7, saisit: 13, envol: 13.6, salut: 14.7, fin: 17.8, replique: 2.4 };   // calé sur les voix ; replique : combien de temps avant de te saisir l'ibis réagit à ta réponse
+// la voix à lancer à ce moment de la scène : [temps, voix]
+const voixScene = S => [[SCENE_IBIS.dory, "dory"], [SCENE_IBIS.ibis1, "matin"], [SCENE_IBIS.ibis2, "boulet"], ...(S.repondu ? [[SCENE_IBIS.saisit - SCENE_IBIS.replique, S.lourd ? "lourd" : "leger"], [SCENE_IBIS.salut, "salut"]] : [])];
 function bulleBoulet(ix, iy) {
   const w = 16, bx = Math.max(2, Math.min(L - w - 2, ix - w / 2)), by = iy - 37;
   ctx.fillStyle = "rgba(255,250,235,.95)"; arrondi(bx, by, w, 11, 4); ctx.fill(); poly([[ix - 2, iy - 26], [ix + 2, iy - 26], [ix, iy - 22]], "rgba(255,250,235,.95)");
@@ -2180,17 +2322,44 @@ function sceneIbis(P, t) {
     dessinerCrapaud({ x: x - 6, y: y + 2, auSol: false, dir: 1, vx: 0, vy: 1 }, t); }   // le vrai crapaud, dans les pattes de l'ibis
   if (vol) ailes(x, y - 3);
   ibis(x, y, sc, s > T.pose && s < T.saisit ? 0 : t, 0, dir);
+  if (s > T.salut) {                                                     // en plein vol, il se retourne vers Dory : la bulle le suit sans sortir de l'image
+    const txt = "Salut Dory, on t'aime !"; ctx.save(); ctx.globalAlpha = Math.min(1, (s - T.salut) / .2); ctx.font = "bold 8px Georgia, serif";
+    const w = ctx.measureText(txt).width + 10, px = Math.min(L - 8, x), bx = Math.max(3, Math.min(L - w - 3, x - w / 2)), by = Math.max(4, Math.min(y + 14, H - 16));
+    ctx.fillStyle = "rgba(255,250,235,.96)"; arrondi(bx, by, w, 13, 4); ctx.fill(); poly([[px - 3, by + .5], [px + 3, by + .5], [px, by - 4]], "rgba(255,250,235,.96)"); ctx.fillStyle = "#3a2410"; ctx.textAlign = "center"; ctx.fillText(txt, bx + w / 2, by + 9.3); ctx.restore();
+  }
 }
 // l'aparté comique : en gros plan, l'ibis s'arrache les plumes — « Ils me font peur, les deux ! »
 // Elle s'ouvre après une mauvaise réponse : l'ibis quitte son champ, au loin, et apparaît en gros plan (sans bulle).
-const peurEnCours = P => { if (!P.peurT || P.scene) return false; const sec = (performance.now() - P.peurT) / 1000 - .5; return sec >= 0 && sec <= 3; };
+// L'enchaînement, en secondes après l'erreur : Dory finit sa phrase, l'ibis sursaute et s'envole, puis le gros plan et sa voix.
+const PEUR = { envol: 2, plan: 3.5, voix: 3.7, fin: 6.5 };
+const secPeur = P => P.peurT && !P.scene ? (performance.now() - P.peurT) / 1000 : Infinity;
+const aparteEnCours = P => secPeur(P) < PEUR.fin;                           // Dory ou l'ibis parle encore : la suite attend son tour
+const peurEnCours = P => aparteEnCours(P) && secPeur(P) >= PEUR.envol;      // l'ibis a quitté son champ
+const placeVignette = P => Math.max(4, Math.min(L - 78, ibisFond(P)[0] - 37));
+function lancerPeur(P) {
+  const t = P.peurT = performance.now(), puis = (sec, fn) => setTimeout(() => { if (P.peurT === t && !P.scene && niv && niv.sorte === "promenade") fn(); }, sec * 1000);
+  voix("toiAussi"); puis(PEUR.envol, () => son("vent")); puis(PEUR.voix, () => voix("peur"));
+}
+function envolPeur(P, t, s) {                                              // il sursaute, puis monte vers nous à grands coups d'ailes, en perdant ses plumes
+  const [x0, y0] = ibisFond(P), u = Math.max(0, Math.min(1, (s - .3) / (PEUR.plan - PEUR.envol - .3))), e = u * u * (3 - 2 * u);
+  const trajet = e => [x0 + (placeVignette(P) + 37 - x0) * e + Math.sin(e * Math.PI * 3) * 7, y0 + (48 - y0) * e], [x, y] = trajet(e), saut = u ? 0 : Math.sin(s / .3 * Math.PI) * 5, z = 1 + e * 1.7, b = Math.sin(t * 1.1) * 6;
+  for (let k = 0; k < 10; k++) { const ne = .08 + k * .09, age = (e - ne) * 1.6; if (age <= 0) continue;                       // les plumes semées en route
+    const [px, py] = trajet(ne); ctx.save(); ctx.translate(px + Math.sin(age * 7 + k) * 5, py + age * 26); ctx.rotate(Math.sin(age * 6 + k)); ctx.globalAlpha = Math.max(0, 1 - age * .5); ctx.fillStyle = "#fffaf0"; ovale(0, 0, 3, 1, 0); trait([[-3.4, 0], [3.4, 0]], "#b8a890", .35); ctx.restore(); }
+  ctx.save(); ctx.translate(x, y - saut); ctx.scale(z, z); ctx.rotate(Math.sin(t * .9) * .12);
+  if (u) poly([[0, -2], [-5, -6 - b], [-11, -5 - b * 1.3], [-5, 0]], "#ded6c6");
+  ibis(0, 0, 1, 0);
+  if (u) { poly([[2, -2], [-1, -8 - b], [-7, -9 - b * 1.4], [-3, -1]], "#ffffff"); poly([[-1, -8 - b], [-7, -9 - b * 1.4], [-5, -6 - b]], "#1e1a18"); }
+  ctx.restore();
+  if (s < .55) { ctx.fillStyle = "#c8321e"; ctx.font = "bold 13px Georgia, serif"; ctx.textAlign = "center"; ctx.fillText("!", x + 4, y - saut - 11); ctx.textAlign = "left"; }
+}
 function apartéIbis(P, t) {
   if (!peurEnCours(P)) return;
-  const sec = (performance.now() - P.peurT) / 1000 - .5;
-  const v = Math.min(1, sec / .3, (3 - sec) / .3);
+  if (secPeur(P) < PEUR.plan) { envolPeur(P, t, secPeur(P) - PEUR.envol); return; }
+  const sec = secPeur(P) - PEUR.plan, v = Math.max(0, Math.min(1, sec / .2, (PEUR.fin - PEUR.plan - sec) / .3)), ouvre = Math.min(1, .4 + sec * 2.4);   // la vignette s'ouvre là où il est monté
   ctx.save(); ctx.globalAlpha = v;
   // une petite vignette dans le ciel, du côté opposé à l'ibis : on voit toujours les deux crapauds en dessous
-  const [ix] = ibisFond(P), k = .5, vx = Math.max(4, Math.min(L - 78, ix - 37)), vy = 4;   // à l'aplomb de l'endroit où il picorait
+  const k = .5, vx = placeVignette(P), vy = 4;   // à l'aplomb de l'endroit où il picorait
+  ctx.translate(vx + 37, 40.5); ctx.scale(ouvre, ouvre); ctx.translate(-vx - 37, -40.5);
   ctx.translate(vx - 46 * k, vy - 16 * k); ctx.scale(k, k);
   ctx.fillStyle = degrade(22, 158, "#f6e7c4", "#e8cf9c"); arrondi(46, 16, 148, 146, 8); ctx.fill();
   ctx.strokeStyle = "#8f3f17"; ctx.lineWidth = 1.4; arrondi(46, 16, 148, 146, 8); ctx.stroke();
@@ -2237,7 +2406,21 @@ function repondreIbis(oui) {
   const r = $("retour"), c = r.querySelector(".replique-choix"); if (c) c.remove();
   r.insertAdjacentHTML("beforeend", `<div class="replique"><img src="${portrait("crapaud")}" alt=""><span>${oui ? "« Oui. »" : "« Non. »"}</span></div>`
     + `<div class="replique" style="animation:repliqueApres .4s .8s both"><img src="${portrait("ibis")}" alt=""><span>${oui ? "« Ça va faire lourd… »" : "« Ça fera plus léger ! »"}</span></div>`);
-  S.s = SCENE_IBIS.saisit - 2.6; S.t0 = performance.now() - S.s * 1000;
+  S.s = SCENE_IBIS.saisit - 3.2; S.t0 = performance.now() - S.s * 1000;
+}
+// Après « Continuer », Dory a déjà oublié qui tu es : il reste sur place, regarde à gauche, à droite, demande « C'est qui, lui ? »,
+// puis court te rejoindre. Les temps sont en images (30 par seconde). Après une erreur, il attend que l'ibis ait fini.
+const QUI = { gauche: 6, droite: 20, encore: 34, parle: 48, court: 102 };
+const quiParle = P => P.qui && P.qui.f >= QUI.parle && P.qui.f < QUI.court;
+function oublierCrapaud(P) {                                             // vrai tant qu'il ne te suit pas
+  const Q = P.qui, G = P.guide;
+  if (!Q.f && (aparteEnCours(P) || enVrille(P))) return false;                // l'ibis, ou sa pirouette, d'abord
+  if (Q.f >= QUI.court) return false;
+  G.x -= P.glisse; G.vx = 0; G.y = PROM.sol - HH;                          // il reste à sa place dans le décor, qui défile si tu avances
+  if (G.x < 6) { G.x = 6; G.vx = P.glisse > .2 ? 1 : 0; }   // tu pars trop vite : il trottine, sans sortir de l'image
+  const f = ++Q.f; G.dir = f < QUI.gauche ? 1 : f < QUI.droite ? -1 : f < QUI.encore ? 1 : f < QUI.parle ? -1 : 1;
+  if (f === QUI.parle) voix("qui");
+  return true;
 }
 // le guide marche avec toi, un peu derrière
 function bougerPromenade(P) {
@@ -2246,15 +2429,18 @@ function bougerPromenade(P) {
     if (S.attente) S.t0 = performance.now() - S.s * 1000;   // la scène attend ta réponse
     else S.s = (performance.now() - S.t0) / 1000;
     heros.vx = 0; P.guide.vx = 0;
+    const V = voixScene(S), k = S.voix || 0; if (V[k] && S.s >= V[k][0]) { S.voix = k + 1; voix(V[k][1]); }      // chaque voix part avec sa réplique
     // « T'es pas un boulet, toi ? » : à toi de répondre, oui ou non
-    if (!S.repondu && !S.attente && S.s > T.ibis2 + .8) {
+    if (!S.repondu && !S.attente && S.s > T.choix) {
       S.attente = true;
       $("retour").insertAdjacentHTML("beforeend", `<div class="replique-choix"><button type="button" onclick="repondreIbis(true)">« Oui. »</button><button type="button" onclick="repondreIbis(false)">« Non. »</button></div>`);
     }
     if (S.s > T.fin && !partie.fin) plateauFranchi();
     return;
   }
-  const G = P.guide, cible = heros.x - 18, dx = Math.max(-1.6, Math.min(1.6, cible - G.x));
+  if (P.qui && oublierCrapaud(P)) return;
+  const G = P.guide, vite = P.qui && P.qui.f ? 3.4 : 1.6, cible = heros.x - 18, dx = Math.max(-vite, Math.min(vite, cible - G.x));
+  G.dir = 1; if (P.qui && P.qui.f >= QUI.court && Math.abs(cible - G.x) < 3) P.qui = null;       // il t'a rejoint : la promenade reprend
   const avance = Math.abs(cible - G.x) > 1.5; if (avance) G.x += dx; G.vx = avance || P.glisse > .2 ? 1 : 0; G.y = PROM.sol - HH;
 }
 // ============================================================
@@ -2263,30 +2449,26 @@ function bougerPromenade(P) {
 // ============================================================
 const TD = { gauche: 44, droite: 184, couloirs: [72, 110, 148], saut: 44, crocL: 36 };     // trois crocodiles, posés à la main ; un saut fait 44
 // Les crocodiles ne bougent pas et ne mordent pas : on cherche son chemin, en tournant.
-// Le bon chemin : un crocodile par couloir, décalé ; le saut tout droit tombe dans l'eau, il faut viser en biais
-// (le biais décale de ~11 vers le haut ou vers le bas). Deux crocodiles pièges sont là où mène le saut tout droit :
-// ce sont des impasses (on vérifie qu'aucun chemin ne repart d'eux).
-// Chaque traversée est différente : on tire d'abord un trajet au hasard (un point de départ sur la rive, puis 4 sauts,
-// avec des directions de -60° à 60°), et on pose les crocodiles exactement là où ce trajet fait atterrir, zone verte au centre.
-// Le trajet doit tourner au moins deux fois : le saut tout droit ne suffit jamais.
+// Chaque traversée est différente : on tire d'abord un trajet au hasard (un point de départ sur la rive, puis 4 sauts),
+// et on pose les crocodiles là où ce trajet fait atterrir, dans la zone verte.
+// Les trois crocodiles ne sont JAMAIS alignés : entre eux, le trajet monte puis descend (ou l'inverse), donc celui du milieu
+// est nettement à l'écart ; un petit décalage (moins que ZONE_VERTE) met aussi le premier et le troisième à des hauteurs différentes.
 function tracerTrajet() {
-  for (let essai = 0; essai < 500; essai++) {
-    const y0 = 40 + Math.round(Math.random() * 100), caps = [], pts = [];
-    let x = 34, y = y0, cap = [-2, -1, 1, 2][Math.floor(Math.random() * 4)], ok = true;
-    for (let k = 0; k < 4 && ok; k++) {
-      if (k) cap = Math.max(-2, Math.min(2, cap + [-2, -1, 0, 0, 1, 2][Math.floor(Math.random() * 6)]));
-      caps.push(cap); x += Math.cos(cap * Math.PI / 6) * TD.saut; y += Math.sin(cap * Math.PI / 6) * TD.saut; pts.push([x, y]);
-      ok = k < 3 ? x > 58 && x < 172 && y > 26 && y < 154 : x >= TD.droite + 4 && y > 10 && y < H - 10;
-    }
-    const virages = caps.filter((c, k) => k && c !== caps[k - 1]).length + (caps[0] !== 0 ? 1 : 0);
-    if (ok && virages >= 2) return { y0, caps, pts };
-  }
-  return { y0: 90, caps: [1, -1, -1, -1], pts: [[72, 112], [110, 90], [148, 68], [186, 46]] };
+  const hasard = n => Math.floor(Math.random() * n), signe = () => hasard(2) ? 1 : -1;
+  const s = signe(), caps = [0, s, -s, hasard(3) - 1];       // en parts de 30° : le premier saut est tout droit (le crapaud part devant le premier crocodile), puis au moins deux virages
+  const e = signe(), ecarts = [0, e * (3 + Math.random() * 2), e * (3 + Math.random() * 2), 0];
+  let x = 34, y = 0;
+  const pts = caps.map((cap, k) => { x += Math.cos(cap * Math.PI / 6) * TD.saut; y += Math.sin(cap * Math.PI / 6) * TD.saut + ecarts[k]; return [x, y]; });
+  // le point de départ : tout le trajet doit tenir dans l'écran
+  const ys = pts.slice(0, 3).map(p => p[1]);
+  const haut = Math.max(40, 26 - Math.min(...ys), 10 - y), bas = Math.min(140, 154 - Math.max(...ys), H - 10 - y);
+  const y0 = Math.round(haut + Math.random() * (bas - haut));
+  return { y0, caps, pts: pts.map(([px, py]) => [px, py + y0]) };
 }
 function nouvelleTraversee() {
   const T = tracerTrajet();
   const crocs = T.pts.slice(0, 3).map(([x, y], k) => ({ x, y: y - TD.crocL / 2, dir: Math.random() < .5 ? 1 : -1, t: k * 30 }));
-  return { x: 34, y: 90, ang: 0, saut: null, sur: "gauche", chute: 0, crocs, trajet: T, phase: "crapaud", comp: nouvelleGrenouille(), fin: 0, suiveur: { x: 22, y: 112, ang: 0 }, depart: null };
+  return { x: 34, y: T.y0, ang: 0, saut: null, sur: "gauche", chute: 0, crocs, trajet: T, phase: "crapaud", comp: nouvelleGrenouille(), fin: 0, suiveur: { x: 22, y: T.y0 + 22, ang: 0 }, depart: null };
 }
 const gueuleOuverteD = () => false;
 const teteCroc = C => C.dir > 0 ? C.y + TD.crocL : C.y;
@@ -2322,7 +2504,7 @@ function bougerDessus(P) {
   for (const C of D.crocs) { C.t++; if (C.mord) C.mord--; }
   if (D.phase !== "crapaud") { if (D.phase !== "script") bougerGrenouille(P); return; }
   suivreCrapaud(D);
-  if (D.chute) { if (++D.chute >= 34) Object.assign(D, { x: 34, y: 90, saut: null, sur: "gauche", chute: 0 }); return; }
+  if (D.chute) { if (++D.chute >= 34) Object.assign(D, { x: 34, y: D.trajet.y0, ang: 0, saut: null, sur: "gauche", chute: 0 }); return; }
   if (!D.saut) return;
   const S = D.saut; S.t++;
   D.x = S.x0 + (S.x1 - S.x0) * S.t / S.n; D.y = S.y0 + (S.y1 - S.y0) * S.t / S.n;
@@ -3403,58 +3585,316 @@ function genererFleuve(k) {
         const voisins = DIRS_CH.filter(([dx, dy]) => vus.has(cle([c[0] + dx, c[1] + dy]))).length; if (voisins > 1) break; cases.push(c); }
       cases.forEach(c => { vus.add(cle(c)); bras.push(c); });
     }
-    return { k, depart, but: pos, eau: [...eau, ...bras], chemin: eau, vus, max: [12, 14, 6][k], prog };
+    return { k, depart, but: pos, eau: [...eau, ...bras], chemin: eau, vus, max: [12, 14, 6][k], prog, id: Math.random().toString(36).slice(2) };
   }
   // repli (très improbable) : un fleuve droit
   const eau = [...Array(12).keys()].map(i => [i, 6]);
-  return { k, depart: [0, 6], but: [11, 6], eau, chemin: eau, vus: new Set(eau.map(c => c[0] + "," + c[1])), max: [12, 14, 6][k], prog: [11] };
+  return { k, depart: [0, 6], but: [11, 6], eau, chemin: eau, vus: new Set(eau.map(c => c[0] + "," + c[1])), max: [12, 14, 6][k], prog: [11], id: "repli" + k };
 }
 // --- le dessin : la caverne, l'eau, le quai, la porte de l'aube, la barque
-function peindreCaverne() {
-  ctx.fillStyle = degrade(0, H, "#1c1626", "#100c16"); ctx.fillRect(0, 0, L, H);
-  for (let k = 0; k < 160; k++) { ctx.fillStyle = `rgba(${bruit(k + 1100) < .5 ? "60,50,80" : "8,6,12"},${.2 + bruit(k + 1101) * .3})`; ovale(bruit(k + 1102) * L, bruit(k + 1103) * H, 1 + bruit(k + 1104) * 4, .6 + bruit(k + 1105) * 2.4, bruit(k + 1106) * 3); }
+// la carte : agrandie et centrée sur le fleuve (s : l'échelle ; x, y : le décalage)
+function vueFleuve(F) {
+  if (F.vue) return F.vue;
+  const is = F.eau.map(c => c[0]), js = F.eau.map(c => c[1]), x0 = FL.x + Math.min(...is) * FL.c - 18, x1 = FL.x + (Math.max(...is) + 1) * FL.c + 12, y0 = FL.y + Math.min(...js) * FL.c - 8, y1 = FL.y + (Math.max(...js) + 1) * FL.c + 8;
+  const s = Math.min(1.6, (L - 12) / (x1 - x0), (H - 12) / (y1 - y0));
+  return F.vue = { s, x: L / 2 - s * (x0 + x1) / 2, y: H / 2 - s * (y0 + y1) / 2 };
 }
-function barqueRe(x, y, ang, t, allume = 1) {   // la barque de Rê, vue de dessus : coque de papyrus aux bouts relevés, le disque du soleil, l'ibis à la proue
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-  const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 26 * (.4 + .6 * allume)); g.addColorStop(0, `rgba(255,190,90,${.35 * allume})`); g.addColorStop(1, "rgba(255,160,60,0)"); ctx.fillStyle = g; ctx.fillRect(-26, -26, 52, 52);
-  ctx.fillStyle = "#c89a4a"; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.quadraticCurveTo(-7, -3.6, 0, -3.4); ctx.quadraticCurveTo(7, -3.6, 9, 0); ctx.quadraticCurveTo(7, 3.6, 0, 3.4); ctx.quadraticCurveTo(-7, 3.6, -9, 0); ctx.fill();
-  ctx.strokeStyle = "#7a5a24"; ctx.lineWidth = .4; for (let k = -6; k <= 6; k += 2) { ctx.beginPath(); ctx.moveTo(k, -3); ctx.lineTo(k, 3); ctx.stroke(); }
-  ctx.fillStyle = "#e0b860"; rond(-9.4, 0, 1.2); rond(9.4, 0, 1.2);
-  ctx.fillStyle = allume > .5 ? "#e85a24" : "#5a3a30"; rond(-1.4, 0, 2.4); ctx.strokeStyle = allume > .5 ? "#f6d070" : "#806040"; ctx.lineWidth = .6; ctx.beginPath(); ctx.arc(-1.4, 0, 2.4, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = "#f4efe4"; ovale(5.4, 0, 1.4, 1, 0); ctx.fillStyle = "#1e1a18"; rond(6.8, 0, .6); trait([[7.2, 0], [8.6, .7]], "#1e1a18", .3);   // l'ibis, à la proue
+const surCarte = (F, [x, y]) => { const V = vueFleuve(F); return [x * V.s + V.x, y * V.s + V.y]; };
+// la porte regarde dans le sens où la barque finit son programme (dans l'escalier, après le dernier virage)
+const sensPorte = F => F.prog.reduce((d, x) => x === "d" ? (d + 1) % 4 : x === "g" ? (d + 3) % 4 : d, 1);
+// la décoration, toujours loin de l'eau : un grand motif dans le coin le plus libre, des colonnes, des braseros
+function decorFleuve(F) {
+  if (F.deco) return F.deco;
+  const V = vueFleuve(F), eau = [...F.eau, [F.depart[0] - 1, F.depart[1]]].map(c => surCarte(F, caseFl(...c))), demi = FL.c * V.s / 2;
+  const libre = (x, y) => Math.min(...eau.map(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)))) - demi;          // la distance jusqu'à la rive
+  let motif = { r: 0 };
+  for (let x = 24; x <= L - 24; x += 8) for (let y = 22; y <= H - 22; y += 8) { const R = Math.min(32, x - 2, L - 2 - x, y - 2, H - 2 - y, libre(x, y) - 8); if (R > motif.r) motif = { x, y, r: R }; }
+  if (motif.r < 13) motif = { x: -99, y: -99, r: 0 };
+  const loin = (x, y, d) => Math.hypot(x - motif.x, y - motif.y) > motif.r + d;
+  const colonnes = [], feux = [], porte = surCarte(F, caseFl(...F.but));
+  for (let x = 20; x < L; x += 40) for (let y = 18; y < H; y += 36) if (libre(x, y) > 12 && loin(x, y, 12) && Math.hypot(porte[0] - x, porte[1] - y) > 36 && (F.k === 0 || bruit(x * 3 + y * 7 + F.k) < .6)) colonnes.push([x, y]);
+  for (let n = 0; n < 160 && feux.length < 6; n++) { const x = 8 + bruit(n + F.k * 50 + 1500) * (L - 16), y = 8 + bruit(n + F.k * 50 + 1700) * (H - 16), d = libre(x, y);
+    if (d > 6 && d < 12 && loin(x, y, 6) && Math.hypot(porte[0] - x, porte[1] - y) > 34 && feux.every(([a, b]) => Math.hypot(a - x, b - y) > 50) && colonnes.every(([a, b]) => Math.hypot(a - x, b - y) > 13)) feux.push([x, y]); }
+  return F.deco = { motif, colonnes, feux };
+}
+const HEURES = [                                                        // une ambiance par section : la salle des colonnes, les eaux de feu, l'antre du serpent
+  { clair: "56688c", sombre: "2c3552", bord: "#93a4c4", eau: ["#2b8fa4", "#1a5f78"], accent: "#4f86c8" },
+  { clair: "8a5544", sombre: "48281f", bord: "#c8987a", eau: ["#2a8c92", "#165a66"], accent: "#d8683a" },
+  { clair: "54705e", sombre: "273a34", bord: "#94b49c", eau: ["#3592a0", "#1c6276"], accent: "#58a070" }
+];
+function scarabeeSol(x, y, R, coul) {                                    // un scarabée ailé incrusté dans le sol
+  ctx.save(); ctx.translate(x, y); ctx.scale(R / 30, R / 30);
+  ctx.strokeStyle = "rgba(226,190,100,.75)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, 29, 0, 7); ctx.stroke(); ctx.lineWidth = .4; ctx.beginPath(); ctx.arc(0, 0, 27, 0, 7); ctx.stroke();
+  for (const c of [-1, 1]) for (let k = 0; k < 7; k++) { ctx.fillStyle = [coul, "#d8b458", "#b5482e"][k % 3]; ctx.globalAlpha = .75; ctx.beginPath(); ctx.moveTo(c * 5, 2); ctx.quadraticCurveTo(c * (14 + k), -12 + k * 2, c * (24 - k * 1.2), -10 + k * 3.4); ctx.quadraticCurveTo(c * 15, -2 + k * 2, c * 5, 5); ctx.fill(); }
+  ctx.globalAlpha = 1; ctx.fillStyle = "#1d4a6e"; ovale(0, 3, 6, 8.6); ctx.fillStyle = "#2f6f9c"; ovale(0, 4.6, 5, 6.4); trait([[0, -1], [0, 11]], "#12304a", .7); ctx.fillStyle = "#17405f"; ovale(0, -5.4, 3.8, 2.6);
+  for (const c of [-1, 1]) { trait([[c * 4, -3], [c * 8, -9], [c * 4, -13]], "#17405f", 1.1); trait([[c * 5, 8], [c * 9, 13], [c * 6, 18]], "#17405f", 1.1); }
+  ctx.fillStyle = "#e2a83a"; rond(0, -16, 5); ctx.fillStyle = "#f8dc8a"; rond(-1.2, -17.2, 1.8); ctx.restore();
+}
+function lacDeFeu(x, y, R) {                                             // le lac de feu des livres des morts, gardé par quatre babouins de pierre
+  ctx.fillStyle = "rgba(0,0,0,.4)"; rond(x + 1.6, y + 2, R); ctx.fillStyle = "#b58a6c"; rond(x, y, R); ctx.fillStyle = "#5a3022"; rond(x, y, R * .86);
+  const g = ctx.createRadialGradient(x, y, 1, x, y, R * .8); g.addColorStop(0, "#ffd870"); g.addColorStop(.55, "#f07a2a"); g.addColorStop(1, "#9a2a16"); ctx.fillStyle = g; rond(x, y, R * .8);
+  for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2, bx = x + Math.cos(a) * R * .9, by = y + Math.sin(a) * R * .9; ctx.fillStyle = "#3a2418"; rond(bx + .6, by + .8, R * .17); ctx.fillStyle = "#d8b090"; rond(bx, by, R * .16); ctx.fillStyle = "#8a5a44"; rond(bx - Math.cos(a) * R * .05, by - Math.sin(a) * R * .05, R * .08); }
+}
+function apophis(x, y, R, t) {                                          // Apophis, le serpent de la nuit, lové et endormi… d'un œil
+  const pts = [], tours = 2.4; for (let k = 0; k <= 90; k++) { const u = k / 90, a = u * tours * Math.PI * 2, d = R * (.94 - .74 * u); pts.push([x + Math.cos(a) * d, y + Math.sin(a) * d]); }
+  const e = R * .23 * (1 + .03 * Math.sin(t / 18));
+  trait(pts.map(([a, b]) => [a + 1.4, b + 1.8]), "rgba(0,0,0,.4)", e + 1); trait(pts, "#1e2c1c", e + .8); trait(pts, "#5c7a3a", e); trait(pts, "#8aa650", e * .5);
+  for (let k = 4; k < 88; k += 4) { ctx.fillStyle = "rgba(34,24,12,.75)"; ovale(pts[k][0], pts[k][1], e * .2, e * .34, Math.atan2(pts[k + 1][1] - pts[k][1], pts[k + 1][0] - pts[k][0])); }
+  const [hx, hy] = pts[90], a = tours * Math.PI * 2 + Math.PI / 2 + .5; ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); ctx.scale(R / 30, R / 30);
+  ctx.fillStyle = "#1e2c1c"; ovale(3, 0, 7.4, 5.4); ctx.fillStyle = "#7c9a46"; ovale(3, 0, 6.6, 4.7); const l = Math.max(0, Math.sin(t / 22)); if (l > .6) { trait([[9, 0], [13, 0], [15, -1.4]], "#c83a2a", .6); trait([[13, 0], [15, 1.4]], "#c83a2a", .6); }
+  const ouvert = Math.sin(t / 60) > -.6 ? 1 : .15; for (const c of [-1, 1]) { ctx.fillStyle = "#ffb030"; ovale(5, c * 2.5, 1.5, 1.1 * ouvert); ctx.fillStyle = "#1a0c04"; ovale(5, c * 2.5, .4, 1 * ouvert); } ctx.restore();
+}
+function colonneDessus(x, y, coul) {                                     // une colonne vue d'en haut : son ombre, sa base, le chapiteau en lotus
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.moveTo(x - 5, y + 5); ctx.lineTo(x + 5, y - 5); ctx.lineTo(x + 13, y + 3); ctx.lineTo(x + 3, y + 13); ctx.fill();
+  ctx.fillStyle = "#4a3c34"; ctx.fillRect(x - 7.4, y - 7.4, 14.8, 14.8); ctx.fillStyle = "#8f7c68"; ctx.fillRect(x - 7.4, y - 7.4, 14.2, 14.2);
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; ctx.fillStyle = k % 2 ? coul : "#d8bc84"; ovale(x + Math.cos(a) * 4, y + Math.sin(a) * 4, 2.5, 1.2, a); }
+  ctx.fillStyle = "#e6cc98"; rond(x, y, 3.2); ctx.fillStyle = "#b08a50"; rond(x, y, 1.6);
+}
+function sarcophageDessus(x, y, k) {                                     // un sarcophage peint, couché sur les dalles
+  ctx.save(); ctx.translate(x, y); ctx.rotate(k % 2 ? Math.PI / 2 : 0); ctx.scale(.9, .9);
+  const forme = m => { ctx.beginPath(); ctx.moveTo(-3 - m, -11 - m); ctx.quadraticCurveTo(0, -13.4 - m, 3 + m, -11 - m); ctx.lineTo(5.4 + m, -5); ctx.lineTo(3.6 + m, 11 + m); ctx.lineTo(-3.6 - m, 11 + m); ctx.lineTo(-5.4 - m, -5); ctx.closePath(); ctx.fill(); };
+  ctx.save(); ctx.translate(2, 2.4); ctx.fillStyle = "rgba(0,0,0,.4)"; forme(1); ctx.restore(); ctx.fillStyle = "#4a2a18"; forme(1); ctx.fillStyle = "#d8a848"; forme(0);
+  ctx.fillStyle = "#2f5f94"; ctx.beginPath(); ctx.ellipse(0, -8, 3.8, 3.8, 0, 0, 7); ctx.fill(); ctx.fillStyle = "#f0d090"; ovale(0, -8, 2, 2.5); ctx.fillStyle = "#1a0e08"; rond(-.8, -8.4, .4); rond(.8, -8.4, .4);
+  for (let j = 0; j < 5; j++) { ctx.fillStyle = ["#b5482e", "#2f5f94", "#2f8f7a"][j % 3]; const w = 4.4 - j * .25; ctx.fillRect(-w, -3 + j * 2.7, 2 * w, 1.3); }
   ctx.restore();
 }
+function rocherDessus(x, y, k) {                                         // l'antre du serpent : des rochers moussus, quelques ossements
+  for (let j = 0; j < 4; j++) { const a = bruit(k * 7 + j) * 6.3, d = j ? 6.5 : 0, rr = j ? 2.4 + bruit(k + j * 3) * 2.2 : 6, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; ctx.fillStyle = "rgba(0,0,0,.35)"; ovale(px + 1.4, py + 1.8, rr, rr * .85, a); ctx.fillStyle = "#4c5a52"; ovale(px, py, rr, rr * .85, a); ctx.fillStyle = "#74877a"; ovale(px - rr * .2, py - rr * .25, rr * .7, rr * .5, a); ctx.fillStyle = "rgba(110,150,70,.6)"; ovale(px + rr * .2, py - rr * .1, rr * .35, rr * .25, a); }
+  if (k % 2) { trait([[x + 8, y + 4], [x + 13, y + 7]], "#d8d0b4", 1.1); for (const [a, b] of [[8, 4], [13, 7]]) { ctx.fillStyle = "#e6dec4"; rond(x + a - .6, y + b + .5, .9); rond(x + a + .5, y + b - .6, .9); } }
+}
+function peindreSouterrain(F) {
+  const C = HEURES[F.k], V = vueFleuve(F), D = decorFleuve(F), c = FL.c;
+  blocsAppareil(0, L, 0, H + 16, 61 + F.k * 9, C.clair, C.sombre);      // le dallage
+  for (let k = 0; k < 46; k++) hieroglyphe(bruit(k + 1800) * L, bruit(k + 1850) * H, 1.3, k, "rgba(10,8,16,.28)");
+  D.colonnes.forEach(([x, y], k) => F.k === 0 ? colonneDessus(x, y, C.accent) : F.k === 1 ? sarcophageDessus(x, y, k) : rocherDessus(x, y, k));
+  if (D.motif.r) { if (F.k === 0) scarabeeSol(D.motif.x, D.motif.y, D.motif.r, C.accent); else if (F.k === 1) lacDeFeu(D.motif.x, D.motif.y, D.motif.r); }
+  ctx.save(); ctx.translate(V.x, V.y); ctx.scale(V.s, V.s);
+  const casesEau = (m, coul, dy = 0) => { ctx.fillStyle = coul; for (const [i, j] of F.eau) ctx.fillRect(FL.x + i * c - m, FL.y + j * c - m + dy, c + 2 * m, c + 2 * m); };
+  casesEau(4.6, "rgba(0,0,0,.28)", 1.6); casesEau(3.4, "rgba(16,10,14,.9)"); casesEau(3, C.bord);                                    // la margelle de pierre
+  ctx.fillStyle = "rgba(20,12,20,.4)"; for (const [i, j] of F.eau) { const x = FL.x + i * c, y = FL.y + j * c; ctx.fillRect(x + 5.8, y - 3, .4, c + 6); ctx.fillRect(x - 3, y + 5.8, c + 6, .4); }
+  casesEau(.5, "#0c1420");
+  ctx.fillStyle = degrade((0 - V.y) / V.s, (H - V.y) / V.s, ...C.eau); for (const [i, j] of F.eau) ctx.fillRect(FL.x + i * c - .2, FL.y + j * c - .2, c + .4, c + .4);
+  for (const [i, j] of F.eau) { const x = FL.x + i * c, y = FL.y + j * c, sec = (a, b) => !F.vus.has((i + a) + "," + (j + b));                  // les parois : on voit que l'eau est en contrebas
+    if (sec(0, -1)) { ctx.fillStyle = "#3a3038"; ctx.fillRect(x - .2, y, c + .4, 1.8); ctx.fillStyle = "rgba(4,8,16,.35)"; ctx.fillRect(x - .2, y + 1.8, c + .4, 1.6); }
+    if (sec(-1, 0)) { ctx.fillStyle = "rgba(4,8,16,.4)"; ctx.fillRect(x, y, 1.3, c); } }
+  ctx.strokeStyle = "rgba(226,246,252,.8)"; ctx.lineWidth = .55;                                                                      // les cases, pour compter les « avancer »
+  for (const [i, j] of F.eau) { if (F.vus.has((i + 1) + "," + j)) { ctx.beginPath(); ctx.moveTo(FL.x + (i + 1) * c, FL.y + j * c + 1); ctx.lineTo(FL.x + (i + 1) * c, FL.y + j * c + c - 1); ctx.stroke(); } if (F.vus.has(i + "," + (j + 1))) { ctx.beginPath(); ctx.moveTo(FL.x + i * c + 1, FL.y + (j + 1) * c); ctx.lineTo(FL.x + i * c + c - 1, FL.y + (j + 1) * c); ctx.stroke(); } }
+  // le quai de bois, ses planches et ses bittes d'amarrage
+  const [qx, qy] = caseFl(...F.depart); ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(qx - 17, qy - 6, 12, 15); ctx.fillStyle = "#8a6238"; ctx.fillRect(qx - 18, qy - 7, 12, 14);
+  for (let k = 0; k < 5; k++) { ctx.fillStyle = k % 2 ? "#a37a48" : "#946c3e"; ctx.fillRect(qx - 18, qy - 7 + k * 2.8, 12, 2.4); } for (const d of [-5.4, 5.4]) { ctx.fillStyle = "#3a2412"; rond(qx - 7.6, qy + d, 1.5); ctx.fillStyle = "#d8b070"; rond(qx - 7.8, qy + d - .3, .9); }
+  // la porte de l'aube : deux pylônes de part et d'autre de l'eau, un linteau d'or au bout
+  { const [px, py] = caseFl(...F.but); ctx.save(); ctx.translate(px, py); ctx.rotate((sensPorte(F) - 1) * Math.PI / 2);
+    for (const d of [-1, 1]) { ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(-4, d * 10 - 4 + 1, 13, 8); ctx.fillStyle = "#d8b878"; ctx.fillRect(-5, d * 10 - 4, 13, 8); ctx.fillStyle = "#f2dca4"; ctx.fillRect(-3.6, d * 10 - 2.6, 10.2, 5.2); ctx.fillStyle = "#b5482e"; ctx.fillRect(-1.6, d * 10 - 2.6, 1.6, 5.2); ctx.fillStyle = "#2f6f9c"; ctx.fillRect(2.4, d * 10 - 2.6, 1.6, 5.2); }
+    ctx.fillStyle = "#e2a83a"; ctx.fillRect(6, -6.4, 2.6, 12.8); ctx.fillStyle = "#fff2c0"; ctx.fillRect(6.5, -6.4, .9, 12.8); ctx.restore(); }
+  ctx.restore();
+}
+function barqueRe(x, y, ang, t, allume = 1, rame = false) {   // la barque de Rê, vue de dessus : coque de papyrus aux bouts relevés, le disque du soleil ; l'ibis à la proue, le crapaud à la poupe
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  ctx.fillStyle = "rgba(2,8,16,.4)"; ovale(.4, 1.2, 10, 4.2);
+  const o = rame ? Math.sin(t / 3) * 1.6 : .6; for (const c of [-1, 1]) for (const k of [-4, 0, 4]) trait([[k, c * 2.8], [k - 1.4 + o, c * 5.5]], "#8a6230", .5);                // les rames
+  ctx.fillStyle = degrade(-4, 4, "#f0cc78", "#a87830"); ctx.beginPath(); ctx.moveTo(-10, 0); ctx.quadraticCurveTo(-7, -4.2, 0, -4); ctx.quadraticCurveTo(7, -4.2, 10, 0); ctx.quadraticCurveTo(7, 4.2, 0, 4); ctx.quadraticCurveTo(-7, 4.2, -10, 0); ctx.fill();
+  ctx.strokeStyle = "#6e4a1a"; ctx.lineWidth = .4; ctx.stroke(); ctx.fillStyle = "#7a5226"; ovale(0, 0, 7.4, 2.7); ctx.strokeStyle = "rgba(240,204,120,.45)"; ctx.lineWidth = .3; for (let k = -6; k <= 6; k += 1.5) { ctx.beginPath(); ctx.moveTo(k, -2.2); ctx.lineTo(k, 2.2); ctx.stroke(); }
+  for (const c of [-1, 1]) { ctx.fillStyle = "#2f8f7a"; rond(c * 10, 0, 1.3); ctx.fillStyle = "#f2d070"; rond(c * 10, 0, .6); }
+  ctx.fillStyle = allume > .5 ? "#f07a2a" : "#5a3a30"; rond(0, 0, 2.7); if (allume > .5) { ctx.fillStyle = "#ffd870"; rond(0, 0, 1.6); } ctx.strokeStyle = allume > .5 ? "#fff0b0" : "#806040"; ctx.lineWidth = .5; ctx.beginPath(); ctx.arc(0, 0, 2.7, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#f8f4ea"; ovale(5.4, 0, 1.7, 1.2, 0); ctx.fillStyle = "#1e1a18"; ovale(4, 0, .7, .9); rond(7.1, 0, .7); trait([[7.6, 0], [9.2, .7]], "#1e1a18", .35);
+  ctx.restore();
+  crapaudDessus(x - Math.cos(ang) * 5.2, y - Math.sin(ang) * 5.2, ang, .42, 1);
+}
+function decorPlanBarque(P, t) {
+  const F = P.fleuves[Math.min(P.salle, 2)], E = P.exec, V = vueFleuve(F), D = decorFleuve(F), c = FL.c;
+  ctx.drawImage(fondPeint("souterrain" + F.id, () => peindreSouterrain(F)), 0, 0, L, H);
+  if (D.motif.r && F.k === 2) apophis(D.motif.x, D.motif.y, D.motif.r, t);
+  const pos = E ? E.px : caseFl(...F.depart), ang = E ? E.ang : 0, soleil = P.intro < INTRO_BA.allume ? 0 : Math.min(1, (P.intro - INTRO_BA.allume) / 20);
+  const [bx, by] = surCarte(F, pos), [ox, oy] = surCarte(F, caseFl(...F.but));
+  ctx.save(); ctx.translate(V.x, V.y); ctx.scale(V.s, V.s);
+  // le courant : des rides claires qui suivent le fleuve, jusqu'à la porte
+  F.chemin.forEach(([i, j], n) => { const [a, b] = F.chemin[n + 1] || [2 * i - F.chemin[n - 1][0], 2 * j - F.chemin[n - 1][1]], [x, y] = caseFl(i, j), dx = a - i, dy = b - j;
+    for (let k = 0; k < 2; k++) { const u = (t / 70 + k / 2 + bruit(n * 3 + k)) % 1, d = (u - .5) * c, e = (bruit(n * 5 + k) - .5) * 7, l = 1.7; trait([[x + dx * (d - l) - dy * e, y + dy * (d - l) + dx * e], [x + dx * (d + l) - dy * e, y + dy * (d + l) + dx * e]], `rgba(214,244,250,${.5 * Math.sin(u * Math.PI)})`, .5); } });
+  // le trajet déjà parcouru, en poussière d'or
+  if (E && E.trace.length) { const pts = [...E.trace.map(q => caseFl(...q)), pos]; trait(pts, "rgba(255,206,110,.28)", 2.4); ctx.setLineDash([.1, 2.4]); trait(pts, "rgba(255,232,170,.95)", 1); ctx.setLineDash([]); }
+  ctx.restore();
+  // la pénombre, percée par le soleil de la barque, la porte et les braseros
+  const n = ctx.createRadialGradient(bx, by, 24, bx, by, 170); n.addColorStop(0, `rgba(6,4,16,${.5 - .48 * soleil})`); n.addColorStop(1, "rgba(6,4,16,.6)"); ctx.fillStyle = n; ctx.fillRect(0, 0, L, H);
+  const lueur = (x, y, R, coul, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(${coul},${a})`); g.addColorStop(1, `rgba(${coul},0)`); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R); };
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  lueur(bx, by, 58, "255,180,90", .42 * soleil); lueur(ox, oy, 44 + 3 * Math.sin(t / 9), "255,214,130", .6);
+  D.feux.forEach(([x, y], k) => lueur(x, y, 25 + 2 * Math.sin(t / 4 + k * 2), "255,130,50", .42)); if (D.motif.r && F.k === 1) lueur(D.motif.x, D.motif.y, D.motif.r * 1.7, "255,110,40", .38 + .07 * Math.sin(t / 6));
+  ctx.restore();
+  // les braseros de bronze, et les flammes du lac
+  const flamme = (x, y, h, k) => { const f = Math.sin(t / 3 + k * 2) * .5; ctx.fillStyle = "rgba(255,116,36,.92)"; ctx.beginPath(); ctx.moveTo(x - h * .4, y); ctx.quadraticCurveTo(x - h * .4, y - h * .6, x + f, y - h - f); ctx.quadraticCurveTo(x + h * .45, y - h * .5, x + h * .4, y); ctx.fill(); ctx.fillStyle = "rgba(255,232,140,.95)"; ovale(x + f * .2, y - h * .25, h * .18, h * .34); };
+  D.feux.forEach(([x, y], k) => { ctx.fillStyle = "rgba(0,0,0,.4)"; rond(x + 1, y + 1.4, 3.8); ctx.fillStyle = "#6a4420"; rond(x, y, 3.7); ctx.fillStyle = "#c89048"; rond(x, y, 3); ctx.fillStyle = "#3a1408"; rond(x, y, 2.1); flamme(x, y + 1, 5.4, k); });
+  if (D.motif.r && F.k === 1) for (let k = 0; k < 7; k++) { const a = k * 2.4, d = D.motif.r * .6 * Math.sqrt((k + .5) / 7); flamme(D.motif.x + Math.cos(a) * d, D.motif.y + Math.sin(a) * d + 2, D.motif.r * .26, k); }
+  // la barque, et les étincelles qui s'échappent du soleil
+  const [qx, qy] = [pos[0], pos[1] + Math.sin(t / 12) * .3]; ctx.save(); ctx.translate(V.x, V.y); ctx.scale(V.s, V.s);
+  if (E && E.phase === "marche") for (let k = 0; k < 3; k++) { const u = (t / 14 + k / 3) % 1, d = 8 + u * 7; for (const q of [-1, 1]) trait([[qx - Math.cos(ang) * d - Math.sin(ang) * q * (1 + u * 3), qy - Math.sin(ang) * d + Math.cos(ang) * q * (1 + u * 3)], [qx - Math.cos(ang) * (d + 2) - Math.sin(ang) * q * (1.8 + u * 3.4), qy - Math.sin(ang) * (d + 2) + Math.cos(ang) * q * (1.8 + u * 3.4)]], `rgba(230,248,252,${.7 * (1 - u)})`, .5); }   // le sillage
+  barqueRe(qx, qy, ang, t, soleil, !!E && E.phase === "marche");
+  for (let k = 0; k < 6 * soleil; k++) { const u = (t / 50 + k / 6) % 1, a = k * 2.1 + t / 60; ctx.fillStyle = `rgba(255,226,140,${.8 * (1 - u)})`; rond(qx + Math.cos(a) * (3 + u * 10), qy + Math.sin(a) * (3 + u * 10), .4); }
+  ctx.restore();
+  if (P.intro < INTRO_BA.fin) introBarque(P, t, [bx, by]);
+  if (E && E.phase === "fin") { const a = Math.min(.55, E.t / 60); lueur(ox, oy, 60 + E.t * 3, "255,236,170", a); }
+  if (E && E.phase === "rate") { ctx.fillStyle = `rgba(200,60,40,${.25 * Math.sin(E.t / 4) ** 2})`; ctx.fillRect(0, 0, L, H); }
+}
+// --- LA VUE DE VOYAGE (comme dans Crapaud Kart) : la caméra suit la barque. Un point à la distance z devant elle, décalé de l
+// sur le côté et à la hauteur h, se voit en x = centre + F × l / z et y = horizon + F × (haut − h) / z (Thalès).
+const VO = { F: 144, hz: 62, haut: 12, recul: 21, z0: 2.5, rive: 2.4, pas: 16, tour: 18, plonge: 24, rate: 34 };
+const BRUMES = [
+  { fond: "1c2a50", ciel: "0a1030", sol: "4a5f88", sol2: "33456a", bord: "#a4b4d2", mur: "#4a5878", eau: "#1f7690", ride: "214,244,250" },
+  { fond: "5a2414", ciel: "1a0808", sol: "7a4a3a", sol2: "58342a", bord: "#d0a080", mur: "#6a3e30", eau: "#1d7078", ride: "255,214,170" },
+  { fond: "1c3a30", ciel: "061410", sol: "4a6656", sol2: "34493e", bord: "#9cb8a2", mur: "#42584c", eau: "#26788a", ride: "210,246,226" }
+];
+// ce qui borde le fleuve : le décor du plan, prolongé tout autour pour que la salle n'ait pas de bord
+function decorVoyage(F) {
+  if (F.voyage) return F.voyage;
+  const V = vueFleuve(F), D = decorFleuve(F), monde = ([x, y]) => [(x - V.x) / V.s, (y - V.y) / V.s], eau = [...F.eau, [F.depart[0] - 1, F.depart[1]]].map(c => caseFl(...c));
+  const [gx, gy] = caseFl(...F.but), [fx, fy] = DIRS_CH[sensPorte(F)], libre = (x, y) => Math.hypot(gx + fx * 10 - x, gy + fy * 10 - y) < 27 ? 0 : Math.min(...eau.map(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)))) - FL.c / 2, motif = { p: monde([D.motif.x, D.motif.y]), r: D.motif.r / V.s };
+  const debout = D.colonnes.map(monde).filter(([x, y]) => libre(x, y) > 8);
+  for (let x = -110; x < 340; x += 30) for (let y = -130; y < 300; y += 30) { const a = x + (bruit(x + y * 3) - .5) * (F.k ? 14 : 0), b = y + (bruit(y + x * 5) - .5) * (F.k ? 14 : 0);
+    if (libre(a, b) > 10 && Math.hypot(a - motif.p[0], b - motif.p[1]) > motif.r + 10 && debout.every(([c, d]) => Math.hypot(c - a, d - b) > 20)) debout.push([a, b]); }
+  return F.voyage = { motif: motif.r ? motif : null, debout, feux: D.feux.map(monde) };
+}
+function suivreBarque(P) {                                               // la caméra rattrape la barque en douceur
+  const E = P.exec, F = P.fleuves[Math.min(P.salle, 2)], [x, y] = E ? E.px : caseFl(...F.depart), a = E ? E.ang : 0;
+  if (!P.cam || P.cam.id !== F.id || !E) { P.cam = { id: F.id, x, y, a }; return; }
+  P.cam.x += (x - P.cam.x) * .3; P.cam.y += (y - P.cam.y) * .3; P.cam.a += (a - P.cam.a) * (E.phase === "fin" ? .2 : .13);
+}
+function flammeVoyage(x, y, h, t, k) { const f = Math.sin(t / 3 + k * 2) * h * .1;
+  ctx.fillStyle = "rgba(255,116,36,.92)"; ctx.beginPath(); ctx.moveTo(x - h * .36, y); ctx.quadraticCurveTo(x - h * .42, y - h * .55, x + f, y - h - f); ctx.quadraticCurveTo(x + h * .46, y - h * .5, x + h * .36, y); ctx.fill(); ctx.fillStyle = "rgba(255,232,140,.95)"; ovale(x + f * .2, y - h * .25, h * .16, h * .32); }
+function sarcophageDebout(x, base, u) {                                  // u : la taille d'une unité du monde à l'écran
+  const forme = m => { const w = u * (3 + m), h = u * (14 + m); ctx.beginPath(); ctx.moveTo(x - w * .62, base); ctx.lineTo(x - w, base - h * .68); ctx.quadraticCurveTo(x - w * .9, base - h * .78, x - w * .56, base - h * .82); ctx.quadraticCurveTo(x - w * .6, base - h, x, base - h); ctx.quadraticCurveTo(x + w * .6, base - h, x + w * .56, base - h * .82); ctx.quadraticCurveTo(x + w * .9, base - h * .78, x + w, base - h * .68); ctx.lineTo(x + w * .62, base); ctx.fill(); };
+  ctx.fillStyle = "#3a1e12"; forme(.5); ctx.fillStyle = "#d8a848"; forme(0);
+  ctx.fillStyle = "#2f5f94"; ovale(x, base - u * 11.9, u * 1.9, u * 2); ctx.fillStyle = "#f0d090"; ovale(x, base - u * 11.8, u * 1.15, u * 1.45); ctx.fillStyle = "#1a0e08"; for (const c of [-1, 1]) ovale(x + c * u * .45, base - u * 12, u * .22, u * .14);
+  for (let j = 0; j < 6; j++) { ctx.fillStyle = ["#b5482e", "#2f5f94", "#2f8f7a"][j % 3]; const w = u * (2.5 - j * .13); ctx.fillRect(x - w, base - u * (9.2 - j * 1.45), 2 * w, u * .75); }
+}
+function rocherDebout(x, base, u, k) {
+  for (let j = 0; j < 3; j++) { const w = u * (2.4 + bruit(k * 7 + j) * 3), h = u * (5 + bruit(k * 5 + j) * 11) * (j ? .6 : 1), px = x + u * [0, -3.6, 3.4][j];
+    poly([[px - w, base], [px - w * .7, base - h * .55], [px - w * .1, base - h], [px + w * .5, base - h * .7], [px + w, base]], "#2c3c34"); poly([[px - w * .9, base], [px - w * .62, base - h * .52], [px - w * .1, base - h * .95], [px + w * .05, base - h * .4], [px - w * .1, base]], "#5c7064"); }
+}
+function apophisDebout(x, base, u, t) {                                  // le serpent de la nuit, lové, qui se dresse et regarde passer la barque
+  const b = Math.sin(t / 30), corps = (px, py, rx, ry) => { ctx.fillStyle = "#1a2614"; ovale(px, py, rx * u + .6, ry * u + .6); ctx.fillStyle = "#4f6c32"; ovale(px, py, rx * u, ry * u); ctx.fillStyle = "#7c9a46"; ovale(px, py - ry * u * .35, rx * u * .85, ry * u * .45); };
+  corps(x, base - 2 * u, 13, 3); corps(x + u * .6, base - 5.4 * u, 10, 2.8); corps(x - u * .4, base - 8.6 * u, 7, 2.4);
+  const cou = [[0, 9], [2.5, 13], [-1.5 + b, 18], [b * 2, 24]].map(([a, h]) => [x + a * u, base - h * u]); trait(cou, "#1a2614", 5 * u + 1.2); trait(cou, "#4f6c32", 5 * u); trait(cou, "#b8b46a", 2 * u);
+  const [hx, hy] = cou[3]; ctx.fillStyle = "#1a2614"; ovale(hx, hy, 5.6 * u, 4.4 * u); ctx.fillStyle = "#5f7e38"; ovale(hx, hy, 5.1 * u, 3.9 * u); ctx.fillStyle = "#8aa650"; ovale(hx, hy + 1.2 * u, 3 * u, 2 * u);
+  for (const c of [-1, 1]) { ctx.fillStyle = "#ffb030"; ovale(hx + c * 2.4 * u, hy - .6 * u, 1.3 * u, .95 * u, c * .3); ctx.fillStyle = "#1a0c04"; ovale(hx + c * 2.4 * u, hy - .6 * u, .3 * u, .9 * u); }
+  if (Math.sin(t / 14) > .3) { const ly = hy + 3 * u; trait([[hx, ly], [hx, ly + 2.6 * u], [hx - u, ly + 4 * u]], "#d8402e", .5 * u); trait([[hx, ly + 2.6 * u], [hx + u, ly + 4 * u]], "#d8402e", .5 * u); }
+}
+function dessinerVoyage(P, t) {
+  const F = P.fleuves[Math.min(P.salle, 2)], E = P.exec, C = BRUMES[F.k], D = decorVoyage(F), c = FL.c, B = VO.rive, K = P.cam, ph = E ? E.phase : "";
+  const sortie = ph === "fin" ? Math.pow(E.t / 60, 2) * 34 : 0, choc = ph === "rate" ? Math.max(0, 1 - E.t / 14) * Math.sin(E.t * 2.4) * 2 : 0;
+  const ux = Math.cos(K.a), uy = Math.sin(K.a), kx = K.x + (sortie - VO.recul) * ux, ky = K.y + (sortie - VO.recul) * uy, hz = VO.hz + choc, CX = L / 2;
+  const voir = (x, y, h = 0) => [-(x - kx) * uy + (y - ky) * ux, (x - kx) * ux + (y - ky) * uy, h], ecr = q => [CX + VO.F * q[0] / q[1], hz + VO.F * (VO.haut - q[2]) / q[1]];
+  const coupe = Q => { const R = []; for (let i = 0; i < Q.length; i++) { const a = Q[i], b = Q[(i + 1) % Q.length], da = a[1] >= VO.z0, db = b[1] >= VO.z0; if (da) R.push(ecr(a)); if (da !== db) { const u = (VO.z0 - a[1]) / (b[1] - a[1]); R.push(ecr([a[0] + u * (b[0] - a[0]), VO.z0, a[2] + u * (b[2] - a[2])])); } } return R; };
+  const face = (pts, coul, bord) => { const R = coupe(pts.map(p => voir(...p))); if (R.length < 3) return; poly(R, coul); if (bord) { ctx.strokeStyle = bord; ctx.lineWidth = .3; ctx.stroke(); } };
+  const ligne = (a, b, coul, ep) => { const p = voir(...a), q = voir(...b); if (p[1] > VO.z0 && q[1] > VO.z0) trait([ecr(p), ecr(q)], coul, ep); };
+  const carre = (x, y, m, h) => [[x - m, y - m, h], [x + m, y - m, h], [x + m, y + m, h], [x - m, y + m, h]];
+  const lueur = (x, y, R, coul, a) => { if (R <= 0 || a <= 0 || x + R < 0 || x - R > L) return; const g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(${coul},${a})`); g.addColorStop(1, `rgba(${coul},0)`); ctx.fillStyle = g; ctx.fillRect(x - R, y - R, 2 * R, 2 * R); };
+
+  // ---- le plafond étoilé des tombeaux, le fond de la salle
+  ctx.fillStyle = degrade(0, hz, "#" + C.ciel, "#" + C.fond); ctx.fillRect(0, 0, L, hz + 1);
+  const PL = 44, gx = Math.round(kx / 15), gy = Math.round(ky / 15);
+  for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) { const q = voir((gx + i) * 15 + ((gy + j) & 1) * 7.5, (gy + j) * 15, PL); if (q[1] < 55 || q[1] > 235) continue; const [x, y] = ecr(q), r = 200 / q[1]; if (x < -3 || x > L + 3 || y < -3) continue;
+    const cl = .6 + .3 * Math.sin(t / 20 + i * 3 + j * 7); for (let b = 0; b < 5; b++) { const a = b * Math.PI * .4 - Math.PI / 2; trait([[x, y], [x + Math.cos(a) * r, y + Math.sin(a) * r * .6]], `rgba(244,208,116,${cl * Math.min(1, (235 - q[1]) / 90)})`, r * .34); } }
+  for (let n = 0; n < 26; n++) { let az = (n / 26 * Math.PI * 2 - K.a) % (Math.PI * 2); if (az > Math.PI) az -= Math.PI * 2; if (az < -Math.PI) az += Math.PI * 2; if (Math.abs(az) > .95) continue; const x = CX + Math.tan(az) * VO.F, h = 9 + bruit(n + F.k * 30) * 11;      // les silhouettes du lointain
+    ctx.fillStyle = "rgba(4,4,12,.32)"; if (F.k === 0) { ctx.fillRect(x - 4, hz - 19, 8, 20); ctx.fillRect(x - 6.5, hz - 22, 13, 3.4); } else if (F.k === 1) { poly([[x - 12, hz + 1], [x - 8, hz - h], [x + 8, hz - h], [x + 12, hz + 1]], ctx.fillStyle); } else poly([[x - 14, hz + 1], [x - 5, hz - h * .6], [x, hz - h * 1.3], [x + 6, hz - h * .5], [x + 15, hz + 1]], ctx.fillStyle); }
+
+  // ---- le dallage
+  ctx.fillStyle = "#" + C.sol2; ctx.fillRect(0, hz, L, H - hz);
+  const dx0 = Math.floor((kx + ux * 45 - FL.x) / c), dy0 = Math.floor((ky + uy * 45 - FL.y) / c);
+  for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const a = dx0 + i, b = dy0 + j; if (F.vus.has(a + "," + b)) continue; const x = FL.x + a * c + c / 2, y = FL.y + b * c + c / 2, q = voir(x, y, B); if (q[1] < -8 || Math.abs(q[0]) > q[1] * .95 + 18) continue;
+    face(carre(x, y, 5.75, B), melange(C.sol2, C.sol, .35 + .65 * bruit(a * 13 + b * 37))); }
+
+  // ---- le canal : la margelle, puis l'eau au fond, vue à travers l'ouverture
+  const cases = F.eau.map(([i, j]) => { const [x, y] = caseFl(i, j); return { i, j, x, y, z: voir(x, y)[1] }; }).filter(q => q.z > -14).sort((a, b) => b.z - a.z);
+  for (const q of cases) face(carre(q.x, q.y, 9.8, B), "rgba(10,8,16,.5)"); for (const q of cases) face(carre(q.x, q.y, 9.2, B), C.bord);
+  for (const q of cases) for (const d of [-3, 3]) { ligne([q.x + d, q.y - 9.2, B], [q.x + d, q.y + 9.2, B], "rgba(20,12,20,.35)", .4); ligne([q.x - 9.2, q.y + d, B], [q.x + 9.2, q.y + d, B], "rgba(20,12,20,.35)", .4); }
+  ctx.save(); ctx.beginPath(); for (const q of cases) { const R = coupe(carre(q.x, q.y, 6.03, B).map(p => voir(...p))); R.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); } ctx.clip();
+  for (const q of cases) {
+    face(carre(q.x, q.y, 6.1, 0), C.eau, C.eau);
+    for (const [a, b] of DIRS_CH) { const m = [q.x + a * 6, q.y + b * 6], p1 = [m[0] - b * 6, m[1] + a * 6], p2 = [m[0] + b * 6, m[1] - a * 6];
+      if (F.vus.has((q.i + a) + "," + (q.j + b))) { ligne([...p1, 0], [...p2, 0], "rgba(232,248,252,.6)", .5); continue; }
+      if ((m[0] - kx) * a + (m[1] - ky) * b > 0) { face([[...p1, B], [...p2, B], [...p2, 0], [...p1, 0]], C.mur); face([[...p1, .5], [...p2, .5], [...p2, 0], [...p1, 0]], "rgba(4,10,20,.4)"); } } }
+  F.chemin.forEach(([i, j], n) => { const [a, b] = F.chemin[n + 1] || [2 * i - F.chemin[n - 1][0], 2 * j - F.chemin[n - 1][1]], [x, y] = caseFl(i, j), dx = a - i, dy = b - j;        // le courant
+    for (let k = 0; k < 3; k++) { const u = (t / 70 + k / 3 + bruit(n * 3 + k)) % 1, d = (u - .5) * c, e = (bruit(n * 5 + k) - .5) * 9; ligne([x + dx * (d - 1.6) - dy * e, y + dy * (d - 1.6) + dx * e, 0], [x + dx * (d + 1.6) - dy * e, y + dy * (d + 1.6) + dx * e, 0], `rgba(${C.ride},${.45 * Math.sin(u * Math.PI)})`, .6); } });
+  ctx.restore();
+  // la brume cache le lointain ; le soleil de la barque éclaire autour d'elle
+  { const g = ctx.createLinearGradient(0, hz, 0, hz + 34), [r, v, b] = C.fond.match(/../g).map(h => parseInt(h, 16)); g.addColorStop(0, `rgba(${r},${v},${b},1)`); g.addColorStop(.25, `rgba(${r},${v},${b},.7)`); g.addColorStop(1, `rgba(${r},${v},${b},0)`); ctx.fillStyle = g; ctx.fillRect(0, hz, L, 34); }
+
+  // ---- tout ce qui est debout, du plus lointain au plus proche
+  const O = [], feux = [], pose = (x, y, f, rayon = 5) => { const q = voir(x, y, B); if (q[1] < 17 || q[1] > 190 || Math.abs(q[0]) - rayon > q[1] * .9 || (q[1] < 27 && Math.abs(q[0]) < 10)) return; O.push([q[1], () => { const [X, Y] = ecr(q), u = VO.F / q[1]; ctx.save(); ctx.globalAlpha = Math.min(1, (190 - q[1]) / 90, (q[1] - 17) / 9); f(X, Y, u); ctx.restore(); }]); };
+  D.debout.forEach(([x, y], k) => pose(x, y, (X, Y, u) => { ctx.fillStyle = "rgba(4,4,12,.35)"; ovale(X, Y, 5 * u, 1.4 * u); if (F.k === 0) colonneEgypte(X, Y, (PL - B) * u, 7 * u); else if (F.k === 1) sarcophageDebout(X, Y, u); else rocherDebout(X, Y, u, k); }));
+  D.feux.forEach(([x, y], k) => pose(x, y, (X, Y, u) => { trait([[X - 1.3 * u, Y], [X, Y - 3.6 * u], [X + 1.3 * u, Y]], "#5a3a1c", .45 * u); ctx.fillStyle = "#b07c3c"; ctx.beginPath(); ctx.arc(X, Y - 4.4 * u, 1.9 * u, 0, Math.PI); ctx.fill(); flammeVoyage(X, Y - 4.4 * u, 4 * u, t, k); feux.push([X, Y - 5 * u, 15 * u]); }));
+  if (D.motif) { const [x, y] = D.motif.p, r = D.motif.r;
+    if (F.k === 0) pose(x, y, (X, Y, u) => scarabee(X, Y - 14 * u + Math.sin(t / 20) * u, 0, t, true), r);
+    if (F.k === 1) { face([...Array(20).keys()].map(k => [x + Math.cos(k * .314) * r, y + Math.sin(k * .314) * r, B]), "#b58a6c"); face([...Array(20).keys()].map(k => [x + Math.cos(k * .314) * r * .85, y + Math.sin(k * .314) * r * .85, B]), "#f0782a");
+      for (let k = 0; k < 9; k++) { const a = k * 2.4, d = r * .75 * Math.sqrt((k + .5) / 9); pose(x + Math.cos(a) * d, y + Math.sin(a) * d, (X, Y, u) => { flammeVoyage(X, Y, (7 + bruit(k) * 5) * u, t, k); feux.push([X, Y - 4 * u, 12 * u]); }); } }
+    if (F.k === 2) pose(x, y, (X, Y, u) => apophisDebout(X, Y, u * Math.min(1.1, r / 15), t), r); }
+  // la porte de l'aube : deux pylônes peints, un linteau, le disque ailé, et la lumière du matin
+  const [fx, fy] = DIRS_CH[sensPorte(F)], [bx, by] = caseFl(...F.but), G = (d, e, h) => [bx + fx * (6 + d) - fy * e, by + fy * (6 + d) + fx * e, h];
+  const pave = (d0, d1, e0, e1, h0, h1, coul, ombre, r = 0) => { const s = [[d0, e0], [d1, e0], [d1, e1], [d0, e1]], hc = [(d0 + d1) / 2, (e0 + e1) / 2], haut = ([d, e]) => [d + (hc[0] - d) * r, e + (hc[1] - e) * r];
+    return [0, 1, 2, 3].map(k => [s[k], s[(k + 1) % 4], k]).map(([a, b, k]) => ({ z: voir(...G((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0))[1], f: () => face([G(...a, h0), G(...b, h0), G(...haut(b), h1), G(...haut(a), h1)], k % 2 ? coul : ombre, "rgba(60,36,16,.5)") })).sort((a, b) => b.z - a.z).forEach(o => o.f()); };
+  const zp = voir(...G(0, 0, 0))[1]; if (zp > -8) O.push([zp, () => {
+    if (zp > VO.z0) face([G(3, -6, 0), G(3, 6, 0), G(3, 6, 21), G(3, -6, 21)], `rgba(255,236,170,${.82 + .08 * Math.sin(t / 9)})`);
+    for (const s of [-1, 1]) { const [e0, e1] = s < 0 ? [-19, -6] : [6, 19]; pave(0, 8, e0, e1, B * 0, 27, "#e0c088", "#b08c58", .12); pave(-1, 9, e0 + 1, e1 - 1, 27, 29.5, "#e8a83a", "#b5782a");
+      if (zp > VO.z0 && voir(...G(-5, 0, 0))[1] < zp) { for (const [h, coul] of [[21, "#b5482e"], [18.8, "#2f6f9c"], [6, "#2f8f7a"]]) face([G(-.1, s * 7.4, h), G(-.1, s * 17.4, h), G(-.1, s * 17.4, h + 1.5), G(-.1, s * 7.4, h + 1.5)], coul);
+        const q = voir(...G(-.2, s * 12.5, 13)); if (q[1] > 14) { const [X, Y] = ecr(q), u = VO.F / q[1]; hieroglyphe(X, Y - 2.6 * u, u * .8, s < 0 ? 1 : 4, "#7a3a1e"); hieroglyphe(X, Y + 2.6 * u, u * .8, s < 0 ? 5 : 2, "#7a3a1e"); } } }
+    pave(0, 7, -7, 7, 20, 25, "#e8ca90", "#b89460");
+    if (zp > 6) { const [X, Y] = ecr(voir(...G(-.3, 0, 22.6))), u = VO.F / zp; for (const s of [-1, 1]) for (let k = 0; k < 4; k++) trait([[X + s * 1.4 * u, Y + (k - 1) * .45 * u], [X + s * (6 - k * .6) * u, Y + (k * .8 - 1.2) * u]], k % 2 ? "#2f6f9c" : "#b5482e", .7 * u); ctx.fillStyle = "#e2702a"; rond(X, Y, 1.7 * u); ctx.fillStyle = "#ffd870"; rond(X - .4 * u, Y - .4 * u, .7 * u); } }]);
+  // la barque de Rê, construite en tranches : coque relevée aux deux bouts, rames, crapaud à la poupe, ibis à la proue
+  const [px, py] = E ? E.px : caseFl(...F.depart), ang = E ? E.ang : 0, ca = Math.cos(ang), sa = Math.sin(ang), flot = .25 * Math.sin(t / 12), rame = ph === "marche" || ph === "fin";
+  const M = (s, e, h) => [px + ca * (s + sortie) - sa * e, py + sa * (s + sortie) + ca * e, h + flot], large = s => 3.1 * Math.pow(Math.max(0, 1 - (s / (s < 0 ? 10 : 9.2)) ** 2), .55), bordage = s => 1.8 + (s < 0 ? 1.1 : 4.4) * Math.pow(Math.abs(s) / 9, 3.2), quille = s => (s < 0 ? 1.3 : 4.6) * Math.pow(Math.abs(s) / 9, 4);
+  O.push([voir(px + ux * sortie, py + uy * sortie)[1], () => {
+    face([...Array(32).keys()].map(k => { const a = k * .19635, p = M(Math.cos(a) * 9, Math.sin(a) * 3.8, 0); p[2] = .02; return p; }), "rgba(2,10,20,.4)");
+    if (rame) for (let k = 0; k < 4; k++) { const u = (t / 16 + k / 4) % 1, d = -6 - u * 9; for (const q of [-1, 1]) { const a = M(d, q * (2 + u * 3), 0), b = M(d - 2.4, q * (2.8 + u * 3.4), 0); a[2] = b[2] = .05; ligne(a, b, `rgba(240,252,255,${.8 * (1 - u)})`, .9); } }      // le sillage
+    const J = [], S = [...Array(19).keys()].map(k => -9 + k), boite = (s, e, h, f) => { const q = voir(...M(s, e, h)); if (q[1] > 5) J.push([q[1], () => { const [X, Y] = ecr(q); f(X, Y, VO.F / q[1]); }]); };
+    for (let k = 0; k < S.length - 1; k++) { const a = S[k], b = S[k + 1], zm = e => voir(...M((a + b) / 2, e, 0))[1], la = large(a), lb = large(b);
+      for (const q of [-1, 1]) J.push([zm(q * (la + lb) / 2) - (((voir(...M(0, q, 0))[1]) < voir(...M(0, 0, 0))[1]) ? .6 : -.6), () => { face([M(a, q * la, bordage(a)), M(b, q * lb, bordage(b)), M(b, q * lb * .4, quille(b)), M(a, q * la * .4, quille(a))], k % 3 ? "#c8984a" : "#8a5c26", "#7a5020"); face([M(a, q * la, bordage(a)), M(b, q * lb, bordage(b)), M(b, q * lb, bordage(b) - .5), M(a, q * la, bordage(a) - .5)], "#2f8f7a"); }]);
+      J.push([zm(0) + .8, () => face([M(a, -la * .42, quille(a)), M(b, -lb * .42, quille(b)), M(b, lb * .42, quille(b)), M(a, la * .42, quille(a))], "#7a5020")]);
+      if (!k) J.push([zm(0) - .7, () => { face([M(a, -la, bordage(a)), M(a, la, bordage(a)), M(a, la * .4, quille(a)), M(a, -la * .4, quille(a))], "#b88640", "#7a5020"); face([M(a, -la, bordage(a)), M(a, la, bordage(a)), M(a, la * .88, bordage(a) - .5), M(a, -la * .88, bordage(a) - .5)], "#2f8f7a"); }]);   // la poupe, fermée
+      J.push([zm(0) + .4, () => face([M(a, -la * .9, bordage(a) - .5), M(b, -lb * .9, bordage(b) - .5), M(b, lb * .9, bordage(b) - .5), M(a, la * .9, bordage(a) - .5)], k % 2 ? "#8a6232" : "#7a5428")]); }
+    const r = rame ? Math.sin(t / 5) * 2 : 0; for (const q of [-1, 1]) for (const s of [-3, 0, 3]) J.push([voir(...M(s, q * 4.4, 0))[1] - .3, () => ligne(M(s, q * 2.6, 2.2), M(s + r, q * 6, .1), "#6e4a20", 1.1)]);
+    boite(9, 0, bordage(9), (X, Y, u) => { for (let k = 0; k < 5; k++) { ctx.fillStyle = k % 2 ? "#7a8ad8" : "#b8c4f4"; const a = (k - 2) * .45; ovale(X + Math.sin(a) * u, Y - Math.cos(a) * u, .36 * u, 1.1 * u, a); } });
+    boite(2.2, 0, 2.2, (X, Y, u) => { trait([[X - .9 * u, Y], [X - .9 * u, Y - 3.4 * u]], "#8a5c26", .4 * u); trait([[X + .9 * u, Y], [X + .9 * u, Y - 3.4 * u]], "#8a5c26", .4 * u); const g = ctx.createRadialGradient(X - .5 * u, Y - 5.8 * u, 0, X, Y - 5.2 * u, 2 * u); g.addColorStop(0, "#fff6c8"); g.addColorStop(.5, "#ffc850"); g.addColorStop(1, "#f07a2a"); ctx.fillStyle = g; rond(X, Y - 5.2 * u, 2 * u); ctx.strokeStyle = "#fff0b0"; ctx.lineWidth = .2 * u; ctx.beginPath(); ctx.arc(X, Y - 5.2 * u, 2 * u, 0, 7); ctx.stroke(); });
+    boite(-5, 0, 2.1, (X, Y, u) => crapaudDeDos(X, Y, .34 * u, 0, t, false));
+    boite(7, 0, 8.4, (X, Y, u) => ibis(X, Y, .42 * u, 0));
+    J.sort((a, b) => b[0] - a[0]).forEach(o => o[1]()); }]);
+  O.sort((a, b) => b[0] - a[0]).forEach(o => o[1]());
+
+  // ---- les lumières, et la pénombre sur les bords
+  const sol = voir(...M(1.6, 0, 6.8)), [sx, sy] = ecr(sol);
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; lueur(sx, sy, 62 + 2 * Math.sin(t / 8), "255,150,60", .24); feux.forEach(([x, y, R]) => lueur(x, y, Math.min(60, R), "255,120,40", .3));
+  if (zp > 4) { const [X, Y] = ecr(voir(...G(0, 0, 10))); lueur(X, Y, Math.min(140, 26 + 1400 / zp), "255,200,110", .34); } ctx.restore();
+  const g = ctx.createRadialGradient(CX, 100, 70, CX, 100, 165); g.addColorStop(0, "rgba(4,2,12,0)"); g.addColorStop(1, "rgba(4,2,12,.62)"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H);
+  miniCarte(F, E, [px, py], ang);
+  // le bloc en train de s'exécuter : on relie le programme au voyage
+  const bloc = E && E.plat[E.i - 1], txt = !E || ph === "fin" || ph === "rate" ? "" : ph === "marche" ? `avancer : ${E.total - E.reste + 1} / ${E.total}` : ph === "tourne" ? `tourner ${bloc.I.t === "d" ? "↻" : "↺"} de 90°` : "";
+  if (txt) { ctx.font = "bold 8px Georgia, serif"; const w = ctx.measureText(txt).width + 12; ctx.fillStyle = "rgba(248,238,212,.94)"; arrondi(6, 6, w, 14, 3); ctx.fill(); ctx.strokeStyle = "rgba(120,86,40,.9)"; ctx.lineWidth = .6; ctx.stroke(); ctx.fillStyle = "#3a2410"; ctx.textAlign = "left"; ctx.fillText(txt, 12, 15.8); }
+  if (ph === "rate") { ctx.fillStyle = `rgba(200,60,40,${.3 * Math.max(0, 1 - E.t / 20)})`; ctx.fillRect(0, 0, L, H); }
+  if (ph === "fin") { ctx.fillStyle = `rgba(255,240,196,${Math.min(1, Math.max(0, (E.t - 26) / 28))})`; ctx.fillRect(0, 0, L, H); }
+}
+function miniCarte(F, E, pos, ang) {                                     // le plan, en petit, dans le coin
+  const is = F.eau.map(q => q[0]), js = F.eau.map(q => q[1]), i0 = Math.min(...is), j0 = Math.min(...js), ni = Math.max(...is) - i0 + 1, nj = Math.max(...js) - j0 + 1, e = Math.min(60 / ni, 34 / nj, 5), w = ni * e, h = nj * e, x = L - 10 - w, y = H - 10 - h, pt = ([a, b]) => [x + ((a - FL.x) / FL.c - i0) * e, y + ((b - FL.y) / FL.c - j0) * e];
+  ctx.fillStyle = "rgba(10,10,26,.72)"; arrondi(x - 5, y - 5, w + 10, h + 10, 3); ctx.fill(); ctx.strokeStyle = "rgba(226,190,100,.8)"; ctx.lineWidth = .6; ctx.stroke();
+  ctx.fillStyle = "#4aa6bc"; for (const [i, j] of F.eau) ctx.fillRect(x + (i - i0) * e - .1, y + (j - j0) * e - .1, e + .2, e + .2);
+  const b = pt(caseFl(...F.but)); ctx.fillStyle = "#ffd870"; ctx.fillRect(b[0] - e / 2, b[1] - e / 2, e, e);
+  if (E) trait([...E.trace.map(q => pt(caseFl(...q))), pt(pos)], "#fff0b0", .8);
+  const [a, o] = pt(pos); ctx.save(); ctx.translate(a, o); ctx.rotate(ang); poly([[3, 0], [-2, 2], [-2, -2]], "#f0622a"); ctx.strokeStyle = "#fff"; ctx.lineWidth = .4; ctx.stroke(); ctx.restore();
+}
+// qui montre quoi : le plan pour programmer, la vue de voyage pour naviguer, le plan de nouveau pour voir où l'on s'est trompé
 function decorBarque(P, t) {
   if (P.aube) { decorAube(P, t); return; }
-  ctx.drawImage(fondPeint("caverne", peindreCaverne), 0, 0, L, H);
-  const F = P.fleuves[Math.min(P.salle, 2)], E = P.exec;
-  // l'eau, case par case, et ses reflets
-  for (const [i, j] of F.eau) { const x = FL.x + i * FL.c, y = FL.y + j * FL.c; ctx.fillStyle = "#1c3a4a"; ctx.fillRect(x - .3, y - .3, FL.c + .6, FL.c + .6); }
-  for (const [i, j] of F.eau) { const x = FL.x + i * FL.c, y = FL.y + j * FL.c; for (let k = 0; k < 2; k++) { ctx.fillStyle = `rgba(160,210,230,${.12 + .1 * Math.sin(t / 10 + i + j * 2 + k)})`; ctx.fillRect(x + 2 + ((t * .15 + k * 5 + i * 3) % 7), y + 3 + k * 5, 3, .4); } }
-  // les cases : un fin quadrillage sur l'eau, pour compter les « avancer »
-  ctx.strokeStyle = "rgba(170,215,235,.32)"; ctx.lineWidth = .4;
-  for (const [i, j] of F.eau) ctx.strokeRect(FL.x + i * FL.c + .5, FL.y + j * FL.c + .5, FL.c - 1, FL.c - 1);
-  // les rives : un liseré clair au bord de l'eau
-  ctx.strokeStyle = "rgba(170,150,190,.35)"; ctx.lineWidth = .6;
-  for (const [i, j] of F.eau) DIRS_CH.forEach(([dx, dy]) => { if (F.vus.has((i + dx) + "," + (j + dy))) return; const [cx, cy] = [FL.x + i * FL.c + FL.c / 2, FL.y + j * FL.c + FL.c / 2], hc = FL.c / 2; ctx.beginPath(); if (dx) { ctx.moveTo(cx + dx * hc, cy - hc); ctx.lineTo(cx + dx * hc, cy + hc); } else { ctx.moveTo(cx - hc, cy + dy * hc); ctx.lineTo(cx + hc, cy + dy * hc); } ctx.stroke(); });
-  // le quai de départ, et la porte de l'aube, qui luit
-  const [qx, qy] = caseFl(...F.depart); ctx.fillStyle = "#6a5a48"; ctx.fillRect(qx - 18, qy - 6, 12, 12);
-  const [px, py] = caseFl(...F.but), g = ctx.createRadialGradient(px, py, 1, px, py, 22); g.addColorStop(0, `rgba(255,220,140,${.7 + .2 * Math.sin(t / 8)})`); g.addColorStop(1, "rgba(255,190,90,0)"); ctx.fillStyle = g; ctx.fillRect(px - 22, py - 22, 44, 44);
-  ctx.fillStyle = "#f6e0a0"; ctx.fillRect(px - 2, py - 5, 4, 10);
-  // le trajet déjà parcouru, et la barque
-  if (E && E.trace.length > 1) { ctx.strokeStyle = "rgba(255,210,130,.5)"; ctx.lineWidth = .8; ctx.setLineDash([2, 2]); ctx.beginPath(); E.trace.forEach((c, k) => { const [x, y] = caseFl(...c); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); ctx.setLineDash([]); }
-  const pos = E ? E.px : caseFl(...F.depart), ang = E ? E.ang : 0;
-  barqueRe(pos[0], pos[1] + Math.sin(t / 12) * .3, ang, t, P.intro < INTRO_BA.allume ? 0 : Math.min(1, (P.intro - INTRO_BA.allume) / 20));
-  if (P.intro < INTRO_BA.fin) introBarque(P, t, pos);
-  if (E && E.phase === "rate") { ctx.fillStyle = `rgba(200,60,40,${.25 * Math.sin(E.t / 4) ** 2})`; ctx.fillRect(0, 0, L, H); }
+  if (P.attente || (P.portail && P.voyage)) { ctx.fillStyle = "#fff0c4"; ctx.fillRect(0, 0, L, H); return; }
+  const E = P.exec, noir = a => { if (a > 0) { ctx.fillStyle = `rgba(4,2,12,${Math.min(1, a)})`; ctx.fillRect(0, 0, L, H); } };
+  if (!P.voyage || !P.cam || P.intro < INTRO_BA.fin) decorPlanBarque(P, t);
+  else if (E && E.phase === "plonge") { const u = E.t / VO.plonge, F = P.fleuves[P.salle], [x, y] = surCarte(F, E.px); ctx.save(); ctx.translate(x, y); ctx.scale(1 + u * u * 4, 1 + u * u * 4); ctx.translate(-x, -y); decorPlanBarque(P, t); ctx.restore(); noir((u - .45) / .5); }
+  else if (E && E.phase === "rate" && E.t >= VO.rate) { decorPlanBarque(P, t); noir(1 - (E.t - VO.rate) / 10); }
+  else { dessinerVoyage(P, t); if (E && E.phase === "rate") noir((E.t - VO.rate + 8) / 8); else if (E && E.vu < 12) noir(1 - E.vu / 12); }
+  if (P.eclat) { ctx.fillStyle = `rgba(255,240,196,${P.eclat / 24})`; ctx.fillRect(0, 0, L, H); }
 }
 // L'ACCROCHE : au pied du puits, tout est noir. Anubis, gardien des chemins de la nuit, monte de l'ombre et pose l'enjeu :
 // le pilote de la barque de Rê s'est perdu ; sans pilote, pas d'aube. Puis le soleil s'allume sur la barque, et c'est à toi.
-const INTRO_BA = { parait: 20, l1: 50, l2: 150, l3: 260, allume: 330, part: 370, fin: 420 };
-const REPLIQUES_BA = [
-  ["l1", "« Petit crapaud, je suis Anubis, le gardien des chemins de la nuit. »"],
-  ["l2", "« Chaque nuit, Rê traverse le monde d'en bas sur sa barque. Mais cette nuit, son pilote s'est perdu dans les bras du fleuve… »"],
-  ["l3", "« Sans pilote, pas d'aube : le soleil ne se lèvera pas. C'est toi qui vas tracer la route de la barque. »"]
+const INTRO_BA = { parait: 10, l1: 40, l2: 130, allume: 190, part: 230, fin: 275 };
+const REPLIQUES_BA = [                  // très court, et seulement en bulle dans la scène
+  ["l1", "« Je suis Anubis. Rê a perdu son pilote. »"],
+  ["l2", "« Sans pilote, pas d'aube. À toi de jouer ! »"]
 ];
 function introBarque(P, t, pos) {
   const f = P.intro, I = INTRO_BA, e = Math.min(1, (f - I.parait) / 40) * (1 - Math.min(1, Math.max(0, (f - I.part) / 40)));
@@ -3473,12 +3913,12 @@ function introBarque(P, t, pos) {
   } else anubis(cx, H + 4, .95, t, true);
   ctx.restore();
   // quand Anubis désigne la barque : un fil d'or vers elle
-  if (f > I.l3 + 30 && f < I.part + 30) { const a = Math.min(1, (f - I.l3 - 30) / 20) * e; ctx.strokeStyle = `rgba(255,214,130,${.5 * a})`; ctx.lineWidth = .6; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(cx - 30, 100); ctx.quadraticCurveTo((cx + pos[0]) / 2, pos[1] - 30, pos[0] + 6, pos[1] - 4); ctx.stroke(); ctx.setLineDash([]); }
+  if (f > I.l2 + 20 && f < I.part + 30) { const a = Math.min(1, (f - I.l2 - 20) / 20) * e; ctx.strokeStyle = `rgba(255,214,130,${.5 * a})`; ctx.lineWidth = .6; ctx.setLineDash([2, 3]); ctx.beginPath(); ctx.moveTo(cx - 30, 100); ctx.quadraticCurveTo((cx + pos[0]) / 2, pos[1] - 30, pos[0] + 6, pos[1] - 4); ctx.stroke(); ctx.setLineDash([]); }
+  const dit = REPLIQUES_BA.filter(([k]) => f >= I[k]).pop(); if (dit && f < I.part + 20) bulleGalerie(dit[1], [cx, 146], Math.min(1, (f - I[dit[0]]) / 8) * e, true);
 }
 function bougerIntroBarque(P) {
-  const f = ++P.intro, r = $("retour");
-  if (f === 1) { r.className = "ok"; r.innerHTML = ""; son("chouette"); }
-  for (const [k, txt] of REPLIQUES_BA) if (f === INTRO_BA[k]) r.insertAdjacentHTML("beforeend", `<div class="replique" style="animation:repliqueApres .4s both"><img src="${portrait("anubis")}" alt=""><span>${txt}</span></div>`);
+  const f = ++P.intro;
+  if (f === 1) son("chouette");
   if (f === INTRO_BA.allume) son("magie");
   if (f === INTRO_BA.fin) afficherQuestion();
 }
@@ -3491,6 +3931,8 @@ const cheminActifBa = P => P.exec && P.exec.plat && P.exec.plat[P.exec.i - 1] ? 
 function panneauBarque(P) {
   const F = P.fleuves[P.salle], enCours = !!P.exec, consigne = `<b>Section ${P.salle + 1} sur 3.</b> La barque part du quai, tournée vers la droite. Mène-la jusqu'à la porte de l'aube, qui luit au bout du fleuve.${F.max <= 6 ? ` <b>Attention : ${F.max} blocs seulement</b> — pense à « répéter ».` : ""}`;
   if (!P.montre) return `<div class="programme"><div class="prog-intro">${consigne}</div><div class="prog-actions"><button type="button" data-ba="montrer">✎ Donner les instructions</button></div></div>`;
+  if (P.voyage) { cacherFlottant();                                     // en voyage, la scène reste dégagée : le programme se lit dans le panneau, le bloc en cours surligné
+    return `<div class="programme bloc-editeur en-cours"><div class="prog-actions"><button type="button" data-ba="vue">🗺 Plan</button></div><div class="be-programme">${blocsHTML(P.prog, "", blocBa, enCours ? cheminActifBa(P) : null)}</div></div>`; }
   majFlottant(`<div class="programme bloc-editeur${enCours ? " en-cours" : ""}">
     <div class="prog-intro">Section ${P.salle + 1} : ${compterBlocs(P.prog)} bloc${compterBlocs(P.prog) > 1 ? "s" : ""} sur ${F.max}.</div>
     <div class="be-zones">
@@ -3505,32 +3947,38 @@ function panneauBarque(P) {
         ${P.prog.length ? "" : `<div class="be-vide">glisse les blocs ici</div>`}
       </div>
     </div>
-    <div class="prog-actions"><button type="button" data-ba="effacer"${enCours ? " disabled" : ""}>Tout effacer</button><button type="button" data-ba="lancer"${enCours || !P.prog.length ? " disabled" : ""}>▶ Larguer les amarres</button></div>
+    <div class="prog-actions"><button type="button" data-ba="effacer"${enCours ? " disabled" : ""}>Tout effacer</button><button type="button" data-ba="lancer"${enCours || !P.prog.length ? " disabled" : ""}>▶ Larguer les amarres</button><button type="button" data-ba="vue">⛵ Voyage</button></div>
   </div>`, "Programme de la barque");
   return `<div class="programme"><div class="prog-intro">${consigne}</div><div class="prog-intro">Compose le programme dans la fenêtre « Programme de la barque ».</div>
     <div class="prog-actions"><button type="button" data-fl="ouvrir">▣ Afficher la fenêtre du programme</button></div></div>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ba]");
+  if (b && b.dataset.ba === "vue" && niv && niv.sorte === "barque") {    // le plan ou la vue de voyage, à tout moment ; si on choisit le plan en route, on le garde pour la suite
+    P.voyage = !P.voyage; if (P.exec) P.restePlan = !P.voyage; suivreBarque(P); afficherQuestion(); return; }
   if (!b || b.disabled || !niv || niv.sorte !== "barque" || P.exec || gardien.etat === "fini") return;
   const c = b.dataset.ba, F = P.fleuves[P.salle];
-  if (c === "intro") { P.intro = INTRO_BA.fin - 1; const r = $("retour"); r.innerHTML = REPLIQUES_BA.map(([, txt]) => `<div class="replique"><img src="${portrait("anubis")}" alt=""><span>${txt}</span></div>`).join(""); }
+  if (c === "intro") P.intro = INTRO_BA.fin - 1;
   else if (c === "montrer") P.montre = true;
   else if (c === "effacer") P.prog = [];
-  else if (c === "lancer") { P.exec = { plat: aplatir(P.prog), i: 0, phase: "pause", t: 0, pos: [...F.depart], dir: 1, ang: 0, trace: [[...F.depart]], px: caseFl(...F.depart) }; $("retour").className = "vide"; son("allume"); }
+  else if (c === "lancer") { P.voyage = !P.restePlan; P.cam = null; P.exec = { plat: aplatir(P.prog), i: 0, vu: 0, phase: P.voyage ? "plonge" : "pause", t: 0, pos: [...F.depart], dir: 1, ang: 0, trace: [[...F.depart]], px: caseFl(...F.depart) }; $("retour").className = "vide"; son("allume"); }
   afficherQuestion();
 });
 // la ligne sous la scène suit le moment : portail de sortie, puis lever du soleil
-const TOUCHES_BA = { portail: "La barque sort du monde de la nuit…", aube: "Le soleil se lève : tous tes compagnons arrivent." };
+const TOUCHES_BA = { nuit: "Au bout de la nuit, quelqu'un t'attend…", portail: "La barque sort du monde de la nuit…", aube: "Le soleil se lève : tous tes compagnons arrivent." };
 function bougerBarque(P) {
-  const ligne = P.aube ? TOUCHES_BA.aube : P.portail ? TOUCHES_BA.portail : null;
+  const ligne = P.aube ? (P.aube < AUBE.nuit ? TOUCHES_BA.nuit : TOUCHES_BA.aube) : P.portail ? TOUCHES_BA.portail : null;
   if (ligne && !partie.finJeu && $("aideTouches").textContent !== ligne) $("aideTouches").textContent = ligne;
   if (P.aube) { bougerAube(P); return; }
   if (P.portail) { if (++P.portail === PORTAIL.fin) { P.portail = 0; P.aube = 1; } return; }   // le portail, puis l'aube
   if (P.intro < INTRO_BA.fin) { bougerIntroBarque(P); return; }
-  if (P.attente) { if (--P.attente === 0) { P.salle++; Object.assign(P, { montre: false, prog: [] }); afficherQuestion(); } return; }
+  if (P.eclat) P.eclat--;
+  if (P.voyage) suivreBarque(P);
+  if (P.attente) { if (--P.attente === 0) { P.salle++; P.eclat = 24; P.voyage = false; Object.assign(P, { montre: false, prog: [] }); afficherQuestion(); } return; }
   const E = P.exec; if (!E) return;
   const F = P.fleuves[P.salle];
+  if (E.phase === "plonge") { if (++E.t >= VO.plonge) { E.phase = "pause"; E.t = 0; } return; }
+  E.vu++;
   if (E.phase === "pause") { if (++E.t < 8) return; E.t = 0;
     if (E.i >= E.plat.length) {
       const ok = E.pos[0] === F.but[0] && E.pos[1] === F.but[1];
@@ -3539,41 +3987,138 @@ function bougerBarque(P) {
       else { compterReponse(false); son("croc"); messageTemple("La barque s'arrête avant la porte de l'aube. Corrige le programme pour aller jusqu'au bout.", false); }
       afficherQuestion(); return; }
     const I = E.plat[E.i++].I; afficherQuestion();
-    if (I.t === "av") { E.phase = "marche"; E.reste = I.n; E.t = 0; }
+    if (I.t === "av") { E.phase = "marche"; E.reste = E.total = I.n; E.t = 0; }
     else { E.phase = "tourne"; E.t = 0; E.angDe = E.ang; E.dir = (E.dir + (I.t === "d" ? 1 : 3)) % 4; E.angA = E.angDe + (I.t === "d" ? 1 : -1) * Math.PI / 2; }
     return; }
-  if (E.phase === "tourne") { E.t++; E.ang = E.angDe + (E.angA - E.angDe) * Math.min(1, E.t / 10); if (E.t >= 10) { E.phase = "pause"; E.t = 0; } return; }
+  if (E.phase === "tourne") { if (E.t++ === 0) E.pas = P.voyage ? VO.tour : 10; E.ang = E.angDe + (E.angA - E.angDe) * Math.min(1, E.t / E.pas); if (E.t >= E.pas) { E.phase = "pause"; E.t = 0; } return; }
   if (E.phase === "marche") {
     const [dx, dy] = DIRS_CH[E.dir], suiv = [E.pos[0] + dx, E.pos[1] + dy];
     if (E.t === 0 && !F.vus.has(suiv[0] + "," + suiv[1])) { E.phase = "rate"; E.t = 0; compterReponse(false); son("croc"); messageTemple("Bong ! La barque heurte la rive. Corrige le programme.", false); afficherQuestion(); return; }
-    E.t++; const [x0, y0] = caseFl(...E.pos), [x1, y1] = caseFl(...suiv), u = Math.min(1, E.t / 8);
+    if (E.t++ === 0) E.pas = P.voyage ? VO.pas : 8; const [x0, y0] = caseFl(...E.pos), [x1, y1] = caseFl(...suiv), u = Math.min(1, E.t / E.pas);
     E.px = [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
-    if (E.t >= 8) { E.pos = suiv; E.t = 0; E.trace.push([...suiv]); if (--E.reste <= 0) E.phase = "pause"; }
+    if (E.t >= E.pas) { E.pos = suiv; E.t = 0; E.trace.push([...suiv]); if (--E.reste <= 0) E.phase = "pause"; }
     return; }
-  if (E.phase === "fin") { if (++E.t >= 60) { P.exec = null; if (gardien.justes >= 3) { gardien.etat = "fini"; P.portail = 1; } else P.attente = 30; afficherQuestion(); } return; }
-  if (E.phase === "rate") { if (++E.t >= 60) { P.exec = null; afficherQuestion(); } }
+  if (E.phase === "fin") { if (E.t === 0) { E.angDe = E.ang; const d = (sensPorte(F) - 1) * Math.PI / 2 - E.ang; E.angA = E.ang + Math.atan2(Math.sin(d), Math.cos(d)); }       // la barque se met dans l'axe de la porte, puis la franchit
+    E.ang = E.angDe + (E.angA - E.angDe) * Math.min(1, (E.t + 1) / 14); if (++E.t >= 60) { P.exec = null; if (gardien.justes >= 3) { gardien.etat = "fini"; P.portail = 1; } else P.attente = 30; afficherQuestion(); } return; }
+  if (E.phase === "rate") { if (++E.t >= (P.voyage ? 110 : 60)) { P.exec = null; P.voyage = false; afficherQuestion(); } }
 }
 // --- le lever du soleil : une scène symétrique et solennelle. Deux obélisques encadrent le Nil ; le soleil se lève au centre,
 // poussé par Khépri, et lance ses rayons. Au milieu, sur la pierre benben (la butte d'où le soleil est né), le crapaud se
 // change en or. Les compagnons arrivent de part et d'autre et s'inclinent ; une file d'ibis passe ; l'ibis se pose près
-// du crapaud, ailes ouvertes. Pour finir, en lettres d'or : « Crapaud d'or ».
-const AUBE = { fondu: 50, arrivees: 80, ibis: 300, ibisParle: 380, titre: 440, fin: 640 };
+// du crapaud, ailes ouvertes. Avant le soleil, la nuit : Anubis y remercie le pilote. Pour finir, en lettres d'or : « Crapaud d'or ».
+// D'abord la nuit : Anubis, seul, remercie le pilote. Puis le premier rayon (f = 0), et tout s'éclaire.
+// Les temps se comptent depuis ce premier rayon, où part la musique : ibis, titre et fin sont calés sur elle (le gong sonne sur le titre).
+const AUBE = { nuit: 190, fondu: 50, anubis: 40, anubisParle: 85, anubisTait: 180, jour: 150, arrivees: 80, sobek: 190, sobekParle: 245, dieuxPartent: 345, ibis: 300, ibisParle: 380, titre: 440, fin: 640 };
+const doux = e => { e = Math.max(0, Math.min(1, e)); return e * e * (3 - 2 * e); };
+const voileDieux = (f, debut) => Math.max(0, Math.min(1, (f - debut) / 35, (AUBE.dieuxPartent + 35 - f) / 35));
+let busteSobekCache = null;
+function busteSobek() {                                                   // la tête et les épaules, découpées dans l'image détourée ; le haut des plumes s'estompe
+  if (busteSobekCache) return busteSobekCache;
+  if (!IMG_SOBEK_D.complete || !IMG_SOBEK_D.naturalWidth) return null;
+  const c = document.createElement("canvas"); c.width = 240; c.height = 300; const g = c.getContext("2d");
+  g.drawImage(IMG_SOBEK_D, 186, 0, 240, 300, 0, 0, 240, 300);
+  const d = g.createLinearGradient(0, 0, 0, 36); d.addColorStop(0, "rgba(0,0,0,0)"); d.addColorStop(1, "#000");
+  g.globalCompositeOperation = "destination-in"; g.fillStyle = d; g.fillRect(0, 0, 240, 300);
+  return (busteSobekCache = c);
+}
 const COMPAGNONS_AUBE = [   // [ordre d'arrivée, place sur la rive, côté d'où il vient, dessin]
   [0, 38, -1, (x, t) => gerboiseCote(x, 150, t, 1)],
   [1, 54, -1, (x, t) => { ctx.save(); ctx.translate(x, 151); ctx.scale(.42, .42); babouinThot(0, 0, t, { pb: [{ g: 0, d: 0 }], etape: 0, pesee: null }); ctx.restore(); }],
-  [2, 80, -1, (x, t) => { ctx.save(); ctx.filter = "hue-rotate(70deg) saturate(.8)"; dessinerCrapaud({ x: x - 6, y: 150 - HH, auSol: true, dir: 1, vx: 0, vy: 0 }, t); ctx.restore(); }],
+  [2, 80, -1, (x, t) => { crapaudTeinte({ x: x - 6, y: 150 - HH, auSol: true, dir: 1, vx: 0, vy: 0 }, t, TEINTE_DORY); }],
   [3, 160, 1, (x, t) => { ctx.save(); ctx.translate(x, 150); ctx.scale(-1, 1); oieCote(0, 0, 1.3, t); ctx.restore(); }],
   [4, 186, 1, (x, t) => { ctx.save(); ctx.translate(x, 150); ctx.scale(-.8, .8); crocoMarche(0, 0, t, false); ctx.restore(); }],
   [5, 208, 1, (x, t) => chacal(x, 150, t, false, -1)]
 ];
-function obelisque(x, base, h, lumiere) {
-  const w = h * .09;
-  ctx.fillStyle = "#4a3428"; ctx.beginPath(); ctx.moveTo(x - w, base); ctx.lineTo(x - w * .72, base - h); ctx.lineTo(x + w * .72, base - h); ctx.lineTo(x + w, base); ctx.fill();
-  ctx.fillStyle = `rgba(255,200,120,${.18 * lumiere})`; ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base - h); ctx.lineTo(x + w * .72, base - h); ctx.lineTo(x + w, base); ctx.fill();
-  ctx.fillStyle = melange("8a6a3a", "ffe08a", lumiere); poly([[x - w * .72, base - h], [x, base - h - w * 1.6], [x + w * .72, base - h]], ctx.fillStyle);   // le pyramidion d'or, qui attrape la lumière
+// un obélisque de granit rose : deux faces (celle du soleil s'éclaire), une colonne de signes gravés que la lumière dore
+// de haut en bas, comme le vrai soleil levant, et une pointe couverte d'or qui s'allume la première
+function obelisque(x, base, h, lumiere, t) {
+  const c = x < 120 ? 1 : -1, bas = base - 7, haut = base - h, wb = h * .085, wh = h * .058;
+  const larg = y => wh + (wb - wh) * (y - haut) / (bas - haut), ar = y => x + c * larg(y) * .42;        // l'arête entre les deux faces
+  const face = (a, b, coul) => poly([[a(haut), haut], [b(haut), haut], [b(bas), bas], [a(bas), bas]], coul);
+  const ombre = y => x - c * larg(y), jour = y => x + c * larg(y);
+  face(ombre, ar, degrade(haut, bas, melange("5c3a34", "c98a70", lumiere), melange("3c2624", "8e5a4a", lumiere)));
+  face(ar, jour, degrade(haut, bas, melange("74483c", "ffd6a0", lumiere), melange("4a2e28", "d89a70", lumiere)));
+  for (let k = 0; k < 60; k++) {                                           // le grain du granit
+    const y = haut + bruit(k + 1400) * (bas - haut), dx = (bruit(k + 1401) * 2 - 1) * (larg(y) - .5);
+    ctx.fillStyle = bruit(k + 1402) > .5 ? "rgba(255,225,200,.16)" : "rgba(40,16,14,.2)"; rond(x + dx, y, .25 + bruit(k + 1403) * .3);
+  }
+  trait([[ar(haut), haut], [ar(bas), bas]], `rgba(255,232,190,${.15 + .5 * lumiere})`, .4);
+  // la colonne de signes, dans son cadre : chacun passe à l'or quand la lumière descend jusqu'à lui
+  const mil = y => (ombre(y) + ar(y)) / 2, demi = y => Math.abs(ar(y) - ombre(y)) / 2 - 1.1;
+  for (const d of [-1, 1]) trait([[mil(haut + 4) + d * demi(haut + 4), haut + 4], [mil(bas - 3) + d * demi(bas - 3), bas - 3]], "rgba(40,16,14,.45)", .35);
+  const N = 12, pasY = (bas - haut - 12) / (N - 1);
+  for (let k = 0; k < N; k++) {
+    const y = haut + 7 + k * pasY, dore = Math.max(0, Math.min(1, lumiere * 2.2 - k / N * 1.2)), g = (k * 5 + (c > 0 ? 0 : 4)) % 9, e = .95 + .5 * k / N;
+    hieroglyphe(mil(y) + .35, y + .35, e, g, `rgba(255,220,190,${.12 + .2 * lumiere})`);
+    hieroglyphe(mil(y), y, e, g, melange("2c1614", "ffd45e", dore));
+  }
+  // le socle, à deux degrés
+  for (const [w, y0, y1] of [[wb + 2, bas, bas + 3], [wb + 4, bas + 3, base]]) {
+    ctx.fillStyle = melange("4a2e28", "b87c60", lumiere); ctx.fillRect(x - w, y0, w * 2, y1 - y0);
+    ctx.fillStyle = `rgba(255,236,200,${.1 + .4 * lumiere})`; ctx.fillRect(x - w, y0, w * 2, .6);
+  }
+  // le pyramidion d'or, qui attrape le premier rayon
+  const or = Math.min(1, lumiere * 2.5), yp = haut - wh * 1.7;
+  if (or > 0) { const r = 15 + Math.sin(t / 12) * 1.5, g = ctx.createRadialGradient(x, yp + 4, 1, x, yp + 4, r); g.addColorStop(0, `rgba(255,226,130,${.6 * or})`); g.addColorStop(1, "rgba(255,210,110,0)"); ctx.fillStyle = g; ctx.fillRect(x - r, yp + 4 - r, r * 2, r * 2); }
+  poly([[ombre(haut), haut], [x, yp], [ar(haut), haut]], melange("7a5a2a", "e2a83a", or));
+  poly([[ar(haut), haut], [x, yp], [jour(haut), haut]], melange("9a7638", "fff0b0", or));
+  ctx.fillStyle = melange("5a3e20", "c88a2a", or); ctx.fillRect(x - wh - .5, haut - .4, wh * 2 + 1, 1.3);
+  if (or > 0) { const a = or * (.55 + .45 * Math.sin(t / 10 + c)), l = 4 + 2 * a; trait([[x - l, yp], [x + l, yp]], `rgba(255,250,220,${a})`, .5); trait([[x, yp - l], [x, yp + l]], `rgba(255,250,220,${a})`, .5); }
+}
+// la palmeraie de l'autre rive : des palmiers élancés, tout à l'échelle, par bouquets ; basse au centre (le soleil y monte), haute sur les bords.
+// À contre-jour : sombres la nuit, puis verts, avec un liseré d'or du côté du soleil. Le vent du matin les balance à peine.
+const PALMERAIE = (() => {
+  const A = [];
+  for (let b = 0; b < 13; b++) {
+    const x0 = -6 + b * 21, ecart = Math.abs(x0 - 120); if (ecart < 12) continue;
+    const n = 2 + Math.floor(bruit(b + 1500) * 2);
+    for (let k = 0; k < n; k++) {
+      const g = b * 10 + k + 1510, x = x0 + (k - (n - 1) / 2) * 6 + (bruit(g) - .5) * 3;
+      A.push({ x, h: (9 + Math.min(1, ecart / 105) * 13) * (.72 + bruit(g + 200) * .5), p: (k - (n - 1) / 2) * .35 + (bruit(g + 400) - .5) * .3, g });
+    }
+  }
+  return A.sort((a, b) => b.h - a.h);
+})();
+function palmierAube({ x, h, p, g }, u, t) {
+  const vent = Math.sin(t / 34 + x * .05) * h * .02, tx = x + p * h * .35 + vent, ty = 110 - h, soleil = x < 120 ? 1 : -1;
+  const mx = x + p * h * .04, my = 110 - h * .5, e = h * .035;
+  ctx.fillStyle = melange("1a1a22", "6e4c30", u);                           // le stipe, plus large au pied
+  ctx.beginPath(); ctx.moveTo(x - e * 1.5, 110); ctx.quadraticCurveTo(mx - e, my, tx - e * .7, ty); ctx.lineTo(tx + e * .7, ty); ctx.quadraticCurveTo(mx + e, my, x + e * 1.5, 110); ctx.fill();
+  ctx.strokeStyle = `rgba(255,214,130,${.75 * u})`; ctx.lineWidth = h * .022; ctx.beginPath(); ctx.moveTo(x + soleil * e * 1.2, 110); ctx.quadraticCurveTo(mx + soleil * e * .8, my, tx + soleil * e * .5, ty); ctx.stroke();
+  for (let f = 0; f < 10; f++) {                                            // les palmes : elles s'élancent, puis retombent en pointe
+    const a = -Math.PI / 2 + (f - 4.5) * .37 + (bruit(g + f * 7) - .5) * .16, l = h * (.4 + bruit(g + f * 7 + 3) * .1), dx = Math.cos(a), cote = Math.sign(dx) || 1;
+    const ex = tx + dx * l + vent, ey = ty + Math.sin(a) * l * .5 + Math.abs(dx) * l * .42, qx = tx + dx * l * .55, qy = ty + Math.sin(a) * l * .7 - l * .16, ep = l * .17;
+    const clair = cote === soleil;
+    ctx.fillStyle = clair ? melange("1c2c30", "7c9c3e", u) : melange("141f26", "466a30", u);
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(qx, qy, ex, ey); ctx.quadraticCurveTo(qx - cote * ep * .2, qy + ep * 1.9, tx, ty + ep * .3); ctx.fill();
+    ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = h * .018; ctx.beginPath();   // les folioles qui pendent sous la palme
+    for (let k = 2; k < 7; k++) { const v = k / 7, w = 1 - v, px = w * w * tx + 2 * w * v * qx + v * v * ex, py = w * w * ty + 2 * w * v * qy + v * v * ey; ctx.moveTo(px, py); ctx.lineTo(px + cote * l * .06, py + l * .24 * (1 - v * .5)); }
+    ctx.stroke();
+    if (clair) { ctx.strokeStyle = `rgba(255,228,140,${.7 * u})`; ctx.lineWidth = h * .016; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(qx, qy, ex, ey); ctx.stroke(); }
+  }
+  if (h > 14) { ctx.fillStyle = melange("2a1a18", "d8752a", u); for (const d of [-1, 1]) ovale(tx + d * h * .05, ty + h * .09, h * .028, h * .06); }   // les régimes de dattes
+}
+// la palmeraie est peinte à part, une image sur cinq (le vent est lent), puis recopiée : une fois droite, une fois en reflet
+let toilePalmeraie = null;
+function palmeraieAube(u, t) {
+  const e = echelle * 1.1, w = Math.ceil((L + 40) * e), h = Math.ceil(52 * e), T = toilePalmeraie;
+  if (!T || T.c.width !== w || T.c.height !== h || Math.abs(t - T.t) >= 5) {
+    const c = T ? T.c : document.createElement("canvas"); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const g = c.getContext("2d"), garde = ctx;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(e, 0, 0, e, 20 * e, -62 * e);
+    ctx = g; try { peindrePalmeraie(u, t); } finally { ctx = garde; }
+    toilePalmeraie = { c, t };
+  }
+  ctx.drawImage(toilePalmeraie.c, -20, 62, w / e, h / e);
+}
+function peindrePalmeraie(u, t) {
+  ctx.fillStyle = melange("14161e", "a88a4c", u); ctx.beginPath(); ctx.moveTo(-20, 111);   // la rive, qui ondule
+  for (let x = -20; x <= L + 20; x += 8) ctx.lineTo(x, 108.6 - bruit(x + 1600) * 1.4); ctx.lineTo(L + 20, 111); ctx.fill();
+  for (const A of PALMERAIE) palmierAube(A, u, t);
+  ctx.fillStyle = melange("121c1e", "5c7a34", u); for (let k = 0; k < 44; k++) { const x = -12 + k * 6 + bruit(k + 1620) * 4; if (Math.abs(x - 120) > 9) ovale(x, 110, 2 + bruit(k + 1621) * 2, .9 + bruit(k + 1622) * 1.1); }
 }
 function decorAube(P, t) {
-  const f = P.aube, u = Math.min(1, f / 300), z = 1 + Math.min(1, f / AUBE.fin) * .1;
+  const n0 = P.aube, f = n0 - AUBE.nuit, u = Math.max(0, Math.min(1, f / 300)), nuit = 1 - doux(f / AUBE.jour), z = 1 + Math.max(0, Math.min(1, f / AUBE.fin)) * .1;
   ctx.save(); ctx.translate(120, 132); ctx.scale(z, z); ctx.translate(-120, -132);
   // le ciel s'éclaire ; le soleil monte au centre et lance ses rayons, qui tournent lentement
   ctx.fillStyle = degrade(0, 112, melange("1a1a44", "6aa8d8", u), melange("6a4a78", "f2cc90", u), melange("d8803a", "fff2cc", u)); ctx.fillRect(-20, -20, L + 40, 134);
@@ -3586,12 +4131,28 @@ function decorAube(P, t) {
   scarabee(sx, sy + 14, -Math.PI / 2, t, false);   // Khépri, le scarabée du matin, qui pousse le soleil
   // une file d'ibis traverse le ciel, en V
   const c = ((f - 60) / 260); if (c > 0 && c < 1) for (let k = 0; k < 7; k++) { const r = Math.abs(k - 3); ibisVol(L + 30 - c * (L + 90) + r * 9, 30 + r * 5 + Math.sin(t / 30 + k) * .6, .7, t + k * 5); }
+  // la nuit : elle recouvre le ciel et ses étoiles s'éteignent avec le jour
+  if (nuit > 0) {
+    ctx.fillStyle = `rgba(8,8,26,${.93 * nuit})`; ctx.fillRect(-20, -20, L + 40, 134);
+    for (let k = 0; k < 70; k++) { ctx.fillStyle = `rgba(255,250,225,${nuit * (.45 + .4 * Math.sin(t / 14 + k * 2))})`; rond(bruit(k + 1300) * L, bruit(k + 1301) * 102, .25 + bruit(k + 1302) * .45); }
+  }
+  // Anubis, au centre dans la nuit, s'écarte devant le soleil ; Sobek paraît de l'autre côté avec la lumière
+  const xA = 120 - 40 * doux((f - 10) / 120), vA = voileDieux(f, AUBE.anubis - AUBE.nuit), vS = voileDieux(f, AUBE.sobek);
+  if (nuit > 0 && vA > 0) { const h = ctx.createRadialGradient(xA, 68, 6, xA, 68, 70); h.addColorStop(0, `rgba(150,160,255,${.5 * vA * nuit})`); h.addColorStop(1, "rgba(90,90,220,0)"); ctx.fillStyle = h; ctx.fillRect(xA - 70, -2, 140, 140); }
+  for (const [img, cx, v, d] of [[vA > 0 && teteAnubis(), xA, vA, 0], [vS > 0 && busteSobek(), 160, vS, 2]]) {
+    if (!img) continue;
+    const h = 86, w = img.width * h / img.height;
+    ctx.save(); ctx.globalAlpha = v * (.92 + .08 * nuit); ctx.shadowColor = nuit > .5 ? "rgba(170,180,255,.9)" : "rgba(255,226,140,.9)"; ctx.shadowBlur = 9 * echelle;
+    ctx.drawImage(img, cx - w / 2, 27 + (1 - v) * 14 + Math.sin(t / 25 + d) * .6, w, h); ctx.restore();
+  }
   // l'autre rive, le Nil et son chemin de lumière
-  for (let k = 0; k < 16; k++) palmier(6 + k * 15 + bruit(k + 1200) * 5, 110, 7 + bruit(k + 1201) * 5, 1200 + k, (bruit(k + 1202) - .5) * .6, .3);
+  palmeraieAube(u, t);
   ctx.fillStyle = degrade(110, 146, melange("a87858", "f0c888", u), melange("3a3a5a", "6a7a98", u)); ctx.fillRect(-20, 110, L + 40, 36);
+  ctx.save(); ctx.beginPath(); ctx.rect(-20, 110, L + 40, 20); ctx.clip(); ctx.translate(Math.sin(t / 22) * .4, 110); ctx.scale(1, -.6); ctx.translate(0, -110); ctx.globalAlpha = .3;   // son reflet dans le Nil
+  palmeraieAube(u, t); ctx.restore();
   for (let k = 0; k < 34; k++) { const v = bruit(k + 1210), w = 3 + (1 - v) * 16; ctx.fillStyle = `rgba(255,236,180,${(.3 + .3 * Math.sin(t / 9 + k)) * u})`; ctx.fillRect(sx - w / 2 + (bruit(k + 1211) - .5) * (8 + v * 40), 112 + v * 33, w, .7); }
   // les deux obélisques qui encadrent la scène
-  obelisque(24, 150, 112, u); obelisque(216, 150, 112, u);
+  obelisque(24, 147, 109, u, t); obelisque(216, 147, 109, u, t);
   ctx.fillStyle = degrade(146, H, "#7a5a3a", "#3a2818"); ctx.fillRect(-20, 146, L + 40, H - 146);
   ctx.fillStyle = "#6a8a34"; for (let x = -20; x < L + 20; x += 3) ctx.fillRect(x, 145, 2, 2 + bruit(x + 1240) * 2);
   // les compagnons arrivent de part et d'autre, puis s'inclinent
@@ -3605,24 +4166,31 @@ function decorAube(P, t) {
   ctx.fillStyle = melange("8a7a5a", "f0c850", u); poly([[113, 135], [127, 135], [120, 131]], ctx.fillStyle);
   const or = Math.min(1, Math.max(0, (f - 150) / 150));
   const lueur = ctx.createRadialGradient(120, 126, 2, 120, 126, 26); lueur.addColorStop(0, `rgba(255,226,120,${.35 + .45 * or})`); lueur.addColorStop(1, "rgba(255,226,120,0)"); ctx.fillStyle = lueur; ctx.fillRect(94, 100, 52, 52);
-  ctx.save(); ctx.filter = `sepia(${or}) saturate(${1 + 2.2 * or}) brightness(${1 + .25 * or})`; dessinerCrapaud({ x: 114, y: 131 - HH, auSol: true, dir: 1, vx: 0, vy: 0 }, t); ctx.restore();
+  crapaudTeinte({ x: 114, y: 131 - HH, auSol: true, dir: 1, vx: 0, vy: 0 }, t, `sepia(${or}) saturate(${1 + 2.2 * or}) brightness(${1 + .25 * or})`);
   for (let k = 0; k < 10; k++) { const a = t / 25 + k * Math.PI / 5, r = 12 + Math.sin(t / 11 + k) * 2; ctx.fillStyle = `rgba(255,240,180,${or * (.5 + .5 * Math.sin(t / 6 + k))})`; rond(120 + Math.cos(a) * r, 126 + Math.sin(a) * r * .6, .6); }
   // l'ibis descend du ciel et se pose sur la pierre, ailes ouvertes
   if (f > AUBE.ibis - 80) { const e = Math.min(1, (f - AUBE.ibis + 80) / 80), v = 1 - (1 - e) * (1 - e), ix = 240 - v * 104, iy = 20 + v * 111;
     const b = e < 1 ? Math.sin(t / 2.2) * 5 : 2; poly([[ix - 1, iy - 6], [ix - 12, iy - 13 - b], [ix - 5, iy - 5]], "#f4efe4"); poly([[ix + 1, iy - 6], [ix + 12, iy - 13 - b], [ix + 5, iy - 5]], "#f4efe4");
     ibis(ix, iy - 4, 1.4, t, 0, -1); }
+  if (nuit > 0) {                                                          // la rive est dans le noir, sauf autour d'Anubis
+    const o = ctx.createRadialGradient(xA, 70, 46, xA, 70, 120); o.addColorStop(0, `rgba(6,6,22,${nuit * (1 - vA) * .9})`); o.addColorStop(.45, `rgba(6,6,22,${.72 * nuit})`); o.addColorStop(1, `rgba(6,6,22,${.9 * nuit})`);
+    ctx.fillStyle = o; ctx.fillRect(-20, -20, L + 40, H + 40);
+  }
   ctx.restore();
+  if (n0 > AUBE.anubisParle && n0 < AUBE.anubisTait) bulleGalerie("« Tu as ramené le soleil. Merci, pilote ! »", [120, 27], Math.min(1, (n0 - AUBE.anubisParle) / 8, (AUBE.anubisTait - n0) / 8));
+  if (f > AUBE.sobekParle && vS > 0) bulleGalerie("« Et je ne l'ai même pas mangé ! »", [160, 27], Math.min(vS, (f - AUBE.sobekParle) / 8));
   // en lettres d'or : « Crapaud d'or »
   if (f > AUBE.titre) { const a = Math.min(1, (f - AUBE.titre) / 50);
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "center"; ctx.font = "bold 18px Cinzel, Georgia, serif"; ctx.shadowColor = "rgba(255,200,80,.9)"; ctx.shadowBlur = 8;
     ctx.fillStyle = "#fff0b0"; ctx.fillText("Crapaud d'or", 120, 26);
     const nom = typeof prenom === "function" ? prenom() : ""; if (nom) { ctx.font = "italic 9px Georgia, serif"; ctx.shadowBlur = 4; ctx.fillText(nom, 120, 38); }
     ctx.restore(); }
-  if (f < AUBE.fondu) { ctx.fillStyle = `rgba(16,12,22,${1 - f / AUBE.fondu})`; ctx.fillRect(0, 0, L, H); }
+  if (n0 < AUBE.fondu) { ctx.fillStyle = `rgba(0,0,0,${1 - n0 / AUBE.fondu})`; ctx.fillRect(0, 0, L, H); }
 }
 function bougerAube(P) {
-  const f = ++P.aube, ligne = (qui, txt) => $("retour").insertAdjacentHTML("beforeend", `<div class="replique" style="animation:repliqueApres .4s both"><img src="${portrait(qui)}" alt=""><span>${txt}</span></div>`);
-  if (f === 2) { const r = $("retour"); r.className = "ok"; r.innerHTML = ""; afficherQuestion(); lancerMusiqueFinale(); }
+  const f = ++P.aube - AUBE.nuit, ligne = (qui, txt) => $("retour").insertAdjacentHTML("beforeend", `<div class="replique" style="animation:repliqueApres .4s both"><img src="${portrait(qui)}" alt=""><span>${txt}</span></div>`);
+  if (P.aube === 2) { const r = $("retour"); r.className = "vide"; r.innerHTML = ""; afficherQuestion(); son("vent"); }
+  if (f === 0) { $("retour").className = "ok"; afficherQuestion(); lancerMusiqueFinale(); }
   if (f === AUBE.ibisParle) ligne("ibis", "« Tu as traversé la nuit, petit crapaud. Le soleil se lève, et tous tes compagnons sont là : te voilà crapaud d'or ! »");
   if (f === AUBE.fin) plateauFranchi();
 }
@@ -3647,6 +4215,7 @@ const NIVEAUX = [
   {
     titre: "Plateau 1", nom: "Les rives du Nil", court: "Le Nil", sorte: "nil",
     depart: [8, 120], blocs: [NIL.gauche, NIL.droite, NIL.marche, NIL.parvis],
+    touches: "Clavier : ← → pour marcher.",
     eau: { x0: 52, x1: 188, y: EAU_NIL },
     attendre: true,
     sortie: { cx: 229, sol: 106, r: 7 },
@@ -3674,6 +4243,7 @@ const NIVEAUX = [
       }
       if (P.vue === "dessus") { bougerDessus(P); heros.etat = "porte"; return; }
       bougerNil(P);
+      if (!P.relais) touches.saut = false;                   // avant la traversée, on marche jusqu'au bord : pas de saut (sur l'autre rive, il faut sauter les marches)
       if (P.relais) { if (P.relais < RELAIS.fin) P.relais++; if (P.relais === RELAIS.rencontre) son("allume"); if (P.relais === RELAIS.fin - 1) afficherQuestion(); }
       else suivreCote(P);
     },
@@ -3681,7 +4251,9 @@ const NIVEAUX = [
     cacher: P => P.vue !== "cote",
     apresMouvement: P => {
       if (!heros.auSol || heros.etat !== "libre") return;
-      if (heros.sur === "croc0" && P.vue === "cote" && !P.bascule && heros.x < 150) { P.bascule = { t: 0, vers: "dessus" }; heros.etat = "porte"; son("allume"); return; }
+      // arrivé au bord de l'eau en marchant : la vue passe au-dessus du Nil
+      const auBord = heros.x < 150 && heros.x + HW >= NIL.gauche[0] + NIL.gauche[2] - 2;
+      if (auBord && P.vue === "cote" && !P.bascule) { P.bascule = { t: 0, vers: "dessus" }; heros.etat = "porte"; son("allume"); return; }
       if (heros.sur === "lotus") P.reprise = [LOTUS_PF.x + 1, LOTUS_PF.y - HH];
       else if (heros.sur == null && heros.x > 186) P.reprise = [192, 126 - HH];
     },
@@ -3689,13 +4261,12 @@ const NIVEAUX = [
     dessinerDevant: devantNil,
     attente: P => {
       if (P.vue === "dessus" && P.td && P.td.phase !== "crapaud") return P.td.phase === "arrivee" ? "La gerboise t'a rejoint : vous montez ensemble vers le temple…" : panneauProgramme(P);
-      if (P.vue === "dessus" && P.td) { const deg = Math.round(((P.td.ang / DEG) % 360 + 540) % 360 - 180); return `Angle du saut : <b>${Math.abs(deg)}°</b> ${deg < 0 ? "vers le haut" : deg > 0 ? "vers le bas" : "(tout droit)"}. <b>← →</b> : tourner de 30° ; sur la rive, <b>↑</b> : avancer d'un pas, <b>↓</b> : reculer d'un pas, pour choisir ton point de départ ; <b>espace</b> : sauter. Atterris sur la <b>zone verte</b> du dos des crocodiles (visée verte) : ailleurs, ils mordent (visée orange) ; rouge, c'est l'eau.`; }
-      if (P.vue === "dessus") return "Tu vois le Nil d'en haut. Les flèches <b>← →</b> font tourner le crapaud (la visée montre où il va atterrir : jaune, c'est bon ; rouge, c'est l'eau) ; <b>espace</b> : il saute. Trouve un chemin de crocodile en crocodile jusqu'à la rive du temple, à droite. Certains crocodiles mènent à une impasse !";
+      if (P.vue === "dessus") return "Saute sur les crocodiles et retiens le trajet.";
       if (gardien.etat === "fini") return P.relais < RELAIS.fin ? "Vous avez traversé le Nil, la gerboise et toi ! Mais une gerboise n'entre pas dans un temple… Le babouin de Thot descend du parvis : elle lui passe le relais." : "La gerboise est repartie vers ses dunes. Le babouin de Thot t'attend à la porte du temple : monte les marches et entre dans la lumière.";
-      return "Le temple est sur l'autre rive. Saute sur le dos du crocodile, au bord de l'eau : tu verras le Nil d'en haut…";
+      return "Le temple est sur l'autre rive. Avance jusqu'au bord de l'eau.";
     },
     lexique: [["Le Nil", "les Égyptiens appelaient leur pays Kémet, « la terre noire », à cause du limon laissé par la crue du Nil.", "nil"], ["Le crocodile", "les Égyptiens vénéraient Sobek, le dieu à tête de crocodile, maître des eaux du Nil.", "crocodile"], ["Le temple", "on y entre par le pylône, une immense porte entre deux tours couvertes de hiéroglyphes.", "temple"], ["Le babouin de Thot", "avec l'ibis, l'animal sacré de Thot, le dieu de l'écriture et du calcul.", "babouin"]],
-    aide: "← → pour marcher, espace ou ↑ pour sauter : saute sur le dos du crocodile, au bord de l'eau. La vue passe alors au-dessus du Nil : ← → font tourner le crapaud de 30°, sur la rive, ↑ le fait avancer d'un pas et ↓ reculer d'un pas pour choisir son point de départ, espace le fait sauter sur le crocodile visé. Les crocodiles ne bougent pas : atterris sur la zone verte de leur dos (la visée est verte si c'est bon, orange s'il va mordre, rouge si c'est l'eau). Si tu tombes à l'eau, tu repars de la rive. Une fois de l'autre côté, écris le programme de la gerboise : si elle tombe ou se fait mordre, tout recommence avec de nouveaux crocodiles. Quand elle arrive, la porte du temple s'ouvre.",
+    aide: "← → pour marcher : avance jusqu'au bord de l'eau. La vue passe alors au-dessus du Nil : ← → font tourner le crapaud de 30°, sur la rive, ↑ le fait avancer d'un pas et ↓ reculer d'un pas pour choisir son point de départ, espace le fait sauter sur le crocodile visé. Les crocodiles ne bougent pas : atterris sur la zone verte de leur dos (la visée est verte si c'est bon, orange s'il va mordre, rouge si c'est l'eau). Si tu tombes à l'eau, tu repars de la rive. Une fois de l'autre côté, écris le programme de la gerboise : si elle tombe ou se fait mordre, tout recommence avec de nouveaux crocodiles. Quand elle arrive, la porte du temple s'ouvre.",
     transition: "La porte du temple s'ouvre sur la salle de la pesée… Un babouin argenté t'y attend, assis sur une immense balance."
   },
   {
@@ -3798,13 +4369,14 @@ const NIVEAUX = [
     maj: bougerPromenade,
     question: () => qOubli(),
     effetBon: P => {
-      P.dernierFaux = false; P.dits++; gardien.justes = P.dits; gardien.etat = P.dits >= 3 ? "fini" : "attend"; son("allume");
+      P.dernierFaux = false; P.dits++; gardien.justes = P.dits; gardien.etat = P.dits >= 3 ? "fini" : "attend"; son("allume"); voix("waouh");
       // le guide est épaté : sa réplique dans le panneau, une couronne dans sa bulle
       P.bravoT = performance.now(); const r = $("retour"); r.className = "ok"; r.innerHTML = `<div class="replique"><img src="${portrait("guide")}" alt=""><span>« Waouh, t'es un maître ! »</span></div>`;
-      attendreSuite(() => {});   // juste ou faux, on clique sur « Continuer »
+      attendreSuite(() => { P.qui = { f: 0 }; });   // juste ou faux, on clique sur « Continuer »
     },
-    effetFaux: P => { P.peurT = performance.now(); },
-    apresFaux: P => { P.dernierFaux = true; P.dits++; gardien.justes = P.dits; gardien.etat = P.dits >= 3 ? "fini" : "attend"; },
+    // Dory : « Toi aussi, on t'appelle Dory ? », puis l'ibis, en gros plan : « Ils me font peur, les deux ! »
+    effetFaux: lancerPeur,
+    apresFaux: P => { P.dernierFaux = true; P.qui = { f: 0 }; P.dits++; gardien.justes = P.dits; gardien.etat = P.dits >= 3 ? "fini" : "attend"; },
     apresMouvement: P => {
       // le crapaud reste vers le milieu de l'écran : c'est le décor qui défile
       if (P.scene) return;
@@ -3813,7 +4385,7 @@ const NIVEAUX = [
       if (heros.x > PROM.ecran && P.dist < limite) { const g = Math.min(heros.x - PROM.ecran, limite - P.dist); P.dist += g; heros.x -= g; P.glisse = g; }
       heros.x = Math.min(heros.x, PROM.ecran + 30);
       // la dernière conversation finie, encore quelques pas : l'ibis arrive
-      if (gardien.etat === "fini" && !suiteEnAttente && P.dist > PROM.fin - 40 && heros.auSol) {
+      if (gardien.etat === "fini" && !suiteEnAttente && !aparteEnCours(P) && !P.qui && P.dist > PROM.fin - 40 && heros.auSol) {
         heros.etat = "fige"; heros.vx = 0;
         P.scene = { t0: performance.now(), s: 0, x0: Math.max(30, Math.min(L - 24, ibisFond(P)[0])), y0: 104 };   // l'ibis, bien visible dans son champ
         const T = SCENE_IBIS, ligne = (qui, txt, sec) => `<div class="replique" style="animation:repliqueApres .4s ${sec}s both"><img src="${portrait(qui)}" alt=""><span>${txt}</span></div>`;
@@ -3824,7 +4396,7 @@ const NIVEAUX = [
       }
       heros.x = Math.max(2, heros.x);
       // le guide engage la conversation à trois endroits du chemin
-      if (gardien.etat === "attend" && P.dits < 3 && !suiteEnAttente && P.dist > PROM.paroles[P.dits]) { $("retour").className = "vide"; gardien.etat = "questions"; poserQuestion(); }
+      if (gardien.etat === "attend" && P.dits < 3 && !suiteEnAttente && !aparteEnCours(P) && !P.qui && P.dist > PROM.paroles[P.dits]) { $("retour").className = "vide"; gardien.etat = "questions"; poserQuestion(); }
     },
     attente: P => gardien.etat === "fini" ? (P.scene ? "L'ibis s'est posé devant vous." : "Dory marche toujours avec toi. Avance encore un peu…") : "Le crapaud du ponton t'accompagne à travers les champs. Il a envie de bavarder… Avance !",
     lexique: [["Kémet", "« la terre noire » : le nom de l'Égypte, à cause du limon fertile laissé par la crue.", "champs"], ["L'oie du Nil", "l'oie d'Égypte, au masque brun autour de l'œil, était l'oiseau de Geb, le dieu de la Terre.", "oie"]],
@@ -3836,16 +4408,17 @@ const NIVEAUX = [
     fixe: true, attendre: true, depart: [8, 140], blocs: [],
     bonnes: 3, compteur: "Champs :",
     touches: "Prépare le programme de l'oie dans le panneau, puis donne-le-lui.",
-    init: () => ({ champs: (() => { const noms = [...NOMS_CHAMPS].sort(() => Math.random() - .5); return [0, 1, 2].map(k => Object.assign(genererChamp(k), { nom: noms[k] })); })(), vue: "face", bascule: null, salle: 0, montre: false, prog: [], n: 4, exec: null, pousse: null, attente: 0, sortie: 0 }),
+    init: () => ({ champs: (() => { const noms = [...NOMS_CHAMPS].sort(() => Math.random() - .5); return [0, 1, 2].map(k => Object.assign(genererChamp(k), { nom: noms[k] })); })(), vue: "face", bascule: null, salle: 0, montre: false, prog: [], n: 4, exec: null, pousse: null, pret: false, sortie: 0 }),
+    bouton: P => P.pret ? { texte: gardien.justes >= 3 ? "Continuer →" : "Champ suivant →", fn: champSuivant } : null,
     maj: bougerCrue,
     dessinerDevant: devantCrue,
-    passer: P => { Object.assign(P, { exec: null, sortie: 1, vue: "dessus" }); },
+    passer: P => { Object.assign(P, { exec: null, pret: false, sortie: 1, vue: "dessus" }); },
     attente: P => {
       if (gardien.etat === "fini") return "Les trois champs sont retracés : la vallée verdit, la récolte sera belle…";
       const E = P.exec;
-      if (E && E.phase === "fin") return "Le champ est retracé : le blé pousse !";
+      if (P.pret) return resumeChamp(P.champs[P.salle]);
+      if (E && E.phase === "fin") return `Le champ est retracé : ${CULTURES[P.champs[P.salle].k].pousse} pousse !`;
       if (E && E.phase === "rate") return "L'oie revient à la borne…";
-      if (P.attente) return "Champ suivant…";
       return panneauCrue(P);
     },
     lexique: [["La crue", "chaque été, le Nil débordait et recouvrait la vallée ; en se retirant, il laissait le limon noir qui rendait la terre fertile.", "crue"], ["Les arpenteurs", "les « tendeurs de corde » retraçaient les champs après la crue ; le mot géométrie veut dire « mesure de la terre ».", "arpenteurs"], ["La coudée", "l'unité de longueur des Égyptiens : du coude au bout des doigts, environ 52 cm.", "coudée"], ["L'oie du Nil", "l'oie d'Égypte, au masque brun autour de l'œil, était l'oiseau de Geb, le dieu de la Terre.", "oie"]],
@@ -3902,28 +4475,29 @@ const NIVEAUX = [
     bonnes: NB_PIERRES, compteur: "Pierres :", delai: 40,
     touches: "Calcule vite et juste : chaque bonne réponse fait s'effondrer une pierre du tunnel.",
     init: () => ({ otees: 0, chute: null, bloc: 0, tas: 0, ecrase: 0, sortie: 0, glisse: 0, entree: 1 }),
-    question: k => qAstucieux(k),
+    sansCorrection: true,                                                  // contre la montre : faux, on passe au calcul suivant
+    question: (k, P) => { let q; do q = qAstucieux(k); while (q.html === P.dernierCalcul); P.dernierCalcul = q.html; return q; },
     effetBon: P => { P.chute = { k: P.otees, t: 0 }; P.otees++; son("sable"); },
     finir: P => { P.sortie = 1; son("victoire"); },
     passer: P => { Object.assign(P, { otees: NB_PIERRES, sortie: 1, entree: 0, glisse: 0 }); },
     maj: bougerBloc,
-    attente: P => P.entree ? "Le crapaud entre dans la grande pyramide…" : P.sortie ? "La dernière pierre est tombée : le passage est libre ! Le crapaud file vers la lumière." : P.glisse ? "Le crapaud dévale une cheminée… et atterrit au fond d'un puits !" : question ? "" : "Une pierre roule hors du passage…",
+    attente: P => P.ecrase ? "La dalle remonte…" : P.entree ? "Le crapaud entre dans la grande pyramide…" : P.sortie ? "La dernière pierre est tombée : le passage est libre ! Le crapaud file vers la lumière." : P.glisse ? "Le crapaud dévale une cheminée… et atterrit au fond d'un puits !" : question ? "" : "Une pierre roule hors du passage…",
     lexique: [["La grande galerie", "dans la pyramide de Khéops, un couloir en pente haut de plus de 8 mètres, dont les murs se resserrent en gradins jusqu'au plafond.", "galerie"], ["La gargouille", "sur les toits des temples, l'eau de pluie s'écoulait par des gargouilles en forme de tête de lion.", "lion"], ["La herse de granit", "dans la pyramide de Khéops, de lourdes dalles de granit descendaient dans des rainures pour fermer l'accès à la chambre du roi.", "dalle"], ["Le sable", "les Égyptiens se servaient de sable pour monter, descendre et caler les lourds blocs de pierre.", "sable"]],
-    aide: "Tu es enfermé au fond d'un puits. Tant que le sable coule de la gueule du lion, la dalle de granit descend. Chaque calcul juste fait s'effondrer une des cinq pierres qui bouchent le tunnel, à droite : la 1, puis la 2… quand la 5 tombe, le passage est libre. Si la dalle arrive en bas, une pierre retombe. Calcule astucieusement pour aller vite.",
+    aide: "Tu es enfermé au fond d'un puits. Tant que le sable coule de la gueule du lion, la dalle de granit descend. Chaque calcul juste fait s'effondrer une des cinq pierres qui bouchent le tunnel, à droite : la 1, puis la 2… quand la 5 tombe, le passage est libre. Une erreur : on passe au calcul suivant. Si la dalle arrive en bas, une pierre retombe. Calcule astucieusement pour aller vite.",
     transition: "Au fond du tunnel, un fleuve coule sous la terre… La barque du soleil t'attend, l'ibis à la proue."
   },
   {
     titre: "Plateau 11", nom: "La barque du soleil", court: "La barque", sorte: "barque",
     fixe: true, attendre: true, depart: [8, 140], blocs: [],
     bonnes: 3, compteur: "Sections :",
-    touches: "Vu de dessus : prépare le programme de la barque, puis largue les amarres.",
+    touches: "Prépare le programme sur le plan, puis largue les amarres.",
     init: () => ({ fleuves: [0, 1, 2].map(genererFleuve), salle: 0, montre: false, prog: [], n: 2, exec: null, attente: 0, aube: 0, intro: 0 }),
     maj: bougerBarque,
-    passer: P => { Object.assign(P, { exec: null, portail: 1, intro: INTRO_BA.fin }); },
+    passer: P => { Object.assign(P, { exec: null, portail: 1, intro: INTRO_BA.fin, voyage: false }); },
     dessinerDevant: (P, t) => dessinerPortail(P, t),
     attente: P => {
-      if (P.portail) return "La barque glisse vers la sortie du monde de la nuit : entre Sobek et Anubis, le portail s'ouvre sur la lumière…";
-      if (P.aube) return "Le soleil se lève sur le Nil…";
+      if (P.portail) return "La barque glisse vers la sortie du monde de la nuit : entre Sobek et Anubis, le portail s'ouvre…";
+      if (P.aube) return P.aube < AUBE.nuit ? "Il fait encore nuit…" : "Le soleil se lève sur le Nil…";
       if (P.intro < INTRO_BA.fin) return `Dans le noir, au bord du fleuve souterrain, quelqu'un t'attend… <div class="prog-actions"><button type="button" data-ba="intro">Passer ›</button></div>`;
       const E = P.exec;
       if (E && E.phase === "fin") return "La barque passe la porte de l'aube !";
