@@ -152,7 +152,15 @@ function peindreTerre(o, toile, ciel) {
   const cg = copie.getContext("2d"); cg.drawImage(ciel, 0, 0); cg.drawImage(toile, 0, 0);
   ctx.fillStyle = degrade(hz, H, ...M.eau); ctx.fillRect(0, hz, L, H - hz);
   ctx.save(); ctx.beginPath(); ctx.rect(0, hz, L, H - hz); ctx.clip();
-  ctx.globalAlpha = o.gele ? .25 : .6; ctx.translate(0, 2 * hz); ctx.scale(1, -1); ctx.drawImage(copie, 0, 0, L, H);
+  if (o.gele) { ctx.globalAlpha = .25; ctx.translate(0, 2 * hz); ctx.scale(1, -1); ctx.drawImage(copie, 0, 0, L, H); }
+  else {
+    // pas un miroir : le reflet est peint par fines bandes que les vaguelettes décalent et étalent ; il s'efface vers nous
+    const e = copie.width / L, dh = .7;
+    for (let y = hz, k = 0; y < H; y += dh, k++) {
+      const d = y - hz, p = d / (H - hz), ys = Math.max(0, hz - d * 1.15 - dh), vague = (Math.sin(d * 1.9 / (1 + p * 2)) * .7 + bruit(g0 + k * 7) - .5) * (.5 + p * 5), flou = 1 + p * 9;
+      for (let j = -2; j <= 2; j++) { ctx.globalAlpha = .15 * Math.pow(1 - p, 1.3); ctx.drawImage(copie, 0, ys * e, copie.width, dh * e, -14 + vague + j * flou / 2, y, L + 28, dh + .15); }
+    }
+  }
   ctx.restore();
   const gp = ctx.createLinearGradient(0, hz, 0, H); gp.addColorStop(0, rgba(M.eau[0], .12)); gp.addColorStop(.35, rgba(M.eau[1], .42)); gp.addColorStop(1, rgba(M.eau[2], .9)); ctx.fillStyle = gp; ctx.fillRect(0, hz, L, H - hz);
   if (o.gele) {

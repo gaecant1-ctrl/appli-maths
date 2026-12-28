@@ -3,7 +3,7 @@
 //  Tout est synthétisé par le navigateur (Web Audio), sans fichier :
 //  le cor de guerre (le Gjallarhorn), les tambours, la vielle à archet (la tagelharpa), le bourdon grave,
 //  le chœur d'hommes et la lyre viking pincée. Gamme : ré dorien (ré mi fa sol la si do), plus sombre que la lyre grecque.
-//  Le bouton son a deux positions : 🔊 les sons, 🔇 silence. Pas de musique d'ambiance en continu ; seul l'air de Jól, à la fin, joue une fois.
+//  Le bouton son a deux positions : 🔊 les sons, 🔇 silence. Pas de musique d'ambiance en continu ; seule la musique de fin (l'hymne de Jól, ≈ 62 s, calée sur la scène) joue une fois.
 // ============================================================
 let modeSon = "sons";      // deux positions : 🔊 les sons, 🔇 silence (plus de musique d'ambiance en continu)
 try { const m = localStorage.getItem("crapaudViking.son"); if (m === "rien") modeSon = "rien"; } catch (e) {}
@@ -136,34 +136,55 @@ function arreterAmbiance() {
 }
 
 // ---------- La fête de Jól : tambours qui battent la mesure, chœur, vielle qui danse ----------
+// ---------- La musique de fin : une partition de Jól, calée sur la fin du Bifröst ----------
+// Elle commence quand on recule le long de l'arc-en-ciel : l'hymne de Jól (vielle, lyre, chœur, 28,8 s), puis le dernier accord et le fondu (≈ 38 s).
+// Tant qu'elle joue, aucun autre son ne vient par-dessus. Elle tourne en boucle jusqu'à ce qu'on quitte la fin (Rejouer, une autre escale).
 let musiqueFinale = null;
+const DUREE_MUSIQUE_FINALE = 38.4;
 function arreterMusique() {
-  if (!musiqueFinale) return; clearInterval(musiqueFinale.id);
-  const g = musiqueFinale.g; musiqueFinale = null;
-  try { g.gain.setTargetAtTime(.0001, audio.currentTime, .5); setTimeout(() => g.disconnect(), 3000); } catch (e) {}
+  if (!musiqueFinale) return;
+  const { g, id } = musiqueFinale; musiqueFinale = null; clearInterval(id);
+  try { g.gain.cancelScheduledValues(audio.currentTime); g.gain.setTargetAtTime(.0001, audio.currentTime, .3); setTimeout(() => g.disconnect(), 2500); } catch (e) {}
 }
 function lancerMusiqueFinale() {
   arreterMusique(); arreterAmbiance();
   if (!sonActif || !contexteAudio()) return;
-  const g = audio.createGain(); g.gain.value = .85; g.connect(maitre);
-  const t = .3, M = 6 * t, AIR = [[7, 9, 11, 11, 10, 9], [10, 11, 13, 11, 10, 9], [7, 9, 11, 13, 12, 11], [11, 10, 9, 8, 7, 7]];
-  let mesure = 0;
-  const jouer = () => {
-    if (audio.state !== "running") return;
-    const r = .05;
-    tambour(r, .45, 1, g); tambour(r + 3 * t, .35, 1, g); tambour(r + 5 * t, .18, 1.4, g);
-    if (mesure % 2 === 0) bourdon(N.D2, 2 * M - 1, r, .04, g);
-    if (mesure >= 2) AIR[mesure % 4].forEach((n, k) => vielle(GAMME[n], t * .9, r + k * t, .04, g));
-    if (mesure >= 6) AIR[mesure % 4].forEach((n, k) => k % 2 || lyre(GAMME[n - 7] * 2, r + k * t, .04, .5, g));
-    if (mesure % 4 === 0) { choeur(N.D3, M * 1.6, r, .03, g); choeur(N.A3, M * 1.6, r, .022, g); }
-    if (mesure === 0 || mesure === 8) { cor(N.D3, .5, r, .05, g); cor(N.A3, .5, r + .5, .05, g); cor(N.D4, 1.2, r + 1, .055, g); }
-    if (++mesure >= 16) arreterMusique();
+  try { if (audio.state !== "running") audio.resume(); } catch (e) {}
+  // la partition est écrite d'avance, mais chaque note n'est créée qu'une seconde avant d'être jouée :
+  // peu de sons vivent à la fois, le navigateur ne décroche pas (plus de parasites)
+  const g = audio.createGain(), T0 = audio.currentTime + .1, ev = [], at = (x, f) => ev.push([x, f]), G = k => GAMME[k];
+  g.gain.value = .6; g.connect(maitre);
+  // 0 s, dès qu'on recule : l'hymne de Jól, 16 mesures (vielle, puis lyre et chœur qui s'ajoutent)
+  const t = .3, M = 6 * t, AIR = [[7, 9, 11, 11, 10, 9], [10, 11, 13, 11, 10, 9], [7, 9, 11, 13, 12, 11], [11, 10, 9, 8, 7, 7]], H0 = 0;
+  for (let me = 0; me < 16; me++) {
+    const x = H0 + me * M, air = AIR[me % 4];
+    at(x, d => tambour(d, .35, 1, g)); at(x + 3 * t, d => tambour(d, .26, 1, g)); at(x + 5 * t, d => tambour(d, .14, 1.4, g));
+    if (me % 2 === 0) at(x, d => bourdon(N.D2, 2 * M - 1, d, .03, g));
+    air.forEach((n, k) => at(x + k * t, d => vielle(G(n), t * .9, d, .035, g)));
+    if (me >= 4) air.forEach((n, k) => k % 2 || at(x + k * t, d => lyre(G(n - 7) * 2, d, .035, .5, g)));
+    if (me >= 8 && me % 4 === 0) at(x, d => { choeur(N.D3, M * 1.6, d, .025, g); choeur(N.A3, M * 1.6, d, .018, g); });
+    if (me === 8) { at(x, d => cor(N.D3, .5, d, .045, g)); at(x + .5, d => cor(N.A3, .5, d, .045, g)); at(x + 1, d => cor(N.D4, 1.2, d, .05, g)); }
+  }
+  // 28,8 s : le dernier accord — cor, chœur, lyre, tambour ; puis le fondu
+  at(28.8, d => { cor(N.D3, 4, d, .05, g); choeur(N.D3, 6, d, .035, g); choeur(N.A3, 6, d, .025, g); tambour(d, .5, .8, g); });
+  at(28.9, d => cor(N.A3, 4, d, .035, g)); at(29.4, d => tambour(d, .3, .8, g));
+  [0, 4, 7, 9, 11, 13].forEach((n, k) => at(29 + k * .12, d => lyre(G(n), d, .04, 2.2, g)));
+  g.gain.setValueAtTime(.6, T0 + 34.4); g.gain.linearRampToValueAtTime(.0001, T0 + DUREE_MUSIQUE_FINALE);
+  ev.sort((a, b) => a[0] - b[0]);
+  let i = 0;
+  const avancer = () => {
+    const ici = audio.currentTime - T0;
+    while (i < ev.length && ev[i][0] < ici + 1.5) { const [x, f] = ev[i++]; f(Math.max(0, T0 + x - audio.currentTime)); }
+    if (i >= ev.length && ici > DUREE_MUSIQUE_FINALE) { clearInterval(id); if (musiqueFinale && musiqueFinale.g === g) { musiqueFinale = null; try { g.disconnect(); } catch (e) {} lancerMusiqueFinale(); } }      /* puis elle recommence, en boucle */
   };
-  jouer(); musiqueFinale = { id: setInterval(jouer, M * 1000), g };
+  const id = setInterval(avancer, 200);
+  musiqueFinale = { g, id, finT: performance.now() + DUREE_MUSIQUE_FINALE * 1000 };
+  avancer();
 }
 
 // ---------- Les bruitages ----------
 function son(s) {
+  if (musiqueFinale) return;      // la musique de fin joue seule
   if (s === "saut") bip(300, .12, "triangle", 620, .09);
   if (s === "bon") { lyre(GAMME[7], 0, .07, .6); lyre(GAMME[11], .1, .07, .9); tambour(0, .12, 1.6); }
   if (s === "faux") { cor(138.6, .35, 0, .05); cor(146.8, .35, .02, .04); tambour(0, .25, .8); }

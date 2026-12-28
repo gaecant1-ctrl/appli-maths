@@ -21,7 +21,7 @@ function empreinte(e) {
 try {
   const e = JSON.parse(localStorage.getItem(CLE_ELEVE));
   if (e && typeof e.nom === "string" && e.cle === empreinte(e))
-    enregistre = { nom: e.nom, plateaux: e.plateaux | 0, record: e.record | 0, reponses: e.reponses | 0, bonnes: e.bonnes | 0, points: e.points | 0, meilleur: e.meilleur || null, etoiles: Array.isArray(e.etoiles) ? e.etoiles.filter(k => Number.isInteger(k)) : [], aidees: Array.isArray(e.aidees) ? e.aidees.filter(k => Number.isInteger(k)) : [] };
+    enregistre = { pileHuginn: Array.isArray(e.pileHuginn) ? e.pileHuginn.filter(k => Number.isInteger(k)) : [], derniereHuginn: Number.isInteger(e.derniereHuginn) ? e.derniereHuginn : null, nom: e.nom, plateaux: e.plateaux | 0, record: e.record | 0, reponses: e.reponses | 0, bonnes: e.bonnes | 0, points: e.points | 0, meilleur: e.meilleur || null, etoiles: Array.isArray(e.etoiles) ? e.etoiles.filter(k => Number.isInteger(k)) : [], aidees: Array.isArray(e.aidees) ? e.aidees.filter(k => Number.isInteger(k)) : [] };
 } catch (e) {}
 const sauverEleve = () => { try { localStorage.setItem(CLE_ELEVE, JSON.stringify({ ...eleve, cle: empreinte(eleve) })); } catch (e) {} };
 const prenom = () => eleve.nom.split(" ")[0];
@@ -102,6 +102,13 @@ function appelerChouette(test) {
   partie.chouette = { t: 0, phase: "arrive", x: L + 20, y: 20 };
   majDanger(); panneauChouette("arrive"); son("chouette");
 }
+// le prix du voyage : avant d'emporter le crapaud d'un lieu à l'autre, Huginn pose une énigme (juste : +1 et on s'envole ; faux : −2 et une autre)
+function demanderPrixVoyage(n, texte) {
+  for (const k in touches) touches[k] = false;
+  partie.voyage = { n, texte }; enigme = nouvelleEnigme();
+  partie.chouette = { t: 0, phase: "arrive", x: L + 20, y: 20, voyage: true, c: dernierCrapaud ? [...dernierCrapaud] : [heros.x + HW / 2, heros.y + HH] };
+  panneauChouette("arrive"); son("chouette");
+}
 function panneauChouette(etape) {
   $("titreQuestions").textContent = "Huginn, le corbeau d'Odin"; $("btnAide").hidden = true; montrerAide(false); $("compteur").hidden = true; $("bulle").hidden = true;
   $("choix").hidden = true; $("btnAction").hidden = true; $("btnAction2").hidden = true;
@@ -109,13 +116,14 @@ function panneauChouette(etape) {
   $("retour").className = "vide";
   if (etape === "arrive") { zone.className = "calcul attente chouette"; zone.innerHTML = "Un battement d'ailes noires… Huginn, le corbeau d'Odin, arrive !"; $("formReponse").style.display = "none"; champ.disabled = true; return; }
   zone.className = "calcul chouette";
-  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>« Croâ ! Petit crapaud d'or, Odin m'envoie. Résous mon énigme : <b>+5 points</b>. Si tu te trompes, tu en perdras 2. »</span></div><div class="enigme">« ${enigme.texte} »</div>`);
+  zone.innerHTML = fr(`<div class="chouette-panneau"><span class="sceau-chouette" aria-hidden="true"></span><span>${partie.voyage ? "« Croâ ! Je t'emporte plus loin, petit crapaud. Mais le voyage a un prix : résous mon énigme. »" : "« Croâ ! Petit crapaud d'or, Odin m'envoie. Résous mon énigme : <b>+5 points</b>. Si tu te trompes, tu en perdras 2. »"}</span></div><div class="enigme">« ${enigme.texte} »</div>`);
   $("formReponse").style.display = ""; champ.placeholder = "Ta réponse"; champ.disabled = false; $("btnValider").disabled = false; champ.value = ""; champ.focus();
 }
 function repondreChouette() {
   const t = $("champReponse").value.replace(/\s/g, ""), r = $("retour");
   if (!/^\d+$/.test(t)) { r.className = "aide"; r.textContent = "Écris un nombre entier."; $("champReponse").focus(); return; }
   const ok = +t === enigme.r;
+  if (partie.voyage) { repondrePrixVoyage(ok); return; }
   compterReponse(ok);
   if (ok) { parcours.points += 4; eleve.points = parcours.points; sauverEleve(); majPoints(5); son("bravo"); }
   else son("faux");
@@ -128,12 +136,32 @@ function repondreChouette() {
   const b = $("btnSuiteCorrection"); b.textContent = parcours.points <= 0 ? "Tu n'as plus de points… →" : "Continuer →"; b.hidden = false; b.focus();
   majDanger();
 }
+function repondrePrixVoyage(ok) {
+  compterReponse(ok); son(ok ? "bravo" : "faux");
+  const r = $("retour");
+  if (!ok) {      /* une autre énigme, tout de suite ; pas de correction */
+    if (parcours.points <= 0) { partie.voyage = null; partie.chouette = null; enigme = null; finDePartie(); return; }
+    enigme = nouvelleEnigme(); panneauChouette("enigme");
+    r.className = "ko"; r.textContent = fr("❌ Ce n'est pas ça : −2 points. Huginn t'en pose une autre."); return;
+  }
+  enigme = null; partie.chouette.phase = "benit"; partie.chouette.tp = 0;
+  r.className = "ok"; r.textContent = fr("Juste ! Le voyage est payé : Huginn t'emporte.");
+  $("formReponse").style.display = "none"; $("champReponse").disabled = true;
+  suiteEnAttente = () => { if (partie.chouette) { partie.chouette.phase = "prend"; partie.chouette.tp = 0; } son("chouette"); };
+  const b = $("btnSuiteCorrection"); b.textContent = "Continuer →"; b.hidden = false; b.focus();
+}
 $("btnChouette").onclick = () => appelerChouette();
 $("btnTestChouette").onclick = () => appelerChouette(true);
 // le vol de la chouette : elle arrive de la droite, se pose en haut de l'écran ; « benit » : une pluie de lumière
 function bougerChouette() {
   const C = partie.chouette; if (!C) return;
   C.t++; C.tp = (C.tp || 0) + 1;
+  if (C.voyage) {      /* le voyage : il se pose à côté du crapaud, pose son énigme, puis vient le saisir */
+    if (C.phase === "arrive" && C.t > VOYAGE.arrive) { C.phase = "pose"; panneauChouette("enigme"); }
+    if (C.phase === "prend" && C.tp >= VOYAGE.prend) { const V = partie.voyage, c = C.c; partie.voyage = null; partie.chouette = null;
+      partie.transport = { sorte: "prise", t: 40, n: V.n + 1, texte: V.texte, cible: c }; son("saut"); }
+    return;
+  }
   const perche = [L - 34, 30];
   if (C.phase === "arrive") { C.x += (perche[0] - C.x) * .07; C.y = perche[1] - 14 * Math.sin(Math.min(1, C.t / 50) * Math.PI); if (C.t > 50) { C.phase = "pose"; panneauChouette("enigme"); } }
   else if (C.phase === "part") { C.x -= 2.6; C.y -= 1.4; if (C.tp > 90) { partie.chouette = null; majDanger(); } }
@@ -142,21 +170,24 @@ function bougerChouette() {
 // Huginn (la star) : la scène s'assombrit, le grand corbeau descend au premier plan, auréolé d'or ; ses yeux s'allument quand il parle
 const lisse = u => u * u * (3 - 2 * u);
 // Huginn appelé : le corbeau aux entrelacs (img/huginn.png), carré ; œil et bec en fractions de l'image
-const IMG_HUGINN = new Image(); IMG_HUGINN.src = "img/huginn.png";
-const HUGINN_OEIL = [.655, .068], HUGINN_BEC = [.474, .123];
+const IMG_HUGINN = new Image(); IMG_HUGINN.src = "img/huginn-pose.png?v=6";      /* le même Huginn partout : posé, de profil (même planche que le vol) */
+const HUGINN_OEIL = [.225, .063], HUGINN_BEC = [.01, .094];
 // Huginn en vol : la bande du battement d'ailes ; en secours, une image fixe (ailes gravées de runes, tournée vers la gauche)
 const IMG_HUGINN_VOL = new Image(); IMG_HUGINN_VOL.src = "img/huginn-vol.png";
 const SERRES_VOL = [.6, .74];
 // (x, y) : ses serres ; w : son envergure ; dir : -1 vers la gauche, 1 vers la droite. Les ailes battent (l'image s'étire)
-// le battement d'ailes : neuf poses (ailes hautes → basses), jouées en aller-retour ; elles regardent vers la droite
-const IMG_HUGINN_AILES = new Image(); IMG_HUGINN_AILES.src = "img/huginn-ailes.png";
-const AILES = { n: 9, serres: [.401, .935] };
-function huginnEnVol(x, y, w, t, dir = -1) {
+// le cycle de vol complet : seize poses (planche « Cycle de vol complet – le corbeau d'Odin »), jouées en boucle ; elles regardent vers la droite
+const IMG_HUGINN_AILES = new Image(); IMG_HUGINN_AILES.src = "img/huginn-vol16.png?v=2";
+const AILES = { n: 16, zoom: 1.3,      /* serres : où sont ses pattes dans chacune des seize poses (8 à 11 : cachées par les ailes, sous le ventre) */
+  serres: [[0.356, 0.585], [0.394, 0.735], [0.388, 0.780], [0.375, 0.795], [0.388, 0.780], [0.388, 0.765], [0.378, 0.760], [0.381, 0.500], [0.381, 0.500], [0.381, 0.500], [0.381, 0.500], [0.366, 0.645], [0.378, 0.645], [0.388, 0.665], [0.381, 0.610], [0.356, 0.585]] };      /* zoom : l'oiseau occupe moins de place dans sa case que dans l'ancienne image */
+// rentre : les mains vides, il replie les pattes (les poses où elles sont cachées sous le ventre : 8 à 11, plus le plané 1 et 16)
+const POSES_RENTREES = [0, 7, 8, 9, 10, 9, 8, 7, 15];
+function huginnEnVol(x, y, w, t, dir = -1, rentre = false) {
   const S = IMG_HUGINN_AILES;
   if (S.naturalWidth) {
-    const cw = S.naturalWidth / AILES.n, chh = S.naturalHeight, h = w * chh / cw, cycle = 2 * (AILES.n - 1), k = Math.floor(t / 2) % cycle, i = k < AILES.n ? k : cycle - k;
+    w *= AILES.zoom; const cw = S.naturalWidth / AILES.n, chh = S.naturalHeight, h = w * chh / cw, i = rentre ? POSES_RENTREES[Math.floor(t / 2) % POSES_RENTREES.length] : Math.floor(t / 2) % AILES.n;
     ctx.save(); ctx.translate(x, y); ctx.scale(dir > 0 ? 1 : -1, 1);
-    ctx.drawImage(S, i * cw, 0, cw, chh, -AILES.serres[0] * w, -AILES.serres[1] * h, w, h);
+    const [sx, sy] = AILES.serres[i]; ctx.drawImage(S, i * cw, 0, cw, chh, -sx * w, -sy * h, w, h);
     ctx.restore(); return;
   }
   const I = IMG_HUGINN_VOL; if (!I.naturalWidth) { corbeau(x, y - 6, w / 22, t, 1, dir); return; }
@@ -194,8 +225,26 @@ function sceauCorbeau() {
   document.documentElement.style.setProperty("--sceau-corbeau", `url(${c.toDataURL()})`);
 }
 setTimeout(sceauCorbeau);
+// le voyage : Huginn arrive en vol, se pose au sol à côté du crapaud (à l'échelle de la scène), puis s'envole le saisir
+const VOYAGE = { arrive: 60, prend: 16 };
+// posé et en vol à la même échelle : on égale la distance de l'œil au bout du bec (mesurée sur les deux images :
+// 60 px sur l'image posée, haute de 287 px ; 33 px dans une case de vol, large de 320 px)
+const hauteurHuginnPose = () => TAILLE_HUGINN * AILES.zoom * 33 / 320 * 287 / 60;
+function dessinerHuginnVoyage(C, t) {
+  const c = C.c, P2 = niv.percheVoyage;      /* un perchoir du décor (le promontoire de la mer), sinon le sol à côté du crapaud */
+  const aDroite = P2 ? P2[0] > c[0] : c[0] < L - 40, perche = P2 ? [...P2] : [c[0] + (aDroite ? 16 : -16), c[1]], prise = [c[0], c[1] - HH - 1], dir = aDroite ? -1 : 1;
+  if (C.phase === "arrive") {
+    const u = lisse(Math.min(1, C.t / VOYAGE.arrive)), de = [aDroite ? L + 40 : -40, 10];
+    huginnEnVol(de[0] + (perche[0] - de[0]) * u, de[1] + (perche[1] - de[1]) * u - Math.sin(u * Math.PI) * 14, TAILLE_HUGINN, t, dir); return;
+  }
+  if (C.phase === "prend") { const u = lisse(Math.min(1, C.tp / VOYAGE.prend)); huginnEnVol(perche[0] + (prise[0] - perche[0]) * u, perche[1] + (prise[1] - perche[1]) * u - Math.sin(u * Math.PI) * 6, TAILLE_HUGINN, t, dir); return; }
+  const I = IMG_HUGINN_POSE, h = hauteurHuginnPose(), w = h * I.naturalWidth / I.naturalHeight;      /* posé, tourné vers le crapaud */
+  if (C.phase === "benit") { ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(perche[0], perche[1] - h / 2, 1, perche[0], perche[1] - h / 2, h); g.addColorStop(0, "rgba(255,220,140,.35)"); g.addColorStop(1, "rgba(255,200,90,0)"); ctx.fillStyle = g; rond(perche[0], perche[1] - h / 2, h); ctx.restore(); }
+  ctx.save(); ctx.translate(perche[0], perche[1]); if (!aDroite) ctx.scale(-1, 1); ctx.drawImage(I, -w * .36, -h * .83, w, h); ctx.restore();
+}
 function dessinerChouetteVol(t) {
   const C = partie.chouette; if (!C) return;
+  if (C.voyage) { dessinerHuginnVoyage(C, t); return; }
   if (dessinerChouetteImage(C, t)) return;
   const vole = C.phase !== "pose" && C.phase !== "benit";
   if (C.phase === "benit") {
@@ -211,7 +260,7 @@ function chargerNiveau(n, recommence = false) {
   partie.transport = null;
   partie.niveau = n;
   if (n === 0 && !recommence) { parcours = { reponses: 0, bonnes: 0, points: POINTS_DEPART, fautes: {}, aides: {} }; eleve.points = POINTS_DEPART; dejaPosees.clear(); lexiqueVus = new Set(); }
-  partie.fin = null; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.huginnPropose = false; partie.minuteurs = [];
+  partie.fin = null; partie.chouetteUtilisee = recommence && !!partie.chouetteUtilisee; partie.chouette = null; partie.voyage = null; if (!partie.transport) partie.huginnPart = null; partie.huginnPropose = false; partie.minuteurs = [];
   enigme = null; questionSauvee = null; question = null; questionCorrigee = null;
   niv = NIVEAUX[n];
   const [x, y] = niv.depart || [0, 0];
@@ -363,8 +412,10 @@ function plateauFranchi() {
     if (n + 1 >= NIVEAUX.length) { montrerEcran("fin"); return; }
     const texte = niv.transition;
     if (!volApres(n)) { chargerNiveau(n + 1); if (texte) afficherTransition(fr(texte)); return; }
-    // changer de lieu : le corbeau d'Odin emporte le crapaud dans les airs
-    partie.transport = { sorte: "prise", t: 0, n: n + 1, texte, cible: dernierCrapaud && [...dernierCrapaud] }; son("chouette");
+    // changer de lieu : le corbeau d'Odin emporte le crapaud dans les airs… après avoir fait payer le voyage d'une énigme
+    // (sauf au prologue, où il vient d'offrir le casque et saisit le crapaud sur place)
+    if (!niv.priseSurPlace) { demanderPrixVoyage(n, texte); return; }
+    partie.transport = { sorte: "prise", t: 40, n: n + 1, texte, cible: dernierCrapaud && [...dernierCrapaud] }; son("chouette");
   }, 300);
 }
 
@@ -401,6 +452,8 @@ function afficherQuestion() {
   if (partie.fin === "termine") { afficherFin(); return; }
   const zone = $("calcul"), champ = $("champReponse"), choix = $("choix");
   majCompteur(); majBulle();
+  // une boîte de réglages propre à l'escale (outils, caméra…), à part de la question
+  { const rg = $("reglages"), h = niv.reglages ? niv.reglages(P) : ""; rg.hidden = !h; rg.innerHTML = h; }
   // le bouton d'action de l'escale (« Lever l'ancre », « Mon navire est ici »…)
   const a = !suiteEnAttente && niv.bouton ? niv.bouton(P) : null;
   $("btnAction").hidden = !a; if (a) { $("btnAction").textContent = a.texte; $("btnAction").onclick = a.fn; }
@@ -418,14 +471,14 @@ function afficherQuestion() {
   if (q.choix) {
     // les réponses à choisir ; après une erreur, la bonne en vert et celle qu'on a choisie en rouge
     $("formReponse").style.display = "none"; champ.disabled = true; champ.blur();
-    choix.hidden = false;
-    choix.innerHTML = q.choix.map((c, i) => `<button type="button" data-i="${i}"${suiteEnAttente ? " disabled" : ""} class="${suiteEnAttente ? (i === q.bonne ? "bonne" : i === choixFait ? "mauvaise" : "") : ""}"><span class="lettre">${niv.lettres ? "ABCD"[i] : i + 1}</span><span>${fr(esc(c))}</span></button>`).join("");
+    choix.hidden = false; choix.classList.toggle("legende", !!niv.runesChoix);      /* forêt du lindorm : on clique les dalles sur la scène ; le panneau n'est que la légende */
+    choix.innerHTML = q.choix.map((c, i) => `<button type="button" data-i="${i}"${suiteEnAttente ? " disabled" : ""} class="${suiteEnAttente ? (i === q.bonne ? "bonne" : i === choixFait ? "mauvaise" : "") : ""}"><span class="lettre${niv.runesChoix ? " rune" : ""}">${niv.runesChoix ? RUNES_DALLES[i] : niv.lettres ? "ABCD"[i] : i + 1}</span><span>${fr(esc(c))}</span></button>`).join("");
     return;
   }
   choix.hidden = true;
   if (q.placer) { $("formReponse").style.display = "none"; champ.disabled = true; champ.blur(); return; }
   $("formReponse").style.display = suiteEnAttente ? "none" : "";
-  champ.placeholder = q.placeholder || "Ta réponse";
+  champ.placeholder = niv.sansPlaceholder ? "" : q.placeholder || "Ta réponse";
   champ.disabled = !!suiteEnAttente; $("btnValider").disabled = !!suiteEnAttente;
   if (!suiteEnAttente) { champ.value = ""; champ.focus(); }
 }
@@ -437,14 +490,17 @@ function choisirReponse(i) {
 }
 $("formReponse").addEventListener("submit", ev => {
   ev.preventDefault();
-  if (enigme && !partie.fin) { repondreChouette(); return; }
+  if (enigme && (!partie.fin || partie.voyage)) { repondreChouette(); return; }
   const q = question;
   if (!q || partie.fin || !q.lire) return;
   const lu = q.lire($("champReponse").value, q), r = $("retour");
   if (lu && lu.penalite) { const avant = parcours.points; parcours.points = Math.max(0, parcours.points - lu.penalite); eleve.points = parcours.points; sauverEleve(); majPoints(parcours.points - avant); }
   if (!lu || lu.aide) { r.className = "aide"; r.textContent = fr(lu && lu.aide || "Écris ta réponse."); $("champReponse").focus(); return; }
+  /* certaines escales jouent d'abord l'action jusqu'au bout, puis valident (le lac) */
+  if (niv.jouerAvant) { if (!enJeuAvant) { enJeuAvant = true; $("champReponse").disabled = true; niv.jouerAvant(P, q, lu, () => { enJeuAvant = false; $("champReponse").disabled = false; traiterReponse(lu.ok, q, lu.presque); }); } return; }
   traiterReponse(lu.ok, q, lu.presque);
 });
+let enJeuAvant = false;
 // juste : l'escale réagit (une marche, un tronc…) et la question suivante vient ; faux : la correction, puis une autre question
 function traiterReponse(ok, q, presque) {
   if (!q || partie.fin) return;
@@ -456,6 +512,7 @@ function traiterReponse(ok, q, presque) {
     gardien.justes++;
     if (niv.effetBon) niv.effetBon(P, gardien.justes, q);
     if (gardien.justes >= niv.bonnes) { gardien.etat = "fini"; if (niv.finir) niv.finir(P); }
+    else if (niv.suiteApresBon) { r.className = "ok"; r.textContent = fr(niv.suiteApresBon); attendreSuite(() => poserQuestion()); return; }      /* un bouton pour passer à la suite (le lac) */
     else if (!niv.sansEnchainer) apres(niv.delai ?? 40, () => { if (!question && !suiteEnAttente && gardien.etat === "questions") poserQuestion(); });
     afficherQuestion(); return;
   }
@@ -463,6 +520,8 @@ function traiterReponse(ok, q, presque) {
   const bonneRep = q.choix ? `La bonne réponse : « ${q.choix[q.bonne]} ». ` : "";
   r.className = "ko"; r.textContent = fr(sansCoupure(lignes("❌ " + (presque ? presque + " " : "") + bonneRep + q.correction + (q.suite ? " — " + q.suite : ""))));
   if (niv.effetFaux) niv.effetFaux(P, q);
+  // une escale qui ne bloque pas après une erreur : le message s'affiche un instant, et la question suivante vient d'elle-même
+  if (niv.sansBlocage) { if (parcours.points <= 0) { apres(50, finDePartie); return; } majDanger(); apres(niv.delai ?? 50, () => { if (!question && !suiteEnAttente && gardien.etat === "questions" && !partie.fin) { r.className = "vide"; if (niv.apresFaux) niv.apresFaux(P, q); else poserQuestion(); } }); afficherQuestion(); return; }
   attendreSuite(() => { if (niv.apresFaux) niv.apresFaux(P, q); else poserQuestion(); });
 }
 // ---------- Après une erreur : la correction reste affichée, le jeu attend « Continuer » ----------
@@ -488,7 +547,10 @@ $("btnSuiteCorrection").onclick = lancerSuite;
 function annulerSuite() { suiteEnAttente = null; $("btnSuiteCorrection").hidden = true; }
 
 // Mode test : « Question suivante » — la question en cours compte juste ; s'il n'y en a pas encore, on avance jusqu'à elle
+// pendant l'énigme du prix du voyage, les boutons de test la comptent juste (Huginn emporte le crapaud)
+const passerPrixVoyage = () => { if (!(partie.voyage && enigme)) return false; $("champReponse").value = ""; repondrePrixVoyage(true); lancerSuite(); return true; };
 $("btnTestSuivante").onclick = () => {
+  if (passerPrixVoyage()) return;
   if (partie.fin || gardien.etat === "fini") return;
   if (suiteEnAttente) { lancerSuite(); return; }
   if (question) { $("retour").className = "vide"; traiterReponse(true, question); return; }
@@ -498,6 +560,7 @@ $("btnTestSuivante").onclick = () => {
 };
 // Mode test (adresse avec ?test) : l'escale s'ouvre d'un coup
 $("btnPasser").onclick = () => {
+  if (passerPrixVoyage()) return;
   if (partie.fin || gardien.etat === "fini") return;
   $("retour").className = "vide"; question = null; annulerSuite();
   gardien.justes = niv.bonnes; gardien.etat = "fini";
@@ -506,19 +569,25 @@ $("btnPasser").onclick = () => {
   afficherQuestion();
 };
 
+/* une erreur sans question reposée : l'étape est définitivement perdue, on passe à la suivante */
+function etapePerdue() {
+  (gardien.perdues || (gardien.perdues = [])).push(gardien.justes);
+  gardien.justes++; majCompteur();
+  if (gardien.justes >= niv.bonnes) { gardien.etat = "fini"; if (niv.finir) niv.finir(P); }
+}
 function majCompteur() {
   const commence = gardien && (gardien.etat !== "attend" || gardien.justes > 0);
   $("compteur").hidden = !commence || !niv.compteur;
   $("compteur").replaceChildren(document.createTextNode(niv.compteur || ""),
-    ...Array.from({ length: niv.bonnes }, (_, k) => { const s = document.createElement("span"); if (k < gardien.justes) s.className = "juste"; return s; }));
+    ...Array.from({ length: niv.bonnes }, (_, k) => { const s = document.createElement("span"); if (k < gardien.justes) { const perdue = (gardien.perdues || []).includes(k); s.className = perdue ? "perdue" : "juste"; if (perdue) s.title = "Étape perdue"; } return s; }));
 }
 function majPanneau() {
   $("titreQuestions").textContent = niv.nom;
   $("chrono").hidden = true;
-  $("aidePlateau").textContent = fr(niv.aide || ""); montrerAide(false);
+  $("aidePlateau").textContent = fr((niv.aide || "").replace(/([.…!?]) (?=[A-ZÀ-ÖØ-Ý«])/g, "$1\n"));      /* une phrase par ligne, pour la lisibilité */ montrerAide(false);
   majLexique(true);
   $("btnAide").hidden = !niv.aide;
-  $("aideTouches").textContent = niv.touches || "Clavier : ← → pour marcher, espace ou ↑ pour sauter (flèche + espace : saut en avançant).";
+  $("aideTouches").textContent = niv.touches || "← → : marcher. Espace ou ↑ : sauter (flèche + espace : saut en avançant).";
   majCompteur();
   let num = 0;      // les escales sont numérotées ; les chemins entre elles sont de petits points
   $("plateaux").innerHTML = NIVEAUX.map((n, k) => `<span data-k="${k}" class="${n.horsCompte ? "chemin " : ""}${k < partie.niveau ? "fait" : k === partie.niveau ? "actuel" : ""}" title="${n.titre} : ${n.nom}">${n.horsCompte ? "·" : ++num}</span>`).join("");
@@ -613,7 +682,7 @@ function montrerEcran(sorte) {
     $("btnSuite").onclick = () => chargerNiveau(0);
   } else {
     // la fin : rien ne cache le tableau final ; le message et les boutons vont dans le panneau de contrôle
-    partie.fin = "termine"; fermerEcran(); afficherQuestion();
+    partie.fin = "termine"; partie.voirFin = false; fermerEcran(); afficherQuestion();
     setTimeout(() => $("btnAction").focus(), 0);
     return;
   }
@@ -627,10 +696,13 @@ function afficherFin() {
   const nbAide = (eleve.aidees || []).filter(k => NIVEAUX[k] && !NIVEAUX[k].horsCompte).length;
   const et = eleve.etoiles || [], nbEsc = NIVEAUX.filter(v => !v.horsCompte).length, nbEt = et.filter(k => NIVEAUX[k] && !NIVEAUX[k].horsCompte).length;
   const qui = prenom() ? `, ${esc(prenom())}` : "";
-  $("titreQuestions").textContent = "Fin de la saga";
-  const zone = $("calcul"); zone.className = "calcul attente"; $("aideTouches").textContent = "Fin de la saga : tu peux rejouer, ou imprimer ton diplôme.";
-  zone.innerHTML = fr(`<p><b>Bravo${qui} !</b> Joyeux Jól ! Te voilà au pied d'Asgard, devant la grande halle d'or d'Odin, à temps pour la fête du milieu de l'hiver. Heimdall s'incline, la grande porte s'ouvre. Huginn croasse : « Petit crapaud d'or, les scaldes chanteront ta saga ! » Loki, lui, jure qu'il l'avait écrite avant tout le monde.</p>
-    <p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}${taux !== null ? ` (${taux} %)` : ""}. Points : <b>${parcours.points}</b>. Mention : <b>${mention(NIVEAUX.length, taux ?? 0, nbAide)}</b>${/[!.]$/.test(mention(NIVEAUX.length, taux ?? 0, nbAide)) ? "" : "."}</p>
+  const zone = $("calcul");
+  $("formReponse").style.display = "none"; $("choix").hidden = true; $("btnSuiteCorrection").hidden = true; $("btnAction2").hidden = true;
+  clearTimeout(partie.minuteFin);      /* le bilan tout de suite, avec Rejouer et le diplôme ; la musique de fin tourne en boucle */
+  $("btnAction").classList.remove("second");
+  // le bravo, le bilan, Rejouer et le diplôme
+  $("titreQuestions").textContent = "Fin de la saga"; zone.className = "calcul attente"; $("aideTouches").textContent = "Fin de la saga : tu peux rejouer, ou imprimer ton diplôme.";
+  zone.innerHTML = fr(`<p>Réponses justes : <b>${parcours.bonnes}</b> sur ${parcours.reponses}${taux !== null ? ` (${taux} %)` : ""}. Points : <b>${parcours.points}</b>. Mention : <b>${mention(NIVEAUX.length, taux ?? 0, nbAide)}</b>${/[!.]$/.test(mention(NIVEAUX.length, taux ?? 0, nbAide)) ? "" : "."}</p>
     ${nbAide ? `<p>✋ Escale${nbAide > 1 ? "s" : ""} passée${nbAide > 1 ? "s" : ""} avec l'aide du professeur : <b>${nbAide}</b>.</p>` : ""}
     <p>★ Escales réussies sans aucune erreur : <b>${nbEt}</b> sur ${nbEsc}.${nbEt < nbEsc ? " Rejoue pour décrocher toutes les étoiles d'or !" : " Toutes les étoiles d'or : saga parfaite !"}</p>`);
   $("formReponse").style.display = "none"; $("choix").hidden = true; $("retour").innerHTML = ""; $("retour").className = "vide"; $("btnSuiteCorrection").hidden = true;
@@ -649,11 +721,20 @@ const crapaudTenu = () => { const T = partie.transport; return !!T && (T.sorte =
 function avancerTransport() {
   const T = partie.transport; T.t++;
   if (T.sorte === "prise" && T.t === 40) son("saut");
-  if (T.sorte === "depot" && T.t === 46) son("saut");
+  if (T.sorte === "depot" && T.t === 46) { son("saut");      /* lâché : le crapaud retombe et se pose tout de suite (le jeu reprend), Huginn s'en va de son côté */
+    const c = dernierCrapaud ? [...dernierCrapaud] : [heros.x + HW / 2, heros.y + HH];
+    partie.transport = null; partie.huginnPart = { t: 46, prise: [c[0], c[1] - HH - 1] }; return; }
   if (T.t < DUREE_TRANSPORT) return;
   if (T.sorte === "prise") { chargerNiveau(T.n); if (!niv.fixe && heros.x < 40) heros.x = 40; partie.transport = { sorte: "depot", t: 0 };      // pas tout contre le bord : Huginn doit tenir dans l'image
     if (T.texte) afficherTransition(fr(T.texte)); son("chouette"); }
   else partie.transport = null;
+}
+// Huginn qui s'éloigne, une fois le crapaud posé (le jeu tourne déjà)
+function dessinerHuginnPart(t) {
+  const D = partie.huginnPart; if (!D) return;
+  D.t++; if (D.t >= DUREE_TRANSPORT) { partie.huginnPart = null; return; }
+  const u = lisse(Math.min(1, (D.t - 46) / 46)), p = [D.prise[0] + (L + 80 - D.prise[0]) * u, D.prise[1] + (-50 - D.prise[1]) * u];
+  huginnEnVol(p[0], p[1], TAILLE_HUGINN, t, 1, true);
 }
 function dessinerTransport(t) {
   const T = partie.transport, c = T && (T.sorte === "prise" ? T.cible : dernierCrapaud); if (!c) return;
@@ -662,12 +743,12 @@ function dessinerTransport(t) {
   if (T.sorte === "prise") { dir = -1; tient = T.t >= 40;
     p = T.t < 40 ? seg([L + 60, c[1] - 90], prise, T.t / 40) : T.t < 48 ? prise : seg(prise, [-80, -50], (T.t - 48) / 44);
     if (T.t < 40) p[1] += Math.sin(T.t / 40 * Math.PI) * 8; }
-  else { dir = T.t < 46 ? -1 : 1; tient = T.t < 46;           // il arrive par la droite, pose le crapaud, et repart vers le haut à droite
-    p = T.t < 40 ? seg([L + 60, c[1] - 90], prise, T.t / 40) : T.t < 48 ? prise : seg(prise, [L + 80, -50], (T.t - 48) / 44);
+  else { dir = T.t < 46 ? -1 : 1; tient = T.t < 46;           // il arrive par la droite, pose le crapaud, et repart aussitôt vers le haut à droite, pattes repliées
+    p = T.t < 40 ? seg([L + 60, c[1] - 90], prise, T.t / 40) : T.t < 46 ? prise : seg(prise, [L + 80, -50], (T.t - 46) / 46);
     if (T.t < 40) p[1] += Math.sin(T.t / 40 * Math.PI) * 8; }
   if (tient) dessinerCrapaud({ x: p[0] - HW / 2, y: p[1] - 1, dir: 1, auSol: false, pas: 0, vx: 0, vy: 0, etat: "libre", porte: true }, t);
   ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(p[0], p[1] - 16, 2, p[0], p[1] - 16, 34); g.addColorStop(0, "rgba(220,230,255,.22)"); g.addColorStop(1, "rgba(220,230,255,0)"); ctx.fillStyle = g; rond(p[0], p[1] - 16, 34); ctx.restore();
-  huginnEnVol(p[0], p[1], 76, t, dir);
+  huginnEnVol(p[0], p[1], TAILLE_HUGINN, t, dir, T.sorte === "depot" && !tient);      /* la même taille que dans le prologue */
 }
 function dessiner() {
   ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
@@ -677,12 +758,13 @@ function dessiner() {
     dessinerSortie(t);
     if (heros.etat === "entre" && !volApres(partie.niveau)) ctx.globalAlpha = Math.max(0, 1 - heros.entre / 36);      // Huginn va le prendre : il reste visible
     if (heros.etat === "plouf") { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L, niv.eau.y + 1); ctx.clip(); }
-    dessinerCrapaud(heros, t);
+    if (!heros.invisible) dessinerCrapaud(heros, t);      /* invisible : l'escale le dessine elle-même (accroché au serpent du lac) */
     if (heros.etat === "plouf") { ctx.restore(); if (heros.plouf < 20) { ctx.fillStyle = "rgba(240,248,255,.8)"; for (let k = 0; k < 6; k++) rond(heros.x + HW / 2 + Math.cos(k) * heros.plouf * .5, niv.eau.y - Math.sin(k * 1.3) * (6 - heros.plouf * .25), .8); } }
     ctx.globalAlpha = 1;
   }
   if (niv.dessinerDevant) niv.dessinerDevant(P, t);
   if (partie.transport) dessinerTransport(t);
+  if (partie.huginnPart) dessinerHuginnPart(t);
   dessinerChouetteVol(t);
 }
 function dessinerVignette() {

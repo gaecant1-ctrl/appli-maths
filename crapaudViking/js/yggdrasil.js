@@ -16,7 +16,7 @@ function genYggdrasil() {
     g.fillStyle = couleur; g.beginPath(); [...A, ...B.reverse()].forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill();
   };
   // la lueur douce derrière la couronne
-  const lg = g.createRadialGradient(X, 300, 20, X, 300, 430); lg.addColorStop(0, "rgba(140,120,255,.22)"); lg.addColorStop(1, "rgba(90,220,255,0)"); g.fillStyle = lg; g.fillRect(0, 0, 900, 900);
+  const lg = g.createRadialGradient(X, 300, 20, X, 300, 290); lg.addColorStop(0, "rgba(140,120,255,.22)");      /* s'éteint avant le haut de l'image (300) : plus de bord visible */ lg.addColorStop(1, "rgba(90,220,255,0)"); g.fillStyle = lg; g.fillRect(0, 0, 900, 900);
   // la masse sombre du feuillage, au fond, derrière les branches
   for (let k = 0; k < 40; k++) { const ang = Math.PI + hasard() * Math.PI, d = Math.sqrt(hasard()); g.fillStyle = k % 2 ? "#0c0a26" : "#120e32"; g.beginPath(); g.arc(X + Math.cos(ang) * d * 330, 420 + Math.sin(ang) * d * 260, 40 + hasard() * 40, 0, Math.PI * 2); g.fill(); }
   // les branches, qui se divisent et s'inclinent vers l'extérieur ; on garde les bouts pour les feuillages

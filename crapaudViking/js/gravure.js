@@ -41,16 +41,45 @@ function graverSoleil(sauf) {
     enonce: `Le soleil : un disque de <b>${r} pas</b> de rayon, déjà gravé, et <b>${n} rayons</b> qui vont de son bord jusqu'à <b>${R} pas</b> du centre.`,
     rappel: `La limace part du centre, tournée vers le haut, et elle laisse sa trace. Il ne faut pas barbouiller le disque ! Programme d'au plus 8 blocs.` };
 }
+// d'une pierre à l'autre : une gravure réussie, l'élève mène le crapaud vers la droite ; au bord, la nuit se referme
+// (voile), une autre pierre, et le crapaud arrive par la gauche
+const VOILE_GR = { noir: 16, fin: 34 }, SOL_GR = 166;      // SOL_GR : la lande où marche le crapaud, devant la pierre
+// chaque pierre a son paysage et sa roche
+const LIEUX_GR = [
+  { graine: 6, cascades: [180], roche: ["#5a6478", "#3c4456", "#22283a"], sapins: [[6, 176, 74], [26, 172, 52], [232, 176, 70], [212, 170, 44]] },
+  { graine: 14, cascades: [52], roche: ["#74605c", "#4c3c3e", "#2a2026"], sapins: [[14, 176, 68], [228, 176, 78], [208, 171, 48]] },
+  { graine: 23, cascades: [100, 200], roche: ["#5a6e66", "#3c4c48", "#1e2a28"], sapins: [[4, 176, 64], [22, 171, 46], [236, 176, 72], [218, 172, 56]] }
+];
+const peutPartirGr = P => P.faites.includes(P.pierre) && P.pierre < 2 && gardien.etat !== "fini";
+// le crapaud, mené par l'élève (← → marcher, ↑ sauter), comme ailleurs dans le jeu
+function bougerCrapaudGr(P) {
+  if (P.voile) {
+    if (++P.voile === VOILE_GR.noir) { P.pierre++; Object.assign(P, { prog: [], exec: null, rate: null, cx: -14, vx: 0 }); flottantFerme = true; cacherFlottant(); afficherQuestion(); }
+    if (P.voile >= VOILE_GR.fin) P.voile = 0;
+    if (P.voile && P.voile < VOILE_GR.noir) return;
+  }
+  const auSol = P.h <= 0;
+  const d = (touches.droite ? 1 : 0) - (touches.gauche ? 1 : 0);
+  if (d) { P.vx = d * (auSol ? 2.6 : 1.9); P.dir = d; } else P.vx *= auSol ? .55 : .8;
+  if (touches.saut && auSol) { P.vy = 6; son("saut"); }
+  P.vy = Math.max(P.vy - .5, -7); P.h = Math.max(0, P.h + P.vy); if (P.h === 0 && P.vy < 0) P.vy = 0; P.cx += P.vx;
+  const part = peutPartirGr(P);
+  P.cx = Math.max(P.voile ? -14 : 2, Math.min(part ? L + 30 : L - 26, P.cx));
+  if (part && !P.voile && P.cx > L + 4) P.voile = 1;
+}
 function initGravure() {
+  /* la fenêtre du programme ne s'ouvre pas d'elle-même au départ : seulement par le bouton « Afficher la fenêtre du programme » */
+  flottantSorte = "programme"; flottantPos = lirePlaceFlottant("programme"); flottantFerme = true; cacherFlottant();
   const roue = graverRoue(), soleil = graverSoleil(roue.n);
   return { pierres: [roue, graverBouclier(), soleil], pierre: 0, prog: [], exec: null, faites: [], eclat: 0, attente: 0, sortie: 0, fondu: 0, rate: null,
-    pal: { av: 5, re: 5, d: 90, g: 90, rep: 4 } };
+    pal: { av: 5, re: 5, d: 90, g: 90, rep: 4 }, cx: 30, h: 0, vx: 0, vy: 0, dir: 1, voile: 0 };
 }
 
 // --- le panneau : ce qu'il faut graver ; le programme s'écrit dans la fenêtre flottante
 const frT = s => fr(s);
 function panneauGravure(P) {
   if (gardien.etat === "fini") return frT("Les trois gravures luisent dans la nuit : la pierre s'illumine, et les aurores dansent au-dessus du fjord !");
+  if (peutPartirGr(P) || P.voile) return frT("La gravure luit ! Une autre pierre t'attend plus loin, sur la lande : va vers la droite.");
   const G = P.pierres[P.pierre], enCours = !!P.exec;
   majFlottant(frT(`<div class="programme bloc-editeur${enCours ? " en-cours" : ""}">
     <div class="be-consigne">✦ Fais <b>repasser la limace exactement sur les traits gravés</b> de la pierre : sa trace lumineuse doit recouvrir toute la gravure (les pointillés qui luisent), sans en sortir.</div>
@@ -74,8 +103,7 @@ function panneauGravure(P) {
     <div class="be-compte${compterBlocs(P.prog) >= G.max ? " plein" : ""}">${compterBlocs(P.prog)} bloc${compterBlocs(P.prog) > 1 ? "s" : ""} sur ${G.max} au plus${compterBlocs(P.prog) >= G.max && !P.prog.some(estRep) ? " : utilise « répéter »" : ""}</div>
     <div class="prog-actions"><button type="button" data-gr="effacer"${enCours ? " disabled" : ""}>Tout effacer</button><button type="button" data-gr="lancer"${enCours || !P.prog.length ? " disabled" : ""}>▶ Donner le programme à la limace</button></div>
   </div>`), "Programme de la limace");
-  return frT(`<div class="programme"><div class="prog-intro"><b>Gravure ${P.pierre + 1} sur 3 : ${G.nom}.</b></div><div class="be-consigne">✦ Fais <b>repasser la limace exactement sur les traits gravés</b> de la pierre : sa trace lumineuse doit recouvrir toute la gravure (les pointillés qui luisent), sans en sortir.</div><div class="prog-intro">${G.enonce}</div><div class="prog-intro">${G.rappel}</div>
-    <div class="prog-intro">Compose le programme dans la fenêtre « Programme » : tu peux la déplacer en tirant sa barre de titre.</div>
+  return frT(`<div class="programme"><div class="prog-intro"><b>Gravure ${P.pierre + 1} sur 3 : ${G.nom}.</b></div><div class="be-consigne">✦ Fais <b>repasser la limace exactement sur les traits gravés</b> de la pierre : sa trace lumineuse doit recouvrir toute la gravure (les pointillés qui luisent), sans en sortir.</div><div class="prog-intro">${G.enonce}</div>
     <div class="prog-actions"><button type="button" data-fl="ouvrir">▣ Afficher la fenêtre du programme</button></div></div>`);
 }
 const saisieGr = (ch, champ, v) => `<input class="be-saisie" type="number" inputmode="numeric" data-be-n="${ch}" data-champ="${champ}" value="${v}">`;
@@ -88,10 +116,10 @@ function blocGr(I, k, actif) {
 const cheminActifGr = P => P.exec && P.exec.plat[P.exec.i - 1] ? P.exec.plat[P.exec.i - 1].chemin : null;
 const editeurActif = () => editeurGravure();
 function editeurGravure() {
-  if (!niv || niv.sorte !== "gravure" || !P || !P.pierres || gardien.etat === "fini" || partie.fin) return null;
+  if (!niv || niv.sorte !== "gravure" || !P || !P.pierres || gardien.etat === "fini" || partie.fin || peutPartirGr(P) || P.voile) return null;
   const borne = (v, a, b, def) => { const x = Math.round(parseFloat(String(v).replace(",", "."))); return isNaN(x) ? def : Math.max(a, Math.min(b, x)); };
   return {
-    prog: P.prog, verrou: !!P.exec || P.attente > 0, max: P.pierres[P.pierre].max,
+    prog: P.prog, verrou: !!P.exec || !!P.voile, max: P.pierres[P.pierre].max,
     nouveau: t => t === "rep" ? { t: "rep", n: P.pal.rep, corps: [] } : t === "av" || t === "re" ? { t, n: P.pal[t] } : t === "d" || t === "g" ? { t, a: P.pal[t] } : { t },
     regler: (k, champ, v) => {
       if (k === "palrep") { P.pal.rep = borne(v, 2, 24, P.pal.rep); return; }
@@ -144,26 +172,38 @@ function blocRepeter(I, ch, rendre, actif) {
 }
 
 // --- la fenêtre flottante : posée sur le jeu, déplaçable par sa barre de titre, repliable ; elle garde sa place
-let flottantPos = null; try { flottantPos = JSON.parse(localStorage.getItem("crapaudViking.flottant") || "null"); } catch (e) { flottantPos = null; }
+// (une place pour la fenêtre du programme, une autre pour la bourse du marchand)
+const CLES_FLOTTANT = { programme: "crapaudViking.flottant", bourse: "crapaudViking.bourse" };
+const lirePlaceFlottant = sorte => { try { return JSON.parse(localStorage.getItem(CLES_FLOTTANT[sorte]) || "null"); } catch (e) { return null; } };
+let flottantFerme = false;      // fermée par l'élève (✕) : elle ne revient que par le bouton « Ouvrir »
+let flottantSorte = "programme", flottantPos = lirePlaceFlottant(flottantSorte);
+// au départ : le programme en haut à droite ; la bourse sur le ciel du jeu, pour laisser voir l'énoncé
+function placeDepartFlottant() {
+  if (flottantSorte !== "bourse") return { w: 400, x: null, y: 70 };
+  const R = document.getElementById("cadreJeu").getBoundingClientRect(), w = Math.min(370, R.width - 16);
+  return { w, x: R.right - w - 8, y: R.top + 8 };
+}
 function fenetreFlottante() {
   let f = document.getElementById("flottant");
   if (f) return f;
   f = document.createElement("div"); f.id = "flottant"; f.className = "flottant"; f.hidden = true;
-  f.innerHTML = `<div class="fl-barre" data-fl="barre"><span class="fl-poignee">⠿</span><span class="fl-titre">Programme</span><button type="button" data-fl="replier" title="Replier">–</button></div><div class="fl-corps"></div><div class="fl-taille" data-fl="taille" title="Agrandir ou réduire"></div>`;
+  f.innerHTML = `<div class="fl-barre" data-fl="barre"><span class="fl-poignee">⠿</span><span class="fl-titre">Programme</span><button type="button" data-fl="replier" title="Replier">–</button><button type="button" data-fl="fermer" title="Fermer (le bouton sous l'énoncé la rouvre)" aria-label="Fermer la fenêtre">✕</button></div><div class="fl-corps"></div><div class="fl-taille" data-fl="taille" title="Agrandir ou réduire"></div>`;
   document.body.appendChild(f);
   placerFlottant(f);
   return f;
 }
 function placerFlottant(f) {
-  const w = Math.max(260, Math.min(flottantPos && flottantPos.w || 400, innerWidth - 8)), x = flottantPos && flottantPos.x != null ? flottantPos.x : innerWidth - w - 12, y = flottantPos && flottantPos.y != null ? flottantPos.y : 70;
+  const D = placeDepartFlottant();
+  const w = Math.max(260, Math.min(flottantPos && flottantPos.w || D.w, innerWidth - 8)), x = flottantPos && flottantPos.x != null ? flottantPos.x : D.x != null ? D.x : innerWidth - w - 12, y = flottantPos && flottantPos.y != null ? flottantPos.y : D.y;
   if (flottantPos && flottantPos.h) f.style.height = Math.max(120, Math.min(flottantPos.h, innerHeight - 8)) + "px"; else f.style.height = "";
   const h = f.hidden ? 0 : f.offsetHeight;
   f.style.width = w + "px"; f.style.left = Math.max(4, Math.min(innerWidth - w - 4, x)) + "px"; f.style.top = Math.max(4, Math.min(innerHeight - Math.max(40, h) - 4, y)) + "px";
 }
-function majFlottant(html, titre) {
+function majFlottant(html, titre, sorte = "programme") {
+  if (sorte !== flottantSorte) { flottantSorte = sorte; flottantFerme = false; flottantPos = lirePlaceFlottant(sorte); const v = document.getElementById("flottant"); if (v) v.hidden = true; }
   const f = fenetreFlottante(), corps = f.querySelector(".fl-corps"), defile = corps.scrollTop;
   f.querySelector(".fl-titre").textContent = titre; corps.innerHTML = html; corps.scrollTop = defile;
-  if (f.hidden) { f.hidden = false; placerFlottant(f); }
+  if (f.hidden && !flottantFerme) { f.hidden = false; placerFlottant(f); }
 }
 function cacherFlottant() { const f = document.getElementById("flottant"); if (f) f.hidden = true; }
 setInterval(() => { if (!(editeurActif() || (typeof moduleEmbVoulu === "function" && moduleEmbVoulu())) || document.body.classList.contains("sans-nom") || guideOuvert()) cacherFlottant(); }, 300);
@@ -181,13 +221,14 @@ document.addEventListener("pointermove", e => {
   else flottantPos = { ...(flottantPos || {}), x: e.clientX - flTenu.dx, y: e.clientY - flTenu.dy };
   placerFlottant(f);
 });
-document.addEventListener("pointerup", () => { if (flTenu) { flTenu = null; try { localStorage.setItem("crapaudViking.flottant", JSON.stringify(flottantPos)); } catch (e) { } } });
+document.addEventListener("pointerup", () => { if (flTenu) { flTenu = null; try { localStorage.setItem(CLES_FLOTTANT[flottantSorte], JSON.stringify(flottantPos)); } catch (e) { } } });
 addEventListener("resize", () => { const f = document.getElementById("flottant"); if (f && !f.hidden) placerFlottant(f); });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-fl]"); if (!b) return;
   const f = fenetreFlottante();
   if (b.dataset.fl === "replier") { f.classList.toggle("replie"); b.textContent = f.classList.contains("replie") ? "▢" : "–"; }
-  else if (b.dataset.fl === "ouvrir") { f.hidden = false; f.classList.remove("replie"); f.querySelector('[data-fl="replier"]').textContent = "–"; flottantPos = null; placerFlottant(f); }
+  else if (b.dataset.fl === "fermer") { flottantFerme = true; f.hidden = true; }
+  else if (b.dataset.fl === "ouvrir") { const fermee = flottantFerme; flottantFerme = false; f.hidden = false; f.classList.remove("replie"); f.querySelector('[data-fl="replier"]').textContent = "–"; if (!fermee) flottantPos = null; placerFlottant(f); }      // fermée puis rouverte : à la même place ; déjà ouverte : ramenée à sa place de départ
 });
 
 // --- l'éditeur à blocs : glisser depuis la palette pour accrocher, glisser dans le programme pour déplacer,
@@ -259,9 +300,7 @@ function majGravure(P) {
   if (P.eclat > 0) P.eclat--;
   if (P.rate) P.rate.t++;
   if (P.sortie) { P.sortie++; if (P.sortie === 20) son("magie"); if (P.sortie === 90) plateauFranchi(); return; }
-  if (P.attente) { P.fondu = Math.min(1, P.fondu + .04);
-    if (--P.attente === 0) { P.pierre++; Object.assign(P, { prog: [], exec: null, rate: null }); afficherQuestion(); }
-    return; }
+  bougerCrapaudGr(P);
   P.fondu = Math.max(0, P.fondu - .05);
   const E = P.exec; if (!E) return;
   const G = P.pierres[P.pierre];
@@ -305,7 +344,7 @@ function majGravure(P) {
     if (E.reste <= 1e-9) { E.phase = "pause"; E.t = 0; }
     return;
   }
-  if (E.phase === "fin") { if (++E.t >= 60) { P.exec.phase = "garde"; if (gardien.justes >= 3) { gardien.etat = "fini"; P.sortie = 1; } else P.attente = 50; afficherQuestion(); } return; }
+  if (E.phase === "fin") { if (++E.t >= 60) { P.exec.phase = "garde"; if (gardien.justes >= 3) { gardien.etat = "fini"; P.sortie = 1; } afficherQuestion(); } return; }
   if (E.phase === "rate") { if (++E.t >= 70) { P.exec = null; P.rate = null; if (parcours.points <= 0) finDePartie(); else afficherQuestion(); } }
 }
 
@@ -344,16 +383,16 @@ function fluo(segs, p, fort) {      // la trace de la limace : un vert d'aurore 
 }
 function decorGravure(P, t) {
   const fin = P.sortie ? Math.min(1, P.sortie / 60) : 0;
-  fjord("gravure-nuit", { moment: "nuit", horizon: 124, neige: .6, foret: true, graine: 6, cascades: [180] }, t, () => aurore(t, 4, 56, 1.2 + 1.6 * fin + .6 * P.eclat / 40));
+  const lieu = LIEUX_GR[Math.min(P.pierre, 2)];
+  fjord("gravure-nuit-" + Math.min(P.pierre, 2), { moment: "nuit", horizon: 124, neige: .6, foret: true, graine: lieu.graine, cascades: lieu.cascades }, t, () => aurore(t, 4, 56, 1.2 + 1.6 * fin + .6 * P.eclat / 40));
   eauVivante(124, 140, t, "nuit"); brumeVivante(124, t, "nuit", .2);
   // la lande où se dresse la pierre
   ctx.fillStyle = degrade(138, 180, "#262a24", "#0e100d"); ctx.beginPath(); ctx.moveTo(0, 142); for (let x = 0; x <= L; x += 10) ctx.lineTo(x, 139 + Math.sin(x * .05) * 2 + bruit(x) * 2); ctx.lineTo(L, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
   for (let k = 0; k < 50; k++) { ctx.fillStyle = bruit(k) < .5 ? "rgba(120,80,130,.45)" : "rgba(70,90,60,.5)"; rond(bruit(k + 2) * L, 146 + bruit(k + 6) * 30, .7); }
-  sapin(8, 150, 30, "#0e1a16"); sapin(226, 152, 26, "#0e1a16"); sapin(214, 150, 18, "#0e1a16");
   // la pierre
   ctx.fillStyle = "rgba(0,0,0,.4)"; ovale(SC[0] + 6, 156, 64, 4);
   ctx.save(); contourPierre();
-  const gp = ctx.createLinearGradient(SC[0] - 70, 10, SC[0] + 70, 156); gp.addColorStop(0, "#5a6478"); gp.addColorStop(.5, "#3c4456"); gp.addColorStop(1, "#22283a"); ctx.fillStyle = gp; ctx.fill(); ctx.clip();
+  const gp = ctx.createLinearGradient(SC[0] - 70, 10, SC[0] + 70, 156); gp.addColorStop(0, lieu.roche[0]); gp.addColorStop(.5, lieu.roche[1]); gp.addColorStop(1, lieu.roche[2]); ctx.fillStyle = gp; ctx.fill(); ctx.clip();
   for (let k = 0; k < 220; k++) { ctx.fillStyle = k % 3 ? "rgba(10,12,20,.2)" : "rgba(200,215,240,.1)"; rond(SC[0] - 72 + bruit(k + 7) * 144, 10 + bruit(k * 3 + 1) * 146, .3 + bruit(k) * .5); }
   for (let k = 0; k < 9; k++) { ctx.fillStyle = k % 2 ? "rgba(120,140,110,.18)" : "rgba(80,110,90,.16)"; ovale(SC[0] - 60 + bruit(k * 5 + 2) * 120, 20 + bruit(k * 7 + 3) * 130, 3 + bruit(k) * 6, 1.4 + bruit(k + 1) * 2); }
   const lum = ctx.createLinearGradient(SC[0] - 72, 0, SC[0] + 72, 0); lum.addColorStop(0, "rgba(0,0,0,.2)"); lum.addColorStop(1, "rgba(160,200,255,.14)"); ctx.fillStyle = lum; ctx.fillRect(0, 0, L, H);
@@ -378,8 +417,6 @@ function decorGravure(P, t) {
   if (fini) fluo(G.segs, .85 + .15 * Math.sin(t / 8), true); else if (grav.length) fluo(P.rate ? grav.slice(0, -1) : grav, 1, false);
   if (P.rate && grav.length) { const sg = grav[grav.length - 1]; ctx.save(); ctx.shadowColor = "rgba(255,90,120,.9)"; ctx.shadowBlur = 4 * echelle; trait(sg.map(versEcran), "rgba(255,110,140,.95)", 1.7); ctx.restore(); }
   ctx.restore();
-  // le fondu entre deux gravures
-  if (P.fondu > 0) { ctx.fillStyle = `rgba(10,12,22,${P.fondu * .85})`; contourPierre(); ctx.fill(); }
   // la limace : à son point de départ, ou qui suit le programme
   if (!fini && P.fondu < .5) {
     const pos = E ? E.pos : G.depart, h = E ? E.h : 0, [x, y] = versEcran(pos), [dx, dy] = cap(h), luit = E ? E.stylo : true;
@@ -392,5 +429,10 @@ function decorGravure(P, t) {
   }
   if (P.eclat > 0) eclats(SC[0], SC[1], t, 16, 40);
   if (fin) { ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(SC[0], SC[1], 4, SC[0], SC[1], 90); g.addColorStop(0, `rgba(140,255,215,${.35 * fin})`); g.addColorStop(1, "rgba(140,255,215,0)"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H); ctx.restore(); }
-  dessinerCrapaud({ x: 30, y: 152 - HH, dir: 1, auSol: true, pas: 0, vx: 0, vy: 0, etat: "libre" }, t);
+  // le crapaud marche sur la lande, devant la pierre (pas sur son pied) ; son ombre au sol
+  ctx.fillStyle = `rgba(0,0,0,${.45 - Math.min(.3, P.h / 80)})`; ovale(P.cx + HW / 2, SOL_GR + .6, 6.5 - Math.min(3, P.h / 10), 1.3);
+  dessinerCrapaud({ x: P.cx, y: SOL_GR - HH - P.h, dir: P.dir, auSol: P.h <= 0, vx: P.vx, vy: P.vy, etat: "libre" }, t);
+  // la nuit qui se referme entre deux pierres
+  if (P.voile) { const V = VOILE_GR, a = P.voile < V.noir ? P.voile / V.noir : 1 - (P.voile - V.noir) / (V.fin - V.noir);
+    ctx.fillStyle = `rgba(4,6,12,${Math.max(0, a)})`; ctx.fillRect(0, 0, L, H); }
 }

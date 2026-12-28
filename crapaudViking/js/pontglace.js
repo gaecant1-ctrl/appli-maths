@@ -108,8 +108,11 @@ function clicPont(x, y, P) {
 function majPont(P) {
   const B = P.pont, G = GRILLE_PONT; if (!B) return;
   B.t++; for (const l of B.cases) for (const k of l) k.t++;
-  if (B.arrivee && ++B.arrivee === 24) { P.vue = "dehors"; P.passee = true; Object.assign(heros, { x: 180, y: 70 - HH, vx: 0, vy: 0, auSol: true, dir: 1, etat: "libre" }); afficherQuestion(); }
-  if (B.chute) B.chute.t++;
+  if (B.arrivee && ++B.arrivee === 24) { P.vue = "dehors"; P.passee = true; Object.assign(heros, { x: 208, y: 54 - HH, vx: 0, vy: 0, auSol: true, dir: 1, etat: "libre" }); afficherQuestion(); }
+  if (B.chute && ++B.chute.t === 18) {
+    P.vue = "dehors"; P.passee = false; Object.assign(heros, { x: 30 + (B.chute.c + .5) * 178 / G.cols - HW / 2, y: 58 - HH, vx: 0, vy: 3, auSol: false, dir: 1, etat: "libre" });
+    afficherQuestion();
+  }
   if (B.saut && ++B.saut.t >= 10) {
     const { c, r } = B.saut.a; B.pos = { c, r }; B.saut = null;
     if (c < 0) return;
@@ -119,7 +122,7 @@ function majPont(P) {
     else {
       // pas égale : la dalle se brise ; on revient à la vue du plateau, le crapaud tombe de la passerelle… et doit remonter
       k.etat = "brise"; compterReponse(false); son("faux"); son("glace");
-      P.vue = "dehors"; P.passee = false; Object.assign(heros, { x: 66 + (c + .5) * 110 / G.cols - HW / 2, y: 54 - HH, vx: 0, vy: 0, auSol: false, dir: 1, etat: "libre" });
+      B.chute = { t: 0, c };      /* on le voit d'abord s'enfoncer dans le trou, vu de dessus ; puis on repasse en vue de face */
       const dec = /^\d+(,\d+)?$/.test(k.e), r2 = $("retour"); r2.className = "ko";
       r2.textContent = fr(lignes(`❌ ${k.e} n'est pas égal à ${ecrireC(B.n)}${dec ? "" : ` : ${k.e} = ${ecrireC(valeurEcriture(k.e))}`}. — La dalle se brise et tu tombes de la passerelle ! Remonte par l'éperon : un nouveau nombre t'attendra sur la passerelle.`));
       attendreSuite(() => afficherQuestion());
@@ -164,56 +167,52 @@ function ecrireDalle(s, x, y, couleur, maxL = 16.4, maxH = 15) {
   const k = Math.min(maxL / W, maxH / Hh, .62);
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.fillStyle = couleur; ctx.textAlign = "center"; ctx.textBaseline = "middle"; dessin(); ctx.restore();
 }
-function crapaudDuDessus(x, y, a, s, alpha = 1) { ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(a); ctx.scale(s * .55, s * .55); crapaudDessus(); ctx.restore(); }
-// la chute, vue de face : le pont de glace en travers du gouffre, la dalle qui se brise, le crapaud qui tombe… dans une congère
-function chuteDeFace(B, t) {
-  const u = Math.min(1, B.chute.t / 45), c = B.saut ? B.saut.a.c : B.pos.c, bx = 54 + c * 19 + 9.5, yP = 48;
-  ctx.fillStyle = degrade(0, H, "#3e4e84", "#a98fb0", "#e8c4b0"); ctx.fillRect(0, 0, L, H);
-  for (const [k, x] of [[0, 30], [1, 210]]) { ctx.fillStyle = "rgba(170,160,190,.6)"; ctx.beginPath(); ctx.moveTo(x - 60, 120); ctx.lineTo(x - 10, 40); ctx.lineTo(x + 40, 120); ctx.fill(); }
-  ctx.fillStyle = "rgba(240,235,245,.35)"; ctx.fillRect(0, 110, L, 70);
-  // les falaises, de part et d'autre du gouffre
-  ctx.fillStyle = degrade(0, H, "#4a4d62", "#262a38"); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, H); ctx.lineTo(44, H); ctx.lineTo(50, 120); ctx.lineTo(42, 80); ctx.lineTo(52, 50); ctx.lineTo(48, 0); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(L, H); ctx.lineTo(196, H); ctx.lineTo(190, 118); ctx.lineTo(198, 78); ctx.lineTo(188, 50); ctx.lineTo(194, 0); ctx.fill();
-  ctx.fillStyle = "rgba(240,248,255,.9)"; ctx.fillRect(0, 46, 52, 3); ctx.fillRect(188, 46, 52, 3);
-  // la brume du fond, et la congère tout en bas
-  for (let k = 0; k < 6; k++) { ctx.fillStyle = "rgba(255,255,255,.12)"; ovale(120 + Math.sin(t / 50 + k) * 30, 100 + k * 10, 60, 6); }
-  ctx.fillStyle = degrade(156, 180, "#f4f8fc", "#c4d4e2"); ctx.beginPath(); ctx.moveTo(44, 180); ctx.quadraticCurveTo(120, 150, 196, 180); ctx.fill();
-  // le pont de glace, en travers ; la dalle brisée manque
-  for (let k = 0; k < 7; k++) { if (k === c) continue; const x = 54 + k * 19; ctx.fillStyle = degrade(yP, yP + 6, "#eef8ff", "#9cc6e0"); ctx.fillRect(x, yP, 18.4, 6); ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(x, yP - .6, 18.4, 1); for (let j = 0; j < 3; j++) poly([[x + 3 + j * 6, yP + 6], [x + 5 + j * 6, yP + 6], [x + 4 + j * 6, yP + 8 + bruit(j + k * 3) * 3]], "rgba(225,242,255,.85)"); }
-  // les éclats de la dalle qui tombent
-  for (let j = 0; j < 6; j++) { const y = yP + 3 + u * u * (120 + bruit(j) * 30), x = bx + (bruit(j + 5) - .5) * 14 + (bruit(j + 9) - .5) * 20 * u; ctx.fillStyle = `rgba(220,240,255,${1 - u * .7})`; ctx.save(); ctx.translate(x, y); ctx.rotate(u * 6 * (bruit(j) - .5)); ctx.fillRect(-2.5, -1.5, 5, 3); ctx.restore(); }
-  // le crapaud tombe, en tournoyant, puis s'enfonce dans la congère (pouf !)
-  const atterri = B.chute.t >= 40, y = atterri ? 162 : yP - 4 + u * u * (166 - yP);
-  ctx.save(); ctx.translate(bx, y); if (!atterri) ctx.rotate(u * 7); dessinerCrapaud({ x: -HW / 2, y: -HH / 2, auSol: atterri, dir: 1, vx: 0, vy: atterri ? 0 : 3, halo: false }, t); ctx.restore();
-  if (atterri) { const e = Math.min(1, (B.chute.t - 40) / 15); for (let j = 0; j < 10; j++) { ctx.fillStyle = `rgba(255,255,255,${1 - e})`; rond(bx + Math.cos(j * .63) * e * 16, 164 - Math.abs(Math.sin(j * .63)) * e * 12, 1.4); } ctx.fillStyle = "rgba(255,255,255,.95)"; ovale(bx, 166, 9, 3); }
-}
+function crapaudDuDessus(x, y, a, s, alpha = 1) { ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.rotate(a); ctx.scale(s * .44, s * .44); crapaudDessus();      /* à la même échelle que vu de face : ≈ 0,42 d'une dalle */ ctx.restore(); }
 function dessinerPont(P, t) {
   const B = P.pont, G = GRILLE_PONT; if (!B) return;
-  if (B.chute) { chuteDeFace(B, t); return; }
-  // la passerelle enneigée, vue d'en haut, avec ses deux bords ; de part et d'autre, le brouillard (on ne voit pas le dessous)
-  const yH = G.y0 - G.rayon - 8, yB = G.y0 + (G.lignes - 1) * G.h + G.rayon + 8;
-  ctx.fillStyle = degrade(0, H, "#c3cdd9", "#d6dde6", "#c3cdd9"); ctx.fillRect(0, 0, L, H);
-  for (let k = 0; k < 14; k++) { const x = (bruit(k + 700) * (L + 80) + t * .4 * (1 + bruit(k))) % (L + 80) - 40, y = k < 7 ? bruit(k + 710) * yH : yB + bruit(k + 710) * (H - yB); ctx.fillStyle = "rgba(245,248,252,.45)"; ovale(x, y, 30 + bruit(k) * 30, 7 + bruit(k + 3) * 6); }
-  const bord = (y, sens) => { const pts = []; for (let x = 0; x <= L; x += 5) pts.push([x, y + sens * (bruit(x * 1.7 + y) - .5) * 3]); return pts; };
-  const bordH = bord(yH, 1), bordB = bord(yB, -1);
-  ctx.fillStyle = "rgba(60,80,110,.25)"; ctx.beginPath(); bordH.forEach(([x, y], i) => i ? ctx.lineTo(x, y + 3) : ctx.moveTo(x, y + 3)); bordB.slice().reverse().forEach(([x, y]) => ctx.lineTo(x, y + 4)); ctx.closePath(); ctx.fill();      // l'ombre de la passerelle
-  ctx.fillStyle = degrade(yH, yB, "#f2f6fa", "#dfe8f0", "#d2dde8"); ctx.beginPath(); bordH.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); bordB.slice().reverse().forEach(([x, y]) => ctx.lineTo(x, y)); ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = "rgba(120,150,180,.8)"; ctx.lineWidth = .7; for (const B2 of [bordH, bordB]) { ctx.beginPath(); B2.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
-  for (let x = 4; x < L; x += 9) { const g = bruit(x + 3); poly([[x - 1.5, yB + 1], [x + 1.5, yB + 1], [x, yB + 3 + g * 4]], "rgba(225,242,255,.9)"); }      // des glaçons au bord
-  ctx.strokeStyle = "rgba(160,185,210,.35)"; ctx.lineWidth = .5;
-  for (let k = 0; k < 10; k++) { const y = yH + 6 + k * (yB - yH - 12) / 9; ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= L; x += 20) ctx.lineTo(x, y + Math.sin(x / 30 + k) * 1.5); ctx.stroke(); }
-  for (let k = 0; k < 30; k++) { ctx.fillStyle = "rgba(255,255,255,.8)"; rond(bruit(k + 900) * L, yH + bruit(k + 950) * (yB - yH), .5 + bruit(k) * .5); }
-  // un peu de brouillard qui passe sur les bords
-  for (let k = 0; k < 6; k++) { const x = (bruit(k + 800) * (L + 60) + t * .5 * (1 + bruit(k))) % (L + 60) - 30, y = k % 2 ? yH + 2 : yB - 2; ctx.fillStyle = "rgba(240,244,250,.35)"; ovale(x, y, 26 + bruit(k) * 14, 5); }
-  // à gauche, le bout du surplomb rocheux d'où l'on part
-  ctx.fillStyle = degrade(0, H, "#5c5f72", "#3e4152"); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(16, 0); for (let y = 0; y <= H; y += 6) ctx.lineTo(16 + (bruit(y) - .5) * 4, y); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-  for (let k = 0; k < 6; k++) { ctx.fillStyle = "rgba(240,246,252,.85)"; ovale(4 + bruit(k + 10) * 10, 10 + bruit(k + 20) * 160, 3 + bruit(k) * 3, 2 + bruit(k + 3)); }
-  // à droite, le haut de la cascade gelée : des colonnes de glace vues d'en haut
-  for (let k = 0; k < 9; k++) { const y = G.y0 - 8 + k * 13, x = 206 + bruit(k + 60) * 6; ctx.fillStyle = degrade(y - 5, y + 5, "#f4fbff", "#9cc6e0"); ovale(x, y, 6 + bruit(k) * 3, 5); ctx.strokeStyle = "rgba(90,140,180,.5)"; ctx.lineWidth = .3; ctx.beginPath(); ctx.ellipse(x, y, 6 + bruit(k) * 3, 5, 0, 0, 7); ctx.stroke(); }
+  // vue d'en haut : le gouffre plein de brume, la passerelle de glace qui le traverse, le surplomb rocheux à gauche, le haut de la cascade gelée à droite
+  const yH = G.y0 - G.rayon - 6, yB = G.y0 + (G.lignes - 1) * G.h + G.rayon + 6, xG = 30, xD = 208;
+  // le gouffre : une brume pâle, plus dense au centre ; tout au fond, des rochers qu'on devine à peine
+  { const g = ctx.createRadialGradient(L / 2, H / 2, 20, L / 2, H / 2, 170); g.addColorStop(0, "#eef2f7"); g.addColorStop(1, "#b4c2d2"); ctx.fillStyle = g; ctx.fillRect(0, 0, L, H); }
+  for (let k = 0; k < 9; k++) { const x = bruit(k + 720) * L, y = bruit(k + 730) * H, r = 10 + bruit(k + 740) * 16; ctx.fillStyle = "rgba(110,128,150,.10)"; ovale(x, y, r, r * .6, bruit(k) * 3); }
+  for (let k = 0; k < 10; k++) {      /* des nappes de brume qui dérivent lentement dans le gouffre */
+    const x = (bruit(k + 700) * (L + 120) + t * .25 * (1 + bruit(k))) % (L + 120) - 60, y = bruit(k + 710) * H;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, 40); g.addColorStop(0, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = g; ovale(x, y, 46, 16);
+  }
+  // la passerelle : une dalle de glace épaisse ; son ombre portée sur la brume, sa tranche visible en bas
+  ctx.fillStyle = "rgba(70,92,120,.16)"; ctx.fillRect(xG + 4, yH + 6, xD - xG, yB - yH);
+  ctx.fillStyle = degrade(yB, yB + 4, "#9fbcd4", "#6f8fac"); ctx.fillRect(xG, yB, xD - xG, 4);
+  for (let x = xG + 3; x < xD - 2; x += 6) { const h = 1.5 + bruit(x + 3) * 3; poly([[x - 1, yB + 4], [x + 1, yB + 4], [x, yB + 4 + h]], "rgba(215,235,250,.9)"); }      /* de petits glaçons sous la tranche */
+  ctx.fillStyle = degrade(yH, yB, "#f6fafd", "#e4edf5", "#d8e4ee"); ctx.fillRect(xG, yH, xD - xG, yB - yH);
+  ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(xG, yH, xD - xG, 1.6);      /* le liseré de neige, en haut */
+  ctx.strokeStyle = "rgba(110,140,170,.7)"; ctx.lineWidth = .6; ctx.strokeRect(xG, yH, xD - xG, yB - yH);
+  for (let k = 0; k < 18; k++) { ctx.fillStyle = "rgba(255,255,255,.7)"; rond(xG + 3 + bruit(k + 900) * (xD - xG - 6), yH + 3 + bruit(k + 950) * (yB - yH - 6), .4 + bruit(k) * .4); }      /* des grains de givre */
+  // à gauche, le bout du surplomb rocheux, vu d'en haut : la roche, sa neige, quelques fissures
+  { const bordR = []; for (let y = -4; y <= H + 9; y += 9) bordR.push([xG + 3 + (bruit(y + 31) - .5) * 3.5, y]);
+    const contour = dx => { ctx.beginPath(); ctx.moveTo(0, -4); bordR.forEach(([x, y], k) => { const [x0, y0] = bordR[Math.max(0, k - 1)]; k ? ctx.quadraticCurveTo(x0 + dx, y0, (x0 + x) / 2 + dx, (y0 + y) / 2) : ctx.lineTo(x + dx, y); }); ctx.lineTo(0, H + 9); ctx.closePath(); };
+    ctx.fillStyle = "rgba(40,50,70,.22)"; contour(3); ctx.fill();      /* son ombre sur la brume */
+    ctx.save(); contour(0); ctx.clip();
+    ctx.fillStyle = degrade(0, H, "#767a8c", "#5d6276", "#4c5164"); ctx.fillRect(0, 0, xG + 6, H);
+    for (let k = 0; k < 14; k++) { const x = bruit(k + 40) * (xG - 2), y = bruit(k + 50) * H, r = 2 + bruit(k + 60) * 3.5; ctx.fillStyle = k % 2 ? "rgba(140,146,166,.35)" : "rgba(50,55,72,.25)"; ovale(x, y, r, r * .7, bruit(k) * 3); }      /* les blocs de roche */
+    for (let k = 0; k < 9; k++) { const x0 = 3 + bruit(k + 10) * (xG - 8), y0 = 6 + k * 20 + bruit(k + 20) * 8;      /* de la neige posée dans les creux de la roche, en petits amas */
+      for (let m = 0; m < 5; m++) { const r = 1.2 + bruit(k * 7 + m) * 2.2; ctx.fillStyle = `rgba(240,245,250,${.55 + .3 * bruit(k + m * 3)})`; ovale(x0 + (bruit(k * 3 + m) - .5) * 9, y0 + (bruit(k * 5 + m) - .5) * 5, r * 1.4, r * .8); } }
+    ctx.strokeStyle = "rgba(242,246,251,.9)"; ctx.lineWidth = 4; contour(-1); ctx.stroke(); ctx.strokeStyle = "rgba(190,205,222,.7)"; ctx.lineWidth = 1; contour(-3); ctx.stroke();      /* un liseré de neige le long du bord */
+    ctx.restore();
+    ctx.strokeStyle = "rgba(40,44,58,.7)"; ctx.lineWidth = .6; contour(0); ctx.stroke();
+  }
+  // à droite, le haut de la cascade gelée : la glace bleutée, ses colonnes arrondies, la neige au bord
+  { ctx.fillStyle = "rgba(40,60,90,.18)"; ctx.fillRect(xD - 2, 0, 4, H);
+    ctx.fillStyle = degrade(0, H, "#d6e8f6", "#a9c9e2", "#d0e4f4"); ctx.fillRect(xD, 0, L - xD, H);
+    for (let k = 0; k < 7; k++) { const x = xD + 3 + k * 4.6; const g = ctx.createLinearGradient(x - 2, 0, x + 2, 0); g.addColorStop(0, "rgba(120,160,200,.35)"); g.addColorStop(.5, "rgba(255,255,255,.55)"); g.addColorStop(1, "rgba(120,160,200,.35)"); ctx.fillStyle = g; ctx.fillRect(x - 2, 0, 4, H); }
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(xD, 0, 2, H);
+  }
+  // un voile de brume qui passe par-dessus les bords de la passerelle
+  for (let k = 0; k < 5; k++) { const x = (bruit(k + 800) * (L + 60) + t * .35 * (1 + bruit(k))) % (L + 60) - 30, y = k % 2 ? yH : yB; const g = ctx.createRadialGradient(x, y, 2, x, y, 30); g.addColorStop(0, "rgba(250,252,255,.45)"); g.addColorStop(1, "rgba(250,252,255,0)"); ctx.fillStyle = g; ovale(x, y, 34, 7); }
   // les dalles du pont
   for (let r = 0; r < G.lignes; r++) for (let c = 0; c < G.cols; c++) {
     const k = B.cases[r][c], [x, y] = centreDalle(c, r), R = G.rayon - 1;
-    if (k.etat === "brise") { const u = Math.min(1, k.t / 25); for (let j = 0; j < 5; j++) { const dx = (bruit(j + c * 7 + r) - .5) * 10 * u, dy = (bruit(j + 20 + c + r * 3) - .5) * 10 * u; ctx.fillStyle = `rgba(200,230,250,${1 - u})`; ovale(x + dx, y + dy, 4 * (1 - .6 * u), 3 * (1 - .6 * u)); } continue; }
+    if (k.etat === "brise") { const gt = ctx.createRadialGradient(x, y, 1, x, y, R); gt.addColorStop(0, "#ffffff"); gt.addColorStop(1, "#dde6ef"); ctx.fillStyle = gt; hexagone(x, y, R * .92); ctx.fill();      /* le trou : on voit le brouillard blanc du gouffre */
+      const u = Math.min(1, k.t / 25); for (let j = 0; j < 5; j++) { const dx = (bruit(j + c * 7 + r) - .5) * 10 * u, dy = (bruit(j + 20 + c + r * 3) - .5) * 10 * u; ctx.fillStyle = `rgba(200,230,250,${1 - u})`; ovale(x + dx, y + dy, 4 * (1 - .6 * u), 3 * (1 - .6 * u)); } continue; }
     const verte = k.etat === "allumee";
     if (verte) { const g = ctx.createRadialGradient(x, y, 2, x, y, R + 7); g.addColorStop(0, `rgba(60,200,130,${.55 + .15 * Math.sin(t / 10)})`); g.addColorStop(1, "rgba(60,200,130,0)"); ctx.fillStyle = g; rond(x, y, R + 7); }
     ctx.fillStyle = "rgba(90,120,150,.25)"; hexagone(x + .8, y + 1.2, R); ctx.fill();
@@ -222,26 +221,42 @@ function dessinerPont(P, t) {
     trait([[x - R * .55, y + R * .35], [x - R * .3, y + R * .2], [x - R * .2, y + R * .5]], "rgba(120,170,210,.5)", .3);
     ecrireDalle(k.e, x, y, verte ? "#0f4a2c" : "#163a5c", G.w * .72, G.rayon * 1.15);
   }
-  // la dalle visée : un cercle doré
-  if (pontPret(B)) { const [c, r] = voisine(B.pos.c, B.pos.r, B.dir); if (c >= 0 && c < G.cols && r >= 0 && r < G.lignes) { const [x, y] = centreDalle(c, r); ctx.strokeStyle = `rgba(255,205,90,${.6 + .3 * Math.sin(t / 6)})`; ctx.lineWidth = 1.1; hexagone(x, y, G.rayon + .6); ctx.stroke(); } }
   // le crapaud : en saut, il grandit puis retombe ; s'il tombe, il rapetisse dans le gouffre
   let [cx, cy] = centreDalle(B.pos.c, B.pos.r), haut = 0;
   if (B.saut) { const u = B.saut.t / 10, [x0, y0] = centreDalle(B.saut.de.c, B.saut.de.r), [x1, y1] = centreDalle(B.saut.a.c, B.saut.a.r); cx = x0 + (x1 - x0) * u; cy = y0 + (y1 - y0) * u; haut = Math.sin(Math.PI * u); }
-  if (B.chute) { const u = Math.min(1, B.chute.t / 30); crapaudDuDessus(cx, cy, B.dir * Math.PI / 3 + u * 3, 1 - .75 * u, 1 - u); }
+  if (B.chute) { const u = Math.min(1, B.chute.t / 14); ctx.save(); hexagone(cx, cy, G.rayon * .95); ctx.clip(); crapaudDuDessus(cx, cy + u * 2, B.dir * Math.PI / 3, 1 - .8 * u * u, 1 - u * u); ctx.restore(); }      /* il s'enfonce dans le trou, sans tourner */
   else { ctx.fillStyle = `rgba(0,0,0,${.35 - .15 * haut})`; ovale(cx + 1 + haut * 3, cy + 1.5 + haut * 4, 6 * (1 - .2 * haut), 4.6 * (1 - .2 * haut)); crapaudDuDessus(cx, cy - haut * 3, B.dir * Math.PI / 3, 1 + .25 * haut); }
   if (B.arrivee) { ctx.fillStyle = `rgba(6,16,32,${Math.min(1, B.arrivee / 30)})`; ctx.fillRect(0, 0, L, H); }
   flocons(t, 14, .15);
 }
 
 // le crapaud vu de dessus (repris de l'ancien raid de Tyr)
-function crapaudDessus(t = 0) {          // dessiné dans ctx, centré en (0,0), tête vers la droite, ~ 24 unités de long
-  const peau = (x0, y0, r) => { const g = ctx.createRadialGradient(x0 - r * .3, y0 - r * .3, r * .1, x0, y0, r); g.addColorStop(0, "#e2c46a"); g.addColorStop(.6, "#a8893a"); g.addColorStop(1, "#5b4b1f"); return g; };
-  const patte = (sx, sy, cx2, cy2, ep) => { ctx.strokeStyle = "#7d6830"; ctx.lineCap = "round"; ctx.lineWidth = ep; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + cx2) / 2 + (sx > 0 ? 2 : -2), (sy + cy2) / 2, cx2, cy2); ctx.stroke();
-    ctx.fillStyle = "#7d6830"; const a = Math.atan2(cy2 - sy, cx2 - sx); for (const d of [-.6, 0, .6]) { ctx.beginPath(); ctx.arc(cx2 + 2.2 * Math.cos(a + d), cy2 + 2.2 * Math.sin(a + d), .9, 0, 7); ctx.fill(); } };
-  for (const s of [-1, 1]) { patte(-4, 3 * s, -11, 8 * s, 2.6); patte(-11, 8 * s, -5, 10.5 * s, 2); patte(4, 4 * s, 8, 9 * s, 1.8); }
-  ctx.fillStyle = peau(0, 0, 10); ctx.beginPath(); ctx.ellipse(-1, 0, 8.5, 7, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = peau(5, 0, 6); ctx.beginPath(); ctx.ellipse(5.5, 0, 5, 5.6, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = "rgba(60,45,15,.5)"; for (const [x, y, r] of [[-4, -3, .9], [-2, 2.5, .8], [-6, 1, .7], [0, -1, .6], [-3, 5, .6], [-3, -5.2, .6], [1, 3.6, .5]]) rond(x, y, r);
-  ctx.strokeStyle = "rgba(255,230,160,.5)"; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(3, 0); ctx.stroke();
-  for (const s of [-1, 1]) { ctx.fillStyle = "#c9a43a"; rond(7, 3.4 * s, 2); ctx.fillStyle = "#ffd76a"; rond(7.2, 3.4 * s, 1.4); ctx.fillStyle = "#1b130e"; ctx.fillRect(6.4, 3.4 * s - .35, 1.8, .7); }
+function crapaudDessus(t = 0) {          // dessiné dans ctx, centré en (0,0), tête vers la droite, ~ 24 unités de long : le même crapaud d'or, accroupi, coiffé de son casque viking
+  const [c1, c2, c3] = ["#d4b45a", "#9a7f34", "#5b4b1f"], sombre = "#a2863a";
+  // les pattes repliées sous lui : on n'en voit que le bout, avec les doigts
+  ctx.fillStyle = sombre;
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.ellipse(-7, 8.6 * s, 4.4, 2.4, .35 * s, 0, 7); ctx.fill();      /* les cuisses */
+    ctx.beginPath(); ctx.ellipse(-1.5, 10.4 * s, 3.4, 1.6, -.15 * s, 0, 7); ctx.fill();      /* les pieds arrière, ramenés vers l'avant */
+    ctx.beginPath(); ctx.ellipse(6.5, 7.6 * s, 2.4, 1.4, .5 * s, 0, 7); ctx.fill();      /* les mains */
+    for (const d of [-1, 0, 1]) { ctx.beginPath(); ctx.arc(1.5 + d * .3, (10.6 + d * 1.1) * s, .8, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(8.4, (7.8 + d * .9) * s, .6, 0, 7); ctx.fill(); }
+  }
+  // le corps, large et rond, en dégradé d'or ; les pustules sombres et le reflet sur le dos
+  const g = ctx.createRadialGradient(-2, -2.5, 1, 0, 0, 11); g.addColorStop(0, c1); g.addColorStop(.55, c2); g.addColorStop(1, c3);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(-.5, 0, 10.5, 8.8, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(60,45,15,.55)"; for (const [x, y, r] of [[-6, -3.5, .9], [-4, 3, .8], [-7.5, 1.5, .7], [-2.5, -5.6, .7], [-5, 6, .6], [-1, 6.4, .55], [-8, -5, .5]]) rond(x, y, r);
+  ctx.strokeStyle = "rgba(255,228,160,.55)"; ctx.lineWidth = .5; ctx.beginPath(); ctx.ellipse(-2, -1.5, 6.5, 4.6, 0, Math.PI * 1.05, Math.PI * 1.6); ctx.stroke();
+  // les yeux d'or, saillants, de part et d'autre de la tête
+  for (const s of [-1, 1]) {
+    ctx.fillStyle = "#8a7130"; rond(6.6, 5.2 * s, 2.5);
+    const ir = ctx.createRadialGradient(6.9, 5.2 * s, .2, 6.9, 5.2 * s, 1.8); ir.addColorStop(0, "#f6d36a"); ir.addColorStop(1, "#b5801f"); ctx.fillStyle = ir; rond(7, 5.3 * s, 1.7);
+    ctx.fillStyle = "#120d05"; ctx.beginPath(); ctx.ellipse(7.3, 5.3 * s, .45, 1.1, 0, 0, 7); ctx.fill();
+  }
+  // le casque viking, vu d'en haut : un dôme de fer, son bandeau de cuir, la crête d'avant en arrière, deux rivets d'or
+  const cx = 2.6, r = 4.6, gc = ctx.createRadialGradient(cx - 1.6, -1.6, .3, cx, 0, r); gc.addColorStop(0, "#e4e8ea"); gc.addColorStop(.55, "#959ea5"); gc.addColorStop(1, "#4b5258");
+  ctx.fillStyle = "#6a4a22"; rond(cx, 0, r + .8);
+  ctx.fillStyle = gc; rond(cx, 0, r);
+  ctx.fillStyle = "#5d666c"; ctx.fillRect(cx - r + .4, -.4, 2 * r - .8, .8);
+  ctx.fillStyle = "#e0b84a"; rond(cx - r - .4, 0, .45); rond(cx + r + .4, 0, .45);
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(cx - 1.6, -1.8, 1.4, .6, -.6, 0, 7); ctx.fill();
 }

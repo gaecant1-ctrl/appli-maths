@@ -30,15 +30,20 @@ function etoiles(t, n = 40, hMax = 90) {
 }
 // l'aurore boréale : des voiles verts et violets qui ondulent
 function aurore(t, y0 = 8, h = 50, force = 1) {
+  /* un seul dégradé par bande de couleur, de 0 à 1, étiré sur chaque colonne par la transformation
+     (avant : un dégradé neuf pour chacune des 360 colonnes, à chaque image) ; rendu identique au pixel près */
   ctx.save(); ctx.globalCompositeOperation = "lighter";
+  const m = ctx.getTransform();
   for (let b = 0; b < 3; b++) {
     const coul = ["90,255,170", "120,220,255", "200,120,255"][b];
+    const g = ctx.createLinearGradient(0, 0, 0, 1);
+    g.addColorStop(0, `rgba(${coul},0)`); g.addColorStop(.35, `rgba(${coul},${.11 * force})`); g.addColorStop(1, `rgba(${coul},0)`);
+    ctx.fillStyle = g;
     for (let x = 0; x < L; x += 2) {
       const y = y0 + b * 9 + Math.sin(x / 26 + t / 40 + b * 2) * 8 + Math.sin(x / 9 + t / 25) * 2;
       const hh = h * (.5 + .5 * Math.sin(x / 31 + t / 55 + b));
-      const g = ctx.createLinearGradient(0, y, 0, y + hh);
-      g.addColorStop(0, `rgba(${coul},0)`); g.addColorStop(.35, `rgba(${coul},${.11 * force})`); g.addColorStop(1, `rgba(${coul},0)`);
-      ctx.fillStyle = g; ctx.fillRect(x, y, 2, hh);
+      if (hh < .05) continue;
+      ctx.setTransform(m); ctx.translate(x, y); ctx.scale(1, hh); ctx.fillRect(0, 0, 2, 1);
     }
   }
   ctx.restore();
@@ -142,19 +147,41 @@ function drakkar(x, y, s, t, o = {}) {
   trait([[-25.6, -13], [-27.6, -18], [-26, -21], [-24, -19.6], [-25.2, -18.2]], o.coque || "#4a2e17", 1.4);
   ctx.restore();
 }
-// le drakkar vu de dessus (escale de la mer) : pointé vers le haut quand angle = 0
+// le drakkar vu de dessus (escale de la mer) : pointé vers le haut quand angle = 0. L'avant et l'arrière ne se
+// confondent pas : à la proue, effilée, la tête de dragon dorée ; à la poupe, arrondie, le crapaud à la barre et le sillage
 function drakkarDessus(x, y, angle, s, t) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(angle); ctx.scale(s, s);
-  ctx.fillStyle = "rgba(255,255,255,.18)"; ovale(0, 14, 5, 9);
-  ctx.fillStyle = "#4a2e17"; ctx.beginPath(); ctx.moveTo(0, -17); ctx.bezierCurveTo(6, -10, 6, 10, 0, 17); ctx.bezierCurveTo(-6, 10, -6, -10, 0, -17); ctx.fill();
-  ctx.fillStyle = "#8a5a30"; ctx.beginPath(); ctx.moveTo(0, -14); ctx.bezierCurveTo(4.4, -8, 4.4, 8, 0, 14); ctx.bezierCurveTo(-4.4, 8, -4.4, -8, 0, -14); ctx.fill();
-  ctx.strokeStyle = "rgba(60,30,10,.5)"; ctx.lineWidth = .3; for (let k = -10; k <= 10; k += 2.5) { ctx.beginPath(); ctx.moveTo(-3.6, k); ctx.lineTo(3.6, k); ctx.stroke(); }
-  for (let k = -9; k <= 9; k += 3) { bouclierRond(-4.6, k, 1.1, [ROUGE, OR, BLEU][(k + 9) / 3 % 3]); bouclierRond(4.6, k, 1.1, [BLEU, ROUGE, OR][(k + 9) / 3 % 3]); }
-  for (let k = -8; k <= 8; k += 4) { const a = Math.sin(t / 7) * 1.5; trait([[-5, k], [-10, k + a]], "#3a2616", .5); trait([[5, k], [10, k + a]], "#3a2616", .5); }
-  ctx.fillStyle = ROUGE; ctx.fillRect(-7, -2.2, 14, 2.4); ctx.fillStyle = CREME; for (let k = -5; k < 7; k += 4) ctx.fillRect(k, -2.2, 2, 2.4);
-  ctx.fillStyle = OR; rond(0, -15.4, .8);
+  // le sillage : deux traînées d'écume qui s'ouvrent derrière la poupe
+  /* (pas de bulles en chapelet : on aurait dit un moteur) : un V d'eau blanche, continu, qui s'élargit et s'efface */
+  { const g = ctx.createLinearGradient(0, 14, 0, 34); g.addColorStop(0, "rgba(235,248,255,.35)"); g.addColorStop(1, "rgba(235,248,255,0)"); ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(-3, 14); ctx.quadraticCurveTo(-6, 24, -10, 34); ctx.lineTo(10, 34); ctx.quadraticCurveTo(6, 24, 3, 14); ctx.closePath(); ctx.fill();
+    for (const sg of [-1, 1]) { const gl = ctx.createLinearGradient(0, 14, 0, 34); gl.addColorStop(0, "rgba(240,250,255,.7)"); gl.addColorStop(1, "rgba(240,250,255,0)"); ctx.strokeStyle = gl; ctx.lineWidth = .7; ctx.beginPath(); ctx.moveTo(sg * 3.4, 14); ctx.quadraticCurveTo(sg * (6.4 + .3 * Math.sin(t / 9)), 24, sg * 10.5, 34); ctx.stroke(); } }
+  // les rames, leurs pelles tirées vers l'arrière
+  for (let k = -7; k <= 5; k += 4) { const a = Math.sin(t / 7) * 1.5; for (const sg of [-1, 1]) { trait([[sg * 4.6, k], [sg * 10, k + 3 + a]], "#3a2616", .5); trait([[sg * 9.2, k + 2.6 + a], [sg * 11.2, k + 3.7 + a]], "#a8763e", 1.1); } }
+  // la coque : effilée devant, large et ronde derrière
+  const coque = m => { ctx.beginPath(); ctx.moveTo(0, -18 + m * 2); ctx.bezierCurveTo(2.6 - m * .4, -12, 6.2 - m, -6, 6.2 - m, 4); ctx.bezierCurveTo(6.2 - m, 11, 4.4 - m * .6, 16 - m, 0, 16.4 - m); ctx.bezierCurveTo(-4.4 + m * .6, 16 - m, -6.2 + m, 11, -6.2 + m, 4); ctx.bezierCurveTo(-6.2 + m, -6, -2.6 + m * .4, -12, 0, -18 + m * 2); ctx.closePath(); };
+  ctx.fillStyle = "#4a2e17"; coque(0); ctx.fill();
+  ctx.save(); ctx.fillStyle = "#8a5a30"; coque(1.3); ctx.fill(); ctx.clip();
+  ctx.strokeStyle = "rgba(60,30,10,.5)"; ctx.lineWidth = .3; for (let k = -12; k <= 9; k += 2.5) { ctx.beginPath(); ctx.moveTo(-6, k); ctx.lineTo(6, k); ctx.stroke(); }
+  ctx.fillStyle = "#6a4222"; ctx.fillRect(-7, 9.4, 14, 8);      // le pont de la poupe
+  ctx.restore();
+  for (let k = 0; k < 6; k++) { const yy = -6 + k * 2.8, bx = 5.6 + (k > 1 ? .4 : -.5 + k * .4); bouclierRond(-bx, yy, 1.1, [ROUGE, OR, BLEU][k % 3]); bouclierRond(bx, yy, 1.1, [BLEU, ROUGE, OR][k % 3]); }
+  // la voile, gonflée vers l'avant
+  ctx.save(); ctx.beginPath(); ctx.moveTo(-8, 0); ctx.quadraticCurveTo(0, -7.6, 8, 0); ctx.quadraticCurveTo(0, -2.6, -8, 0); ctx.closePath(); ctx.clip();
+  for (let k = 0; k < 8; k++) { ctx.fillStyle = k % 2 ? CREME : ROUGE; ctx.fillRect(-8 + k * 2, -8, 2.1, 9); } ctx.restore();
+  trait([[-8.4, .2], [8.4, .2]], "#3a2616", .7);
+  // la tête de dragon : le cou, les cornes, les yeux, la langue rouge
+  trait([[0, -23.6], [0, -25.6]], "#e0342a", .6); trait([[-.9, -26.8], [0, -25.4], [.9, -26.8]], "#e0342a", .45);
+  for (const sg of [-1, 1]) trait([[sg * 1.2, -19], [sg * 3.2, -17.8], [sg * 3.8, -15.8]], CREME, .8);
+  ctx.fillStyle = "#7a4e12"; ctx.beginPath(); ctx.moveTo(-1.4, -13.6); ctx.lineTo(-1.5, -17.6); ctx.quadraticCurveTo(-3, -19.6, -1.6, -21.6); ctx.quadraticCurveTo(-1.5, -24.4, 0, -24.5); ctx.quadraticCurveTo(1.5, -24.4, 1.6, -21.6); ctx.quadraticCurveTo(3, -19.6, 1.5, -17.6); ctx.lineTo(1.4, -13.6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = OR; ctx.beginPath(); ctx.moveTo(-.8, -14); ctx.lineTo(-.9, -17.6); ctx.quadraticCurveTo(-2.3, -19.6, -1, -21.6); ctx.quadraticCurveTo(-.9, -23.8, 0, -23.9); ctx.quadraticCurveTo(.9, -23.8, 1, -21.6); ctx.quadraticCurveTo(2.3, -19.6, .9, -17.6); ctx.lineTo(.8, -14); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = NOIR; rond(-1, -20, .42); rond(1, -20, .42); rond(-.35, -23.1, .2); rond(.35, -23.1, .2);
+  // la barre, sur le côté droit de la poupe, et le crapaud qui la tient
+  trait([[4.6, 10], [7.4, 18.6]], "#3a2616", .7); trait([[6.7, 16], [7.8, 20]], "#a8763e", 1.5); trait([[2.6, 12], [5, 11.2]], "#3a2616", .6);
+  if (typeof crapaudDuDessus === "function") crapaudDuDessus(0, 11.6, -Math.PI / 2, CRAPAUD_BARRE);
   ctx.restore();
 }
+const CRAPAUD_BARRE = .5;
 
 // ---------- LE CRAPAUD D'OR (le même que dans les autres jeux), coiffé d'un casque viking ----------
 const HW = 12, HH = 10;
@@ -170,6 +197,10 @@ function casqueViking(x, y, r = 3) {
 }
 let dernierCrapaud = null;                 // où le crapaud a été dessiné la dernière fois (pour que Huginn vienne le prendre ou le déposer là)
 function dessinerCrapaud(c, t) {
+  if (c.taille && c.taille !== 1) {      /* plus petit (une vue de loin) : le même dessin, réduit autour de ses pattes */
+    const px = c.x + HW / 2, py = c.y + HH; ctx.save(); ctx.translate(px, py); ctx.scale(c.taille, c.taille); ctx.translate(-px, -py);
+    dessinerCrapaud({ ...c, taille: 1 }, t); ctx.restore(); return;
+  }
   if (!c.porte) {
     const m = ctx.getTransform(), px = c.x + HW / 2, py = c.y + HH;
     if (typeof echelle === "number" && echelle) dernierCrapaud = [(m.a * px + m.c * py + m.e) / echelle, (m.b * px + m.d * py + m.f) / echelle];
@@ -315,17 +346,58 @@ function crapaudNordique(x, bas, s, t, o = {}) {
   ctx.restore();
 }
 // le corbeau d'Odin (Huginn, la Pensée) ; ailes : 0 (repliées) à 1 (battantes) ; dir : 1 regarde à droite
-function corbeau(x, y, s, t, ailes = 0, dir = 1) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(s * dir, s);
-  const bat = ailes > 0 ? Math.sin(t / 2.2) * ailes : 0, N1 = "#14151b", N2 = "#2c3040";
-  const aile = (dx, coul) => { const h = -3.4 - 8 * bat; ctx.fillStyle = coul; ctx.beginPath(); ctx.moveTo(-2 + dx, -3.8); ctx.quadraticCurveTo(-3 + dx, h - 1, -6.5 + dx, h + 1.5); ctx.quadraticCurveTo(-1 + dx, -1.6, 2 + dx, -3.2); ctx.closePath(); ctx.fill(); };
-  if (ailes > 0) aile(1.2, N2);
-  poly([[-3.4, -3], [-8.4, -1.6], [-8, .2], [-3, -1.4]], N1);
-  ctx.fillStyle = N1; ovale(0, -3, 4.3, 2.6, -.18); rond(3.9, -5.4, 2.1);
-  poly([[5.4, -6.1], [8.8, -5.2], [5.4, -4.5]], "#2e2e30");
-  ctx.fillStyle = "#f2c94c"; rond(4.5, -5.9, .45); ctx.fillStyle = NOIR; rond(4.6, -5.9, .2);
-  if (ailes > 0) aile(-.4, "#1f2230"); else { ctx.fillStyle = N2; ovale(-.8, -3.3, 3.3, 1.5, -.15); }
-  trait([[-.2, -.6], [-.5, 1.6]], "#3a3a3a", .45); trait([[1, -.6], [1.1, 1.6]], "#3a3a3a", .45);
+// gris : le plumage de Muninn, son frère, plus pâle et l'œil rond
+const PLUMAGE_CORBEAU = {
+  noir: { dos: "#2b3248", corps: "#14161f", fonce: "#07080c", aile: "#1c2130", plume: "#0d0f16", reflet: "rgba(120,150,255,.55)", bec: ["#4a4d58", "#15161b"], oeil: "#f2c94c" },
+  gris: { dos: "#7c8396", corps: "#4f5566", fonce: "#2f3340", aile: "#61687a", plume: "#3d4250", reflet: "rgba(225,232,255,.55)", bec: ["#5e5f66", "#25262c"], oeil: "#fff" }
+};
+function corbeau(x, y, s, t, ailes = 0, dir = 1, teinte = "noir") {
+  const C = PLUMAGE_CORBEAU[teinte] || PLUMAGE_CORBEAU.noir;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * dir, s); ctx.lineCap = ctx.lineJoin = "round";
+  const bat = ailes > 0 ? Math.sin(t / 2.2) * ailes : 0, vole = ailes > 0;
+  const bez = (pts, c) => { ctx.fillStyle = c; ctx.beginPath(); pts.forEach((p, k) => k === 0 ? ctx.moveTo(p[0], p[1]) : p.length === 4 ? ctx.quadraticCurveTo(...p) : ctx.lineTo(p[0], p[1])); ctx.closePath(); ctx.fill(); };
+  // une aile déployée, dessinée dressée puis aplatie selon le battement (vue de profil) : large, avec ses rémiges en doigts
+  const aile = (dx, c, cp) => {
+    const sy = (bat < 0 ? -1 : 1) * Math.max(.22, Math.abs(bat));
+    ctx.save(); ctx.translate(-.2 + dx, -4.4); ctx.transform(1, 0, .38, sy, 0, 0);
+    const ga = ctx.createLinearGradient(0, 0, 0, -8); ga.addColorStop(0, c); ga.addColorStop(1, cp); ctx.fillStyle = ga;
+    ctx.beginPath(); ctx.moveTo(2, .4); ctx.quadraticCurveTo(1.4, -3.4, -.4, -7.4); ctx.lineTo(-4.6, -5.2); ctx.quadraticCurveTo(-4.4, -2.2, -3.4, .4); ctx.closePath(); ctx.fill();
+    for (let k = 0; k < 5; k++) { ctx.save(); ctx.translate(-.6 - k * .95, -6.9 + k * .42); ctx.rotate(-1.45 - k * .2); ctx.fillStyle = k % 2 ? c : cp; ovale(1.7, 0, 2.1, .5); ctx.restore(); }
+    ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = .22 / Math.max(.3, Math.abs(sy)) * .4;
+    for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.moveTo(1 - k * 1.1, -1); ctx.lineTo(.2 - k * 1.25, -5.6 + k * .3); ctx.stroke(); }
+    ctx.restore();
+  };
+  if (vole) aile(1.2, C.fonce, C.plume);      // l'aile du fond
+  // la queue en coin, éventail de plumes
+  bez([[-3.2, -3.2], [-6, -2.8, -8.8, -2.2], [-9.2, -1.2], [-8.8, -.2], [-6, -.6, -3, -1.5]], C.corps);
+  ctx.strokeStyle = "rgba(255,255,255,.1)"; ctx.lineWidth = .22; for (const v of [-1.6, -1, -.4]) { ctx.beginPath(); ctx.moveTo(-4, -2.2); ctx.lineTo(-8.8, v); ctx.stroke(); }
+  // les pattes, écailleuses, et les doigts qui agrippent
+  if (!vole) for (const px of [-.3, 1]) { trait([[px, -.8], [px - .2, 1.4]], "#2b2c31", .55); for (const d of [-.9, .2, 1]) trait([[px - .2, 1.4], [px - .2 + d, 1.8]], "#2b2c31", .3); }
+  else trait([[-.6, -1], [-2.4, -.2]], "#2b2c31", .5);      // en vol, les pattes repliées sous le ventre
+  // le corps : dos aux reflets bleu nuit, ventre plus sombre
+  const g = ctx.createLinearGradient(0, -6, 0, -.4); g.addColorStop(0, C.dos); g.addColorStop(.5, C.corps); g.addColorStop(1, C.fonce);
+  ctx.fillStyle = g; ovale(.1, -3.1, 4.5, 2.6, -.2);
+  // la tête, le cou ébouriffé (les plumes de la gorge en pointes)
+  const gt = ctx.createLinearGradient(0, -7.8, 0, -3.4); gt.addColorStop(0, C.dos); gt.addColorStop(1, C.corps);
+  ctx.fillStyle = gt; ovale(3.8, -5.5, 2.3, 2.05, -.25);
+  bez([[3.4, -4.2], [3.9, -2.6], [4.3, -3.8], [4.8, -2.8], [5.1, -4], [5.6, -3.4], [5.6, -4.6]], C.corps);
+  // le gros bec, courbé, avec son arête
+  const gb = ctx.createLinearGradient(0, -6.6, 0, -4.4); gb.addColorStop(0, C.bec[0]); gb.addColorStop(1, C.bec[1]);
+  bez([[5.2, -6.5], [7.2, -6.9, 9.2, -5.4], [7.6, -4.9, 5.4, -4.4]], gb);
+  trait([[5.6, -5.4], [7.4, -5.3]], "rgba(0,0,0,.6)", .18); trait([[5.6, -6.35], [7.4, -6.45, 8.6, -5.6]], "rgba(255,255,255,.28)", .2);
+  trait([[5, -6.4], [5.9, -6]], C.plume, .5);      // les plumes du nez sur la base du bec
+  // l'œil
+  if (teinte === "gris") { ctx.fillStyle = "#fff"; rond(4.4, -6, .8); ctx.fillStyle = NOIR; rond(4.4 + Math.sin(t / 14) * .3, -6 + Math.cos(t / 11) * .3, .38); }
+  else { ctx.fillStyle = C.oeil; rond(4.5, -5.9, .5); ctx.fillStyle = "#120c04"; rond(4.6, -5.9, .26); ctx.fillStyle = "rgba(255,255,255,.85)"; rond(4.4, -6.08, .12); }
+  // l'aile repliée sur le flanc, ses rémiges qui descendent vers la queue ; ou l'aile de devant, qui bat
+  if (vole) aile(-.4, C.aile, C.plume);
+  else {
+    const ga = ctx.createLinearGradient(0, -5, 0, -1.6); ga.addColorStop(0, C.aile); ga.addColorStop(1, C.plume);
+    bez([[2.6, -4.6], [0, -5.4, -3, -4], [-6.4, -2.6], [-2.8, -1.8, 1.2, -2.2], [2.8, -3.2, 2.6, -4.6]], ga);
+    ctx.strokeStyle = "rgba(255,255,255,.12)"; ctx.lineWidth = .22; for (const [a1, b1] of [[[-.4, -3.8], [-5.6, -2.7]], [[.4, -3.2], [-5, -2.3]], [[1.2, -2.7], [-3.8, -2]]]) { ctx.beginPath(); ctx.moveTo(...a1); ctx.lineTo(...b1); ctx.stroke(); }
+  }
+  // la lumière sur le dos et le crâne
+  trait([[-2.8, -4.8], [-.4, -5.8, 2.4, -6.8], [3.4, -7.3, 4.6, -7.3]], C.reflet, .35);
   ctx.restore();
 }
 // la sortie : une colonne de lumière dorée posée au sol ; fermée, on la devine à peine
@@ -345,16 +417,10 @@ function dessinerSortie(t) {
 // ============================================================
 // Muninn, le frère de Huginn (la Mémoire d'Odin… qui oublie tout) : plus gris, une plume ébouriffée, des points d'interrogation
 function muninn(x, y, s, t, ailes = 0, dir = -1) {
+  corbeau(x, y, s, t, ailes, dir, "gris");
+  // la plume ébouriffée sur le crâne
   ctx.save(); ctx.translate(x, y); ctx.scale(s * dir, s);
-  const bat = ailes > 0 ? Math.sin(t / 2.4) * ailes : 0, N1 = "#3a3d48", N2 = "#555a68";
-  if (ailes > 0) { ctx.fillStyle = N2; ctx.beginPath(); ctx.moveTo(-1, -3.8); ctx.quadraticCurveTo(-2, -12 - 6 * bat, -6, -8 - 8 * bat); ctx.quadraticCurveTo(0, -2, 2, -3.2); ctx.closePath(); ctx.fill(); }
-  poly([[-3.4, -3], [-8, -1.2], [-7.4, .4], [-3, -1.4]], N1);
-  ctx.fillStyle = N1; ovale(0, -3, 4.2, 2.7, -.1); rond(3.8, -5.6, 2.2);
-  trait([[3, -7.6], [2.2, -9.6]], N2, .6); trait([[3.6, -7.7], [3.8, -9.8]], N2, .5); trait([[4.2, -7.6], [5.2, -9.2]], N2, .45);
-  poly([[5.4, -6], [8.2, -5.8], [5.4, -4.8]], "#2e2e30");
-  ctx.fillStyle = "#fff"; rond(4.5, -6, .75); ctx.fillStyle = NOIR; rond(4.5 + Math.sin(t / 14) * .3, -6 + Math.cos(t / 11) * .3, .35);
-  if (!ailes) { ctx.fillStyle = N2; ovale(-.8, -3.3, 3.3, 1.5, -.15); }
-  trait([[-.2, -.6], [-.5, 1.6]], "#3a3a3a", .45); trait([[1, -.6], [1.1, 1.6]], "#3a3a3a", .45);
+  trait([[3, -7.4], [2.2, -9.4]], "#7c8396", .55); trait([[3.6, -7.6], [3.8, -9.7]], "#7c8396", .5); trait([[4.2, -7.4], [5.2, -9]], "#7c8396", .42);
   ctx.restore();
   // les points d'interrogation qui flottent au-dessus de sa tête
   for (let k = 0; k < 2; k++) { const u = ((t * .7 + k * 30) % 60) / 60; ctx.globalAlpha = 1 - u; texte("?", x + (k ? 3 : -2) * s, y - 10 * s - u * 8, { taille: 3.4 * s, couleur: "#fff4c0", contour: "#3a3d48" }); }

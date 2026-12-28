@@ -90,15 +90,19 @@ const COURS = {
   ]
 };
 // un chemin : son décor, son thème de cours, ce qu'on lit en arrivant
-function chemin({ nom, court, theme, cle, moment, neige = .6, graine = 1, aurore: av = false, tourbillon = false, vallee = false, arrivee }) {
-  return {
-    titre: "Escale", nom, court, sorte: "chemin", chemin: true, decor: { cle, moment, neige, graine, aurore: av, tourbillon, vallee },
+function chemin({ nom, court, theme, cle, moment, neige = .6, graine = 1, aurore: av = false, tourbillon = false, serpent = false, vallee = false, foret = false, arrivee }) {
+  const N = {
+    titre: "Escale", nom, court, sorte: "chemin", chemin: true, decor: { cle, moment, neige, graine, aurore: av, tourbillon, serpent, vallee, foret },
     depart: [4, 140], blocs: [[0, 150, 240, 30]], sortie: { cx: 232, sol: 150, r: 7 },
-    bonnes: 3, compteur: "Leçons récitées :", muninn: null, sansEnchainer: true, delai: 0, arrivee,
+    bonnes: 3, pointFaux: 3, compteur: "Leçons récitées :", muninn: null, sansEnchainer: true,      /* pas de question reposée : une erreur coûte 3 points */ delai: 0, arrivee,
     qui: () => "Mímir, le gardien du savoir",
-    init: () => ({ file: melanger([...COURS[theme].keys()]), n: 0, vol: null, arcAff: 0, poteauAff: 0, eclat: 0, parti: 0, t: 0, pose: !tourbillon, trou: tourbillon ? 1 : 0, poussiere: 0, xPose: 0 }),
-    // l'arrivée par le tourbillon (après la salle du serpent) : le crapaud est recraché dans le ciel et descend doucement
-    demarrer: P => { if (tourbillon) Object.assign(heros, { x: 26, y: -24, vx: 0, vy: 0, auSol: false }); },
+    init: () => ({ file: melanger([...COURS[theme].keys()]), n: 0, vol: null, arcAff: 0, poteauAff: 0, eclat: 0, parti: 0, t: 0, pose: !tourbillon && !serpent, trou: tourbillon ? 1 : 0, serp: serpent ? 0 : -1, poussiere: 0, xPose: 0 }),
+    // l'arrivée par le tourbillon (après la salle du serpent) : le crapaud sort du centre du disque, dans le ciel, et descend doucement
+    demarrer: P => {
+      if (tourbillon) Object.assign(heros, { x: 30 - HW / 2, y: 14 - HH / 2, vx: .5, vy: -1.2, auSol: false });
+      if (serpent) { const [tx, ty] = teteSerpentLande(0); Object.assign(heros, { x: tx - HW / 2 + 1, y: ty - HH - 4, vx: 0, vy: 0, auSol: false, dir: -1, invisible: true }); }      /* dès le départ, sur la tête du serpent, encore sous l'eau */
+    },
+    // l'arrivée par le serpent du lac (après les profondeurs) : il sort du fjord, le crapaud sur la tête, le dépose sur la rive, puis replonge
     question: (k, P) => COURS[theme][P.file[P.n++ % P.file.length]](),
     obstacles: (P, o) => { if (gardien.justes < niv.bonnes) o.push({ x: postes()[gardien.justes] - 3, y: 0, w: 6, h: 150 }); },
     apresMouvement: P => {
@@ -107,6 +111,14 @@ function chemin({ nom, court, theme, cle, moment, neige = .6, graine = 1, aurore
     },
     maj: P => {
       P.t++;
+      if (P.serp >= 0) {
+        P.serp++;
+        const [tx, ty] = teteSerpentLande(P.serp);
+        if (P.serp < SERP_LANDE.saut) Object.assign(heros, { x: tx - HW / 2 + 1, y: ty - HH - 4, vx: 0, vy: 0, auSol: false, dir: -1, invisible: P.serp < SERP_LANDE.sort });      /* tenu sur la tête du serpent */
+        if (P.serp === SERP_LANDE.saut) { Object.assign(heros, { vx: .35, vy: -2.4, dir: 1 }); son("saut"); }      /* il saute sur la rive */
+        if (P.serp === SERP_LANDE.saut + 30) son("vague");
+        if (P.serp > SERP_LANDE.fin && !niv.decor.foret) P.serp = -1;      /* en forêt, le lindorm reste dans son lac */
+      }
       if (!P.pose) { if (heros.vy > 2.2) heros.vy = 2.2; if (heros.auSol) { P.pose = true; P.poussiere = 36; P.xPose = heros.x + HW / 2; son("rocher"); } }
       if (P.poussiere > 0) P.poussiere--;
       P.trou = anime(P.trou, P.pose ? 0 : 1, .012);
@@ -116,6 +128,8 @@ function chemin({ nom, court, theme, cle, moment, neige = .6, graine = 1, aurore
       if (gardien.etat === "fini") P.parti++;
     },
     effetBon: (P, k) => { P.eclat = 24; son("rune"); P.vol = { de: k - 1, t: 0 }; },
+    // une erreur : on a perdu des points, mais on passe quand même à la borne suivante (choix du prof)
+    apresFaux: P => { etapePerdue(); afficherQuestion(); },
     attente: P => gardien.etat === "fini" ? "Les têtes de Mímir referment les yeux : « Tu n'as rien oublié. » Le chemin est libre : continue vers la lumière, à droite."
       : gardien.justes === 0 && !P.vol ? "Au bord du chemin, trois bornes de pierre portent la tête de Mímir, le gardien du puits de la sagesse. Il ne laisse passer que ceux qui savent leur leçon : approche de la première."
       : "Plus loin, une autre tête de Mímir ouvre les yeux : avance jusqu'à elle.",
@@ -124,23 +138,196 @@ function chemin({ nom, court, theme, cle, moment, neige = .6, graine = 1, aurore
       qui: () => "Une voix venue du rêve",
       compteur: "Lueurs du rêve :",
       attente: P => gardien.etat === "fini" ? "Les cinq runes de la voûte brillent, le cor de Heimdall s'illumine : l'arc-en-ciel est solide, il monte jusqu'au grand frêne. Passe la porte de Himinbjörg !"
-        : gardien.justes === 0 && !P.vol ? "Es-tu réveillé, ou rêves-tu encore ? Au-dessus du chemin flottent cinq lueurs, restes du rêve de Loki. Chacune garde un calcul avec des parenthèses : approche de la première. Au bord du lac se dresse une porte de pierre taillée à l'image de Heimdall, le gardien des dieux : Himinbjörg. Un arc-en-ciel pâle en sort et monte vers le grand frêne…"
+        : gardien.justes === 0 && !P.vol ? "Tu rêves toujours. Cinq lueurs flottent au-dessus du chemin, chacune garde un calcul avec des parenthèses : approche de la première. Au bout, la porte de Heimdall, Himinbjörg, attend."
         : P.vol ? "La lueur file vers la porte de pierre : une rune de la voûte s'allume, l'arc-en-ciel devient plus vif…" : "Plus loin, une autre lueur s'allume et t'appelle : avance jusqu'à elle.",
-      aide: "← → pour marcher. Cinq lueurs, restes du rêve, flottent au-dessus du chemin : quand tu arrives près de celle qui brille, elle te pose un calcul avec des parenthèses sur les nombres décimaux : tape le résultat (avec une virgule si besoin) et valide avec Entrée. Si tu te trompes, lis bien la phrase de cours : une autre question suit. À chaque leçon récitée, la lueur part allumer une rune de la porte de pierre, et l'arc-en-ciel devient plus vif. Avec les cinq runes, passe la porte : l'arc-en-ciel te mène au Bifröst.",
     } : {}),
-    aide: "← → pour marcher. Trois bornes de pierre portent la tête de Mímir, le gardien du puits de la sagesse : quand tu arrives près de celle dont les yeux brillent, elle te pose une question de cours. Choisis la bonne réponse (clic ou touches 1 à 4). Si tu te trompes, lis bien la phrase de cours : Mímir pose une autre question."
+    aide: vallee ? "Va près de la lueur qui brille." : "Va près de la borne dont les yeux brillent.",
   };
+  if (foret) foretEscale(N);
+  return N;
+}
+// ---------- LA FORÊT DU LINDORM : c'est le lindorm qui pose les questions ----------
+// Le crapaud longe le lac ; à chaque pierre plate de la rive, le lindorm sort de l'eau et l'on passe EN VUE DE FACE :
+// le lindorm, dressé hors du lac, nous fixe ; sur la rive, une dalle par réponse, gravée d'une rune. On clique la dalle.
+// Dans le panneau, chaque réponse est précédée de la rune de sa dalle (rien n'est écrit sur la scène).
+const RUNES_DALLES = ["ᚠ", "ᚢ", "ᚦ", "ᛉ"];      /* retirées au hasard à chaque question, parmi les runes du futhark */
+// la vue de face : ton image du lindorm dans le sous-bois, avec ses quatre pierres runiques (positions dans la scène de 240 × 180)
+const PIERRES_SCENE = [{ r: "ᚦ", x: 38, y: 108, gx: 38, gy: 106 }, { r: "ᛉ", x: 208, y: 106, gx: 208, gy: 104 }, { r: "ᚢ", x: 53, y: 148, gx: 53, gy: 147 }, { r: "ᛒ", x: 186, y: 142, gx: 186, gy: 137 }];
+const IMG_LINDORM_FORET = new Image(); IMG_LINDORM_FORET.src = "img/lindorm-foret.jpg?v=1";
+const IMG_FORET_FOND = new Image(); IMG_FORET_FOND.src = "img/lindorm-foret-fond.jpg?v=1";      /* la scène, le lindorm effacé */
+const IMG_LINDORM_SEUL = new Image(); IMG_LINDORM_SEUL.src = "img/lindorm-seul.png?v=1";      /* le lindorm seul, qui bouge */
+const IMG_LINDORM_DEVANT = new Image(); IMG_LINDORM_DEVANT.src = "img/lindorm-devant.png?v=1";      /* ce qui passe devant lui (mousse, cailloux), fixe */      /* ta scène : le lindorm sur le sentier, ses rochers, ses quatre pierres */
+const pierreDe = i => PIERRES_SCENE.find(p => p.r === RUNES_DALLES[i]);
+function dalleSous(x, y) {
+  if (x == null || !question || !question.choix) return -1;
+  for (let i = 0; i < question.choix.length; i++) { const p = pierreDe(i); if (p && Math.abs(x - p.x) <= 12 && Math.abs(y - p.y) <= 17) return i; }
+  return -1;
+}
+// la vue de face : [opacité, hauteur du lindorm hors de l'eau (0 → 1)]
+function faceForet(P) {
+  const F = P.face; if (!F) return [0, 0];
+  if (F.etat === "sort") return [1, 1];      /* on change de plateau d'un coup, sans fondu */
+  if (F.etat === "plonge") return [1 - Math.max(0, Math.min(1, (F.t - 30) / 14)), 1 - lisse(Math.min(1, F.t / 30))];
+  return [1, 1];
+}
+function foretEscale(N) {
+  const base = { maj: N.maj, effetBon: N.effetBon, apresFaux: N.apresFaux };
+  Object.assign(N, {
+    runesChoix: true,
+    obstacles: (P, o) => { if (gardien.justes < N.bonnes) o.push({ x: L - 10, y: 0, w: 10, h: 150 }); },      /* au bord droit : on y change de vue */
+    touches: "← → : marcher. Espace ou ↑ : sauter. Quand le lindorm se dresse : clic sur une pierre (ou 1, 2, 3, 4).",
+    qui: () => "Le lindorm, le gardien de la forêt",
+    aide: "Suis le lindorm vers la droite. Puis clique la pierre qui porte la rune de ta réponse.",
+    attente: P => gardien.etat === "fini" && !P.face ? "Le lindorm s'enfonce dans la forêt : « Tu sais ta leçon. » Le chemin est libre : entre dans la lumière, à droite."
+      : P.face ? "Le lindorm se dresse et te fixe de ses yeux d'or. Autour de lui, quatre pierres runiques : clique celle qui porte la rune de ta réponse."
+      : "Le lindorm se glisse hors de l'eau et file en ondulant vers la droite, dans sa forêt : suis-le ! Il ne laisse passer que ceux qui savent leur leçon.",
+    apresMouvement: P => {
+      const j = gardien.justes;
+      if (j < N.bonnes && !P.face && P.lg && !question && !suiteEnAttente && heros.auSol && heros.x + HW >= L - 12) { P.face = { t: 0, etat: "sort", rep: -1, bonne: -1, attente: 0 }; son("vague"); majPanneau(); }
+    },
+    maj: P => {
+      base.maj(P);
+      if (!P.lg && P.serp > SERP_LANDE.saut + 20) P.lg = { d: 0, cible: dLindorm(L + 140), arrive: false };      /* il file tout de suite vers la droite */      /* le crapaud est déposé : le lindorm sort de l'eau */
+      if (P.lg) { const g = P.lg, e = g.cible - g.d; g.d += Math.sign(e) * Math.min(Math.abs(e), 2.6); g.arrive = Math.abs(g.cible - g.d) < .5; g.marche = !g.arrive; }
+      const F = P.face; if (!F) return;
+      F.t++; heros.vx = 0; for (const k in touches) touches[k] = false;      /* pendant la vue de face, le crapaud ne bouge pas */
+      if (F.etat === "sort" && F.t === 44) { F.etat = "question"; F.t = 0; RUNES_DALLES.splice(0, RUNES_DALLES.length, ...melanger(PIERRES_SCENE.map(p => p.r)));      /* quelle rune va avec quelle réponse : au hasard */ poserQuestion(); F.bonne = question && question.choix ? question.bonne : -1; F.n = question && question.choix ? question.choix.length : 0; }
+      if (F.attente > 0 && --F.attente === 0) suiteFace(P);
+      if (F.etat === "plonge" && F.t >= 44) {      /* les trois énigmes sont passées : retour à la vue de côté, le crapaud devant la lumière */
+        P.face = null; cv.style.cursor = ""; Object.assign(heros, { x: niv.sortie.cx - HW / 2 - 14, y: niv.sortie.sol - HH, vx: 0, vy: 0, auSol: true, dir: 1 }); majPanneau();
+      }
+    },
+    effetBon: (P, k) => { base.effetBon(P, k); if (P.face) Object.assign(P.face, { rep: choixFait, attente: 40 }); },
+    effetFaux: P => { if (P.face) Object.assign(P.face, { rep: choixFait, tf: P.face.t }); },      /* il reste là, le temps de lire la correction */
+    apresFaux: P => { base.apresFaux(P); suiteFace(P); },      /* « Continuer » : l'énigme suivante */
+    clic: (x, y, P, glisse) => {
+      const F = P.face; if (glisse || !F || F.etat !== "question" || F.rep >= 0 || !question || suiteEnAttente) return;
+      const i = dalleSous(x, y); if (i >= 0) choisirReponse(i);
+    },
+    survol: (x, y, P) => { const F = P.face; P.survolDalle = F && F.etat === "question" && F.rep < 0 ? dalleSous(x, y) : -1; cv.style.cursor = P.survolDalle >= 0 ? "pointer" : ""; },
+    dessinerDevant: (P, t) => { const [a, r] = faceForet(P); if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; vueFaceLindorm(P, t, r); ctx.restore(); }
+  });
+}
+// on reste dans la vue de face pour les trois énigmes : après une réponse, une courte pause (runes éteintes), puis la suivante
+function suiteFace(P) {
+  const F = P.face; if (!F) return;
+  if (gardien.justes < niv.bonnes) Object.assign(F, { etat: "sort", t: 14, rep: -1, bonne: -1, tf: null });
+  else { Object.assign(F, { etat: "plonge", t: 0 }); son("vague"); }
+}
+function vueFaceLindorm(P, t, r) {
+  const F = P.face, ok = im => im.complete && im.naturalWidth;
+  ctx.fillStyle = "#0a1210"; ctx.fillRect(0, 0, L, H);
+  // ta scène, avec un souffle de caméra très lent ; à une mauvaise réponse, on se rapproche de lui, d'un coup
+  const faux = F && F.tf != null ? Math.max(0, Math.sin(Math.min(1, (F.t - F.tf) / 40) * Math.PI)) : 0;
+  const z = 1 + .008 * Math.sin(t / 70) + .03 * faux, [ex, ey] = [124, 56];
+  ctx.save(); ctx.translate(ex, ey); ctx.scale(z, z); ctx.translate(-ex, -ey + 4 * (1 - r));
+  const calques = ok(IMG_FORET_FOND) && ok(IMG_LINDORM_SEUL) && ok(IMG_LINDORM_DEVANT);
+  ctx.drawImage(calques ? IMG_FORET_FOND : IMG_LINDORM_FORET, 0, 0, L, H);
+  // le lindorm seul : il respire, se balance un peu ; à une mauvaise réponse, il se dresse vers toi
+  const re = Math.sin(t / 26), sw = Math.sin(t / 47);
+  ctx.save(); ctx.translate(124, 166); ctx.rotate(.012 * sw); ctx.scale(1 - .004 * re + .02 * faux, 1 + .013 * re + .04 * faux); ctx.translate(-124, -166);
+  if (calques) ctx.drawImage(IMG_LINDORM_SEUL, 0, 0, L, H);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";      /* les yeux d'or qui luisent (plus fort quand il menace) */
+  for (const [x, y] of [[117.5, 53.5], [130, 53.5]]) { const g = ctx.createRadialGradient(x, y, 0, x, y, 5); g.addColorStop(0, `rgba(255,190,40,${.35 + .25 * Math.sin(t / 11) + .5 * faux})`); g.addColorStop(1, "rgba(255,190,40,0)"); ctx.fillStyle = g; rond(x, y, 5); }
+  ctx.restore();
+  for (let k = 0; k < 4; k++) { const u = (t / 70 + k / 4) % 1, x = 124 + Math.sin(u * 5 + k) * 3, y = 72 - u * 16; ctx.fillStyle = `rgba(220,230,235,${.16 * Math.sin(u * Math.PI)})`; ovale(x, y, 2.5 + u * 5, 1.6 + u * 2.4); }      /* son souffle */
+  ctx.restore();
+  if (calques) ctx.drawImage(IMG_LINDORM_DEVANT, 0, 0, L, H);      /* la mousse et les cailloux devant lui ne bougent pas */
+  // la scène assombrie : un voile froid, plus noir sur les bords (le lindorm reste dans la lumière)
+  ctx.fillStyle = "rgba(6,14,24,.38)"; ctx.fillRect(-10, -10, L + 20, H + 20);
+  { const g = ctx.createRadialGradient(124, 80, 30, 124, 80, 170); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,4,8,.6)"); ctx.fillStyle = g; ctx.fillRect(-10, -10, L + 20, H + 20); }
+  ctx.save(); ctx.globalCompositeOperation = "lighter";      /* ses yeux percent l'ombre */
+  for (const [x, y] of [[117.5, 53.5], [130, 53.5]]) { const g = ctx.createRadialGradient(x, y, 0, x, y, 3.5); g.addColorStop(0, `rgba(255,200,60,${.3 + .2 * Math.sin(t / 11) + .4 * faux})`); g.addColorStop(1, "rgba(255,200,60,0)"); ctx.fillStyle = g; rond(x, y, 3.5); }
+  ctx.restore();
+  // des bestioles qui volent : des papillons de nuit qui zigzaguent en battant des ailes, et un nuage de moucherons
+  for (let k = 0; k < 7; k++) {
+    const sp = .004 + bruit(k + 60) * .004, ph = bruit(k + 61) * 7, u = t * sp + ph;
+    const x = 20 + bruit(k + 62) * 200 + Math.sin(u * 2.3) * 34 + Math.sin(u * 5.1) * 8, y = 25 + bruit(k + 63) * 100 + Math.sin(u * 1.7 + 1) * 22 + Math.sin(u * 6.3) * 5;
+    const bat = Math.abs(Math.sin(t * .55 + k * 1.9)), e = 2.2 + bruit(k + 64) * 1.2, dir = Math.cos(u * 2.3) >= 0 ? 1 : -1;
+    ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+    ctx.fillStyle = `rgba(${150 + k * 6},${135 + k * 4},110,.75)`;
+    for (const sg of [-1, 1]) { ctx.beginPath(); ctx.ellipse(-.4, sg * e * .5 * (.25 + bat * .75), e * .7, e * .45 * (.25 + bat * .75), sg * .5, 0, Math.PI * 2); ctx.fill(); }      /* les ailes */
+    ctx.fillStyle = "rgba(40,32,24,.9)"; ovale(0, 0, 1.1, .45);      /* le corps */
+    ctx.restore();
+  }
+  ctx.fillStyle = "rgba(20,20,16,.7)";
+  for (let k = 0; k < 18; k++) { const a = t * (.05 + bruit(k + 80) * .05) + k, r = 3 + bruit(k + 81) * 7; ctx.fillRect(176 + Math.cos(a) * r + Math.sin(a * 2.7) * 2, 66 + Math.sin(a * 1.3) * r * .6, .7, .7); }      /* les moucherons, sous les branches à droite */
+  // des lucioles qui dérivent entre les troncs
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (let k = 0; k < 12; k++) { const x = (bruit(k + 40) * L + t * (.08 + bruit(k + 41) * .1)) % L, y = 30 + bruit(k + 42) * 120 + 6 * Math.sin(t / 40 + k), a = .45 + .35 * Math.sin(t / 12 + k * 1.7); if (a <= 0) continue; const g = ctx.createRadialGradient(x, y, 0, x, y, 2.4); g.addColorStop(0, `rgba(210,255,170,${a})`); g.addColorStop(1, "rgba(210,255,170,0)"); ctx.fillStyle = g; rond(x, y, 2.4); }
+  ctx.restore();
+  // la brume qui dérive au ras du sol et derrière lui
+  for (let k = 0; k < 8; k++) {
+    const y = k < 3 ? 52 + k * 5 : 120 + (k - 3) * 11, rx = 34 + (k % 3) * 10, ry = 5 + (k % 2) * 3, x = ((k * 61 + t * (.1 + (k % 3) * .05)) % (L + 2 * rx)) - rx;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(200,215,225,${.13 + .05 * Math.sin(t / 33 + k)})`); g.addColorStop(1, "rgba(200,215,225,0)");
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; rond(x, y, rx); ctx.restore();
+  }
+  // les runes des pierres : elles ne s'allument qu'avec la question ; la survolée brille plus ; après la réponse, la bonne en vert, la mauvaise en rouge
+  const vr = !F || F.etat === "sort" ? 0 : F.etat === "question" && F.rep < 0 ? Math.min(1, F.t / 24) : 1;
+  if (vr > 0 && F && F.n) {      /* (après une erreur, la question est déjà rangée : on garde le nombre de réponses dans F) */
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < F.n; i++) {
+      const p = pierreDe(i); if (!p) continue;
+      const etat = !F || F.rep < 0 ? (P.survolDalle === i ? 1 : 0) : i === F.bonne ? 2 : i === F.rep ? 3 : 4; if (etat === 4) continue;
+      const c = etat === 2 ? "120,255,140" : etat === 3 ? "255,90,70" : "255,200,90", a = vr * (etat === 0 ? .45 + .15 * Math.sin(t / 10 + i) : .95), R = etat === 1 ? 9 : 7.5;
+      const g = ctx.createRadialGradient(p.gx, p.gy, 0, p.gx, p.gy, R); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(.45, `rgba(${c},${a * .45})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(p.gx, p.gy, R * .75, R, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();      /* (fin du souffle de caméra : les lueurs des runes suivent les pierres) */
+}
+// la clairière du lindorm, de face (peinte une fois), en perspective : le point de fuite est sa tête (FUITE).
+// L'horizon passe à sa hauteur ; les troncs s'alignent sur deux allées de chaque côté qui filent vers lui :
+// plus un tronc est proche, plus son pied est bas, plus il est gros et écarté du centre
+const FUITE = [120, 43];
+// le sol : un fond plat (le sentier, |x − 120| < BORD·d) bordé de deux talus qui montent vers les côtés (PENTE)
+const BORD = .42, PENTE = .6;
+// le chemin du lindorm, en vue de côté : de l'eau (là où il a déposé le crapaud) jusqu'à la rive, puis sur la terre ferme vers la droite
+function cheminLindorm() {
+  const [ax, ay] = teteSerpentLande(SERP_LANDE.saut + 20, true);
+  const e = SERP_LANDE.eau, pts = [[ax - 70, e + 4], [ax - 10, e - 1], [ax + 14, 136], [ax + 30, 146], [L + 400, 146]], cum = [0];      /* le corps reste à fleur d'eau derrière lui, puis grimpe la rive */
+  for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  return { pts, cum, d0: cum[1] + 6 };      /* d0 : la tête, au départ (au bord de l'eau) */
+}
+function pointLindorm(C, d) {
+  d += C.d0; let k = 1; while (k < C.pts.length - 1 && C.cum[k] < d) k++;
+  const [x0, y0] = C.pts[k - 1], [x1, y1] = C.pts[k], u = (d - C.cum[k - 1]) / (C.cum[k] - C.cum[k - 1]);
+  return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
+}
+const dLindorm = x => { const C = cheminLindorm(); return C.cum[3] - C.d0 + (x - C.pts[3][0]); };      /* la distance à parcourir pour que sa tête soit en x, sur la terre ferme */
+// le lindorm sur la terre ferme : il ondule en avançant, la tête un peu dressée ; à l'arrêt, il se balance doucement
+function lindormTerre(P, t) {
+  const g = P.lg, C = cheminLindorm(), pts = [], ph = t / (g.marche ? 5 : 14);
+  for (let i = 0; i < SERPENT_N; i++) {
+    let [x, y] = pointLindorm(C, g.d - (i < 3 ? i * 2.6 : 5.2 + (i - 2) * 4.3));      /* un long corps (≈ 100 px) */
+    if (i < 3) y -= 7 - i * 1.4;      /* la tête, dressée */
+    else if (i < 7) y -= (7 - i) * 1.7;      /* l'avant du corps, porté par les pattes */
+    else y -= (g.marche ? 3 : 1.2) * Math.abs(Math.sin(i * .42 - ph));      /* les ondulations du corps sur le sol */
+    pts.push([x, y]);
+  }
+  ctx.fillStyle = "rgba(0,0,0,.3)"; for (let i = 3; i < SERPENT_N; i += 2) ovale(pts[i][0], 147.5, 3, .9);
+  // ses deux pattes avant griffues, sous l'épaule : elles marchent en alternance quand il avance
+  const [sx, sy] = pts[5], dirx = Math.sign(pts[3][0] - pts[7][0]) || 1, pas = g.marche ? t / 4 : 0;
+  const patte = (dec, c1, c2) => {
+    const sw = g.marche ? Math.sin(pas + dec) * 2.4 : 0, lv = g.marche ? Math.max(0, Math.cos(pas + dec)) * 1.4 : 0;
+    const ex = sx - dirx * (1 - sw * .3), ey = sy + (147 - sy) * .55, fx = sx + dirx * (1.8 + sw), fy = 147 - lv;      /* le coude en arrière, comme un lézard */
+    trait([[sx, sy - 1], [ex, ey]], c1, 3); trait([[ex, ey], [fx, fy]], c1, 2); trait([[ex - dirx * .3, ey], [fx, fy - .4]], c2, .7);
+    for (const k of [-1, 0, 1]) trait([[fx, fy], [fx + dirx * (2.2 + k * .3), fy + .2 + k * .6]], "#e8dfc0", .5);      /* les griffes */
+  };
+  patte(Math.PI, "#123029", "#1d4a40");      /* la patte de derrière, dans l'ombre */
+  serpentLac(pts, t, 999, false, false);
+  patte(0, "#1d4a40", "#3a8670");      /* la patte de devant */
 }
 // les chemins, et l'escale devant laquelle chacun se place
 const CHEMINS = [
-  { avant: "gravure", c: chemin({ nom: "La lande aux poteaux", court: "Lande", theme: "angles", cle: "chemin-lande", moment: "nuit", neige: .5, graine: 21, aurore: true, tourbillon: true,
-    arrivee: "Le tourbillon aspire le crapaud, le fait tournoyer… et le recrache sur une lande, au bord du fjord, sous les aurores. Au bord du chemin, des têtes de pierre ouvrent les yeux…" }),
-    suite: "Au bout de la lande, une grande pierre à images se dresse : ses gravures sont presque effacées… mais une petite limace lumineuse rampe déjà sur la pierre." },
+  { avant: "gravure", c: chemin({ nom: "La forêt du lindorm", court: "Forêt", theme: "angles", cle: "chemin-foret", moment: "nuit", neige: .5, graine: 21, aurore: true, serpent: true, foret: true,
+    arrivee: "Le lindorm t'emporte sur sa tête, au fond de l'eau, par un passage noyé sous la montagne… puis il remonte à la surface d'un lac, au cœur de sa forêt de sapins, sous les aurores. Il te dépose sur la rive, puis se glisse entre les sapins…" }),
+    suite: "Au bout de la forêt, une grande pierre à images se dresse : ses gravures sont presque effacées… mais une petite limace lumineuse rampe déjà sur la pierre." },
   { avant: "passerelle", c: chemin({ nom: "Le sentier du torrent", court: "Torrent", theme: "decimaux", cle: "chemin-torrent", moment: "hiver", neige: .9, graine: 22,
     arrivee: "Au matin, Huginn, le corbeau d'Odin, t'emporte dans les airs et te dépose au pied de la montagne. Un sentier monte le long du torrent gelé, bordé de bornes sculptées : les têtes de Mímir. Plus tu montes, plus il fait froid…" }),
-    suite: "En haut du torrent, le soir tombe. Une cascade gelée cache l'entrée d'une grotte de glace : ses stalactites portent d'étranges nombres gravés…" },
+    suite: "En haut du torrent, le soir tombe. Une cascade gelée barre la montagne, et un gouffre t'en sépare : pour la rejoindre, une seule passerelle de glace…" },
   { avant: "bifrost", c: chemin({ nom: "La vallée sombre", court: "Vallée", theme: "calculsDecimaux", cle: "chemin-vallee", moment: "nuit", neige: .7, graine: 24, vallee: true,
-    arrivee: "Tu te réveilles : ce n'était qu'un rêve… La tempête est passée. Tu redescends de la montagne… mais le rêve ne t'a pas tout à fait quitté. Au fond de la vallée, sur un lac sombre, un arbre immense luit de couleurs étranges, et des lueurs flottent encore au-dessus du chemin. Rêves-tu toujours ?" }),
+    arrivee: "Les lueurs s'éteignent… et tu glisses plus loin dans le rêve… Au fond d'une vallée, sur un lac sombre, un arbre immense luit de couleurs étranges, et des lueurs flottent encore au-dessus du chemin. Le rêve continue…" }),
     suite: "Tu passes sous l'arche de Himinbjörg… et l'arc-en-ciel est là, sous tes pattes : le Bifröst, le pont des dieux ! Il monte vers le grand frêne Yggdrasil et, tout là-haut, au-dessus des nuages, brille une halle d'or : Asgard…" }
 ];
 // le décor : le fjord, un chemin de neige, trois bornes de pierre à tête de Mímir ; celle où l'on va a les yeux allumés
@@ -228,7 +415,8 @@ function porteReve(P, t, avant) {
     ctx.restore(); ctx.restore(); return;
   }
   const SOMBRE = "rgba(8,9,14,.75)", LUNE = "rgba(215,226,248,.6)", GRAVE = "rgba(8,9,14,.55)";
-  const pierre = (x0, x1, f = 1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, f > 1 ? "#3a3e48" : "#262931"); g.addColorStop(.5, f > 1 ? "#666c7a" : "#4c515d"); g.addColorStop(1, f > 1 ? "#a0a7b5" : "#7a8190"); return g; };
+  let orH = false;      /* P.or : Heimdall lui-même (corps, bras, tête, casque, cor) est en or ; le bloc de la porte reste de pierre */
+  const pierre = (x0, x1, f = 1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); if (orH && P.or) { g.addColorStop(0, f > 1 ? "#7a5410" : "#5c3e0c"); g.addColorStop(.5, f > 1 ? "#d9a830" : "#b48420"); g.addColorStop(1, f > 1 ? "#ffe28a" : "#e8bf55"); return g; } g.addColorStop(0, f > 1 ? "#3a3e48" : "#262931"); g.addColorStop(.5, f > 1 ? "#666c7a" : "#4c515d"); g.addColorStop(1, f > 1 ? "#a0a7b5" : "#7a8190"); return g; };
   const chemin = pts => { ctx.beginPath(); pts.forEach((p, k) => p.length === 4 ? ctx.quadraticCurveTo(...p) : k ? ctx.lineTo(...p) : ctx.moveTo(...p)); };
   const forme = (pts, x0, x1, f, arete) => { ctx.fillStyle = pierre(x0, x1, f); chemin(pts); ctx.closePath(); ctx.fill(); ctx.strokeStyle = SOMBRE; ctx.lineWidth = .45; ctx.stroke(); if (arete) { chemin(arete); ctx.strokeStyle = LUNE; ctx.lineWidth = .5; ctx.stroke(); } };
   const halo = (hx, hy, r, a) => { ctx.save(); ctx.globalCompositeOperation = "lighter"; const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, r); g.addColorStop(0, `rgba(255,222,150,${a})`); g.addColorStop(1, "rgba(255,222,150,0)"); ctx.fillStyle = g; rond(hx, hy, r); ctx.restore(); };
@@ -254,6 +442,7 @@ function porteReve(P, t, avant) {
   // les socles, gravés
   [-1, 1].forEach(sg => { const x0 = sg < 0 ? -38 : 10; forme([[x0, 2], [x0, -12], [x0 + 28, -12], [x0 + 28, 2]], x0, x0 + 28, sg > 0 ? 2 : 1, sg > 0 ? [[x0, -12], [x0 + 28, -12], [x0 + 28, 2]] : [[x0, -12], [x0 + 28, -12]]);
     ctx.strokeStyle = GRAVE; ctx.lineWidth = .35; ctx.strokeRect(x0 + 2, -9.5, 24, 6); for (let k = 0; k < 6; k++) { const cx = x0 + 4 + k * 4; trait([[cx - 2, -9.5], [cx, -3.5], [cx + 2, -9.5]], GRAVE, .3); trait([[cx - 2, -3.5], [cx, -9.5], [cx + 2, -3.5]], "rgba(8,9,14,.3)", .3); } });
+  orH = true;
   // le corps de Heimdall, sculpté sur les deux piliers : la tunique, ses plis
   [-1, 1].forEach(sg => { const a = sg * 15, b = sg * 28; forme([[a, -12], [a, -56], [b, -60], [b, -12]], Math.min(a, b), Math.max(a, b), sg > 0 ? 2 : 1); for (let k = 1; k < 4; k++) { const fx = a + (b - a) * k / 4; trait([[fx, -34], [fx + sg * .6, -24], [fx - sg * .3, -12.5]], GRAVE, .35); } trait([[a, -32], [b, -32]], GRAVE, .45); ctx.fillStyle = "rgba(8,9,14,.25)"; ctx.fillRect(Math.min(a, b), -33, 13, 2.2); });
   // les épaulières
@@ -263,7 +452,7 @@ function porteReve(P, t, avant) {
   forme([[-28, -43], [-14, -41], [-13.5, -36], [-28, -37.5]], -28, -13, 1, null); trait([[-26, -43], [-26, -37.5]], GRAVE, .4); trait([[-22, -42.5], [-22, -37]], GRAVE, .4);
   ctx.fillStyle = pierre(-16, -11, 2); ovale(-14, -38.8, 2.6, 2.4); ctx.strokeStyle = SOMBRE; ctx.lineWidth = .35; ctx.beginPath(); ctx.ellipse(-14, -38.8, 2.6, 2.4, 0, 0, Math.PI * 2); ctx.stroke();
   const corne = bez([-8, -58], [-30, -58], [-24, -80]);
-  tube(corne, 22, .9, 3.2, "#8a91a0", "#4a4f5b");
+  tube(corne, 22, .9, 3.2, P.or ? "#e8bf55" : "#8a91a0", P.or ? "#7a5410" : "#4a4f5b");
   for (let k = 1; k < 5; k++) { const [a, b, nx, ny] = corne(k / 5), w = .9 + 2.3 * (k / 5) ** 1.5; trait([[a + nx * w, b + ny * w], [a - nx * w, b - ny * w]], "rgba(8,9,14,.5)", .4); }
   { const [a, b] = corne(1); ctx.fillStyle = degrade(b - 2, b + 2, "#a8aebb", "#666c78"); ctx.beginPath(); ctx.ellipse(a, b, 3.6, 1.6, .25, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = SOMBRE; ctx.lineWidth = .4; ctx.stroke(); ctx.fillStyle = "#14161c"; ctx.beginPath(); ctx.ellipse(a, b, 2.3, .8, .25, 0, Math.PI * 2); ctx.fill(); if (fini) halo(a, b, 12, .55 + .15 * Math.sin(t / 7)); }
   // pilier droit : la main serre l'épée, pointe en bas
@@ -284,7 +473,7 @@ function porteReve(P, t, avant) {
   ctx.fillStyle = "rgba(8,9,14,.4)"; ctx.fillRect(-7.5, -71.2, 15, 1.2);
   for (let k = 0; k < 3; k++) { const ox = Math.cos(-Math.PI / 2 + k * 2.094) * .8, oy = -76 + Math.sin(-Math.PI / 2 + k * 2.094) * .8; trait([[ox, oy - 1.7], [ox + 1.5, oy + 1], [ox - 1.5, oy + 1], [ox, oy - 1.7]], fini ? "rgba(255,230,160,.95)" : "rgba(8,9,14,.75)", .35); }
   if (fini) halo(0, -76, 6, .5 + .15 * Math.sin(t / 8));
-  [-1, 1].forEach(sg => tube(bez([sg * 6.5, -75], [sg * 22, -77], [sg * 15, -96]), 18, 2.6, .5, sg > 0 ? "#b0b6c2" : "#7a8190", sg > 0 ? "#6a7080" : "#3c404a"));
+  [-1, 1].forEach(sg => tube(bez([sg * 6.5, -75], [sg * 22, -77], [sg * 15, -96]), 18, 2.6, .5, P.or ? (sg > 0 ? "#ffe28a" : "#d9a830") : (sg > 0 ? "#b0b6c2" : "#7a8190"), P.or ? (sg > 0 ? "#b48420" : "#7a5410") : (sg > 0 ? "#6a7080" : "#3c404a")));
   // le temps a marqué la pierre : du grain, des fissures, de la mousse
   for (let k = 0; k < 260; k++) { const gx = -36 + bruit(k + 500) * 72, gy = -88 + bruit(k + 550) * 88; if (Math.abs(gx) < 10 && gy > -42 - Math.sqrt(Math.max(0, 100 - gx * gx))) continue; if (Math.abs(gx) < 28.5 && gy < -66) continue; ctx.fillStyle = bruit(k + 599) < .5 ? "rgba(5,6,10,.3)" : "rgba(220,228,240,.1)"; rond(gx, gy, .25 + bruit(k + 507) * .3); }
   [[[-31, -70], [-30, -62], [-31.5, -55]], [[31, -30], [32, -22], [30.5, -17]], [[-19, -26], [-18, -20], [-19.5, -15]]].forEach(pts => { trait(pts, "rgba(5,6,10,.7)", .35); trait(pts.map(([a, b]) => [a + .4, b + .2]), "rgba(200,210,230,.18)", .25); });
@@ -301,7 +490,9 @@ function voileReve(t) {
 }
 function decorChemin(P, t) {
   const D = niv.decor, nuit = D.moment === "nuit";
-  fjord(D.cle, { moment: D.moment, horizon: 120, neige: D.neige, foret: true, graine: D.graine }, t, D.aurore ? () => aurore(t, 4, 50, 1.2) : null);
+  if (D.foret) foretLindorm(D, t);      /* la forêt du lindorm : des sapins serrés autour d'un lac */
+  else fjord(D.cle, { moment: D.moment, horizon: 120, neige: D.neige, foret: true, graine: D.graine }, t, D.aurore ? () => aurore(t, 4, 50, 1.2) : null);
+  if (D.serpent && P.serp >= 0) serpentLande(P.serp, t);      /* le serpent nage dans le fjord : derrière les bornes du chemin */
   eauVivante(120, 134, t, nuit ? "nuit" : "jour"); brumeVivante(120, t, nuit ? "nuit" : "jour", .2);
   // la vallée sombre : au loin, à droite, le frêne Yggdrasil monte jusqu'au ciel ; un voile de nuit sur les bords
   if (D.vallee) {
@@ -319,18 +510,25 @@ function decorChemin(P, t) {
       for (let k = 0; k < 7; k++) { ctx.fillStyle = `rgba(200,210,235,${.42 - k * .04})`; ovale(ax + (k - 3) * 9 * s * 1.4, ay + 3 * s + (k % 2) * 2 * s, 16 * s * 1.4, 4.5 * s * 1.4); }
       ctx.save(); ctx.translate(ax, ay); ctx.scale(s, s); ctx.translate(-120, -72); asgardDoree(120, 72, t, Math.min(1, P.arcAff / niv.bonnes) * .6); ctx.restore(); }
   }
-  // le chemin de neige, avec ses traces
-  ctx.fillStyle = nuit ? degrade(132, 180, "#3a4a62", "#1a2234") : degrade(132, 180, "#f2f6fa", "#b8cadc"); ctx.beginPath(); ctx.moveTo(0, 136);
+  // le chemin de neige, avec ses traces (en forêt : un sol de mousse, de fougères et de grands troncs)
+  if (D.foret) ctx.drawImage(fondPeint(D.cle + ":sol", () => peindreSolForet()), 0, 0, L, H);
+  else { ctx.fillStyle = nuit ? degrade(132, 180, "#3a4a62", "#1a2234") : degrade(132, 180, "#f2f6fa", "#b8cadc"); ctx.beginPath(); ctx.moveTo(0, 136);
   for (let x = 0; x <= L; x += 10) ctx.lineTo(x, 134 + Math.sin(x * .04 + D.graine) * 2 + bruit(x + D.graine) * 2); ctx.lineTo(L, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
   ctx.fillStyle = nuit ? "rgba(10,16,30,.35)" : "rgba(120,140,170,.3)"; for (let x = 6; x < L; x += 9) ovale(x + bruit(x) * 3, 156 + bruit(x + 3) * 3, 1.6, .7);
-  sapin(14, 140, 26, nuit ? "#0e1a16" : "#1f3a2c", nuit ? .3 : .8); if (!D.vallee) sapin(214, 142, 22, nuit ? "#0e1a16" : "#1f3a2c", nuit ? .3 : .8);
+  sapin(14, 140, 26, nuit ? "#0e1a16" : "#1f3a2c", nuit ? .3 : .8); if (!D.vallee) sapin(214, 142, 22, nuit ? "#0e1a16" : "#1f3a2c", nuit ? .3 : .8); }
   if (D.vallee) {
     voileReve(t); porteReve(P, t, false); arcDuLac(P, t); porteReve(P, t, true);
     postes().forEach((x, k) => { if (k < gardien.justes - (P.vol ? 1 : 0)) return; lueurReve(x, 124 + Math.sin(t / 20 + k * 2) * 2.5, t, k, k === gardien.justes && !P.vol ? 1 : 0); });
     if (P.vol) { const u = Math.min(1, P.vol.t / 34), x0 = postes()[P.vol.de], [x1, y1] = runeMonde(RUNES_PORTE[P.vol.de]), e = u * u * (3 - 2 * u); lueurReve(x0 + (x1 - x0) * e, 124 + (y1 - 124) * e - Math.sin(u * Math.PI) * 26, t, P.vol.de, 1, 1 - u * .6); }
   } else {
-    POTEAUX.forEach((x, k) => poteau(x, 150, t, k, k < gardien.justes ? 2 : k === gardien.justes && !P.vol ? 1 : 0));
+    if (D.foret) { if (P.lg) lindormTerre(P, t); }      /* la forêt : pas de bornes ni de pierres, le lindorm ondule sur la terre ferme */
+    else POTEAUX.forEach((x, k) => poteau(x, 150, t, k, k < gardien.justes ? 2 : k === gardien.justes && !P.vol ? 1 : 0));
     if (P.eclat > 0) eclats(POTEAUX[gardien.justes - 1], 128, t, 10, 8);
+  }
+  // l'arrivée par le serpent du lac : il sort du fjord, le crapaud sur la tête, puis replonge
+  if (D.serpent) {
+    if (P.poussiere > 0) { const u = 1 - P.poussiere / 36; for (let i = 0; i < 14; i++) { const a = Math.PI + (i / 13) * Math.PI; ctx.fillStyle = `rgba(235,242,250,${.8 * (1 - u)})`; rond(P.xPose + Math.cos(a) * 14 * u * (.6 + bruit(i) * .6), 150 + Math.sin(a) * 5 * u, 1.2 * (1 - u) + .4); } }
+    if (!P.pose && P.serp > SERP_LANDE.saut) for (let i = 0; i < 6; i++) { ctx.fillStyle = "rgba(190,235,245,.7)"; ovale(heros.x + HW / 2 + (bruit(i + 5) - .5) * 10, heros.y - 2 - bruit(i + 9) * 8 - (t % 6), .4, 1.1); }      /* l'eau qui ruisselle du crapaud */
   }
   // l'arrivée par le tourbillon : il se referme dans le ciel ; des gouttes tombent avec le crapaud ; un nuage de neige à l'atterrissage
   if (D.tourbillon) {
@@ -338,5 +536,104 @@ function decorChemin(P, t) {
     if (!P.pose) for (let i = 0; i < 8; i++) { ctx.fillStyle = "rgba(190,235,245,.7)"; ovale(heros.x + HW / 2 + (bruit(i + 5) - .5) * 14, heros.y - 4 - bruit(i + 9) * 14 - (t % 6), .4, 1.1); }
     if (P.poussiere > 0) { const u = 1 - P.poussiere / 36; for (let i = 0; i < 14; i++) { const a = Math.PI + (i / 13) * Math.PI; ctx.fillStyle = `rgba(235,242,250,${.8 * (1 - u)})`; rond(P.xPose + Math.cos(a) * 14 * u * (.6 + bruit(i) * .6), 150 + Math.sin(a) * 6 * u - 1, .6 + 1.2 * u); } }
     if (P.t < 30) { ctx.fillStyle = `rgba(235,255,245,${1 - P.t / 30})`; ctx.fillRect(0, 0, L, H); }
+  }
+}
+
+// ---------- le serpent du lac sur la lande : il arrive par la droite en ondulant dans le fjord, le crapaud sur la tête,
+//            se dresse près de la rive, le crapaud saute sur le chemin, puis il replonge ----------
+const SERP_LANDE = { x: 34, eau: 124, sort: 40, depart: 200, arrivee: 170, saut: 205, fin: 290 };
+const douxLande = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+// la tête : elle nage vers la gauche, un peu hors de l'eau ; près de la rive elle se dresse ; après le saut, elle plonge
+function teteSerpentLande(s, reste) {
+  const { x, eau, sort, depart, arrivee, saut } = SERP_LANDE;
+  const hx = s < sort ? depart : s < arrivee ? depart - (depart - x) * douxLande((s - sort) / (arrivee - sort)) : x - Math.min(14, (s - saut) * .25) * (s > saut ? 1 : 0);
+  let hy = eau - 8 + 1.5 * Math.sin(s / 9);
+  if (s < sort) hy += 22 * (1 - douxLande(s / sort));      /* au tout départ : la tête sort de l'eau, le crapaud dessus */
+  if (s > arrivee) hy -= 18 * douxLande((s - arrivee) / 25);
+  if (s > saut + 8 && !reste) hy += (s - saut - 8) * 1.1;
+  return [hx, hy];
+}
+function serpentLande(s, t) {
+  const { eau, arrivee, saut, fin } = SERP_LANDE, reste = niv.decor && niv.decor.foret; if (s > fin && !reste) return;
+  if (reste && s > SERP_LANDE.saut + 20) return;      /* en forêt, il est sorti de l'eau : c'est lindormTerre qui le dessine */
+  let [hx, hy] = teteSerpentLande(s, reste); const pts = [];
+  if (reste && s > saut + 20) {      /* en forêt, le lindorm reste dans son lac : il s'écarte un peu de la rive, la tête hors de l'eau, et se balance doucement */
+    const r = s - saut - 20, [x0, y0] = teteSerpentLande(saut + 20, true), b = douxLande(r / 90);
+    hx = x0 + 22 * douxLande(r / 140) + 3 * Math.sin(r / 70) * b; hy = y0 + (eau - 13 + 1.5 * Math.sin(t / 25) - y0) * b;
+  }
+  const plonge = s > saut + 8 && !reste ? (s - saut - 8) * .7 : 0, dresse = douxLande((s - arrivee) / 25);
+  for (let i = 0; i < SERPENT_N; i++) {
+    if (i < 3) { pts.push([hx + i * 3.2, hy + i * .6]); continue; }      /* la tête, tournée vers la rive (à gauche) */
+    // le corps suit la tête, en retard : des anneaux qui crèvent la surface en ondulant
+    const bx = hx + 6.4 + (i - 2) * 3.7, onde = eau + 1 - 6.5 * Math.sin(i * .62 - t / 8);
+    // près de la tête, le cou remonte vers elle (plus haut quand il se dresse)
+    const k = Math.max(0, 1 - (i - 3) / 5), cou = hy + 2 + (onde - hy - 2) * (1 - k);
+    pts.push([bx, (i < 8 ? cou : onde) + plonge * (.4 + i / SERPENT_N)]);
+  }
+  serpentLac(pts, t, eau, true, false);
+  remousSerpent(pts, t, eau);
+  if (heros.invisible) {      /* pendant qu'ils sortent de l'eau, le crapaud est dessiné ici : seulement ce qui dépasse de la surface */
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, L, eau); ctx.clip(); dessinerCrapaud(heros, t); ctx.restore();
+    for (let j = 0; j < 5; j++) { ctx.fillStyle = "rgba(200,235,250,.7)"; rond(hx - 4 + j * 2.5, eau - ((t * 1.3 + j * 7) % 14), .5); }      /* l'eau qui ruisselle */
+  }
+  // le sillage derrière lui, tant qu'il nage
+  if (s < arrivee + 20) { ctx.strokeStyle = "rgba(210,240,250,.35)"; ctx.lineWidth = .5; for (let j = 0; j < 3; j++) { const x0 = hx + 8 + j * 14; ctx.beginPath(); ctx.moveTo(x0, eau + .5 + j); ctx.lineTo(x0 + 18 + j * 8, eau - 1 - j * 1.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x0, eau + .5 + j); ctx.lineTo(x0 + 18 + j * 8, eau + 2.5 + j * 1.5); ctx.stroke(); } }
+  // le remous où il replonge
+  if (s > saut + 8 && !reste) { const u = (s - saut - 8) / (fin - saut - 8), r = 4 + 14 * u; ctx.strokeStyle = `rgba(210,240,250,${.6 * (1 - u)})`; ctx.lineWidth = .7; ctx.beginPath(); ctx.ellipse(hx, eau + 1, r, r * .22, 0, 0, Math.PI * 2); ctx.stroke(); }
+}
+
+// ---------- la forêt du lindorm : la nuit, sous les aurores, des rangées de sapins de plus en plus proches et sombres,
+//            de la brume entre elles, un lac noir au milieu ; au premier plan, un sol de mousse, des fougères, de grands troncs ----------
+function pinForet(x, base, h, couleur, g) {
+  ctx.fillStyle = "#1a120c"; ctx.fillRect(x - h * .012 - .3, base - h * .2, h * .024 + .6, h * .2);
+  const n = 7 + Math.floor(h / 18);
+  for (let k = 0; k < n; k++) {
+    const u = k / n, y = base - h * .1 - u * h * .86, w = h * .3 * (1 - u) + 1 + bruit(g + k) * 1.5, d = h * .045;
+    poly([[x - w, y + d], [x - w * .45, y - d * .2], [x, y - h * .12], [x + w * .45, y - d * .2], [x + w, y + d * (.6 + bruit(g + k + 9) * .8)]], couleur);
+  }
+  poly([[x - .8, base - h * .94], [x, base - h * 1.02], [x + .8, base - h * .94]], couleur);
+}
+function foretLindorm(D, t) {
+  ctx.drawImage(fondPeint(D.cle + ":ciel", () => peindreCiel({ moment: "nuit", horizon: 120, graine: D.graine })), 0, 0, L, H);
+  if (D.aurore) aurore(t, 4, 50, 1.2);
+  ctx.drawImage(fondPeint(D.cle + ":bois", () => peindreForet()), 0, 0, L, H);
+}
+function peindreForet(sansLac = false) {
+  const rangs = [{ base: 112, h: [20, 34], pas: 5, c: "#16283a", g: 300 }, { base: 117, h: [32, 50], pas: 8, c: "#102030", g: 400 }, { base: 121, h: [64, 108], pas: 12, c: "#0a161c", g: 500 }];
+  rangs.forEach((R, n) => {
+    for (let x = -6, k = 0; x < L + 8; x += R.pas * (.7 + bruit(R.g + k) * .6), k++) pinForet(x, R.base + bruit(R.g + k + 50) * 3, R.h[0] + bruit(R.g + k + 90) * (R.h[1] - R.h[0]), R.c, R.g + k * 3);
+    const g = ctx.createLinearGradient(0, R.base - 30, 0, R.base + 2); g.addColorStop(0, "rgba(110,150,200,0)"); g.addColorStop(1, `rgba(110,150,200,${.22 - n * .05})`); ctx.fillStyle = g; ctx.fillRect(0, R.base - 30, L, 32);      /* la brume entre les rangées */
+  });
+  if (sansLac) return;
+  // le lac : une eau noire où se reflètent les sapins de la rive
+  ctx.fillStyle = degrade(120, 137, "#16283c", "#0a1420"); ctx.fillRect(0, 120, L, 17);
+  for (let x = -4, k = 0; x < L + 6; x += 13 * (.7 + bruit(500 + k) * .6), k++) { const h = (52 + bruit(500 + k + 90) * 34) * .2; poly([[x - h * .3, 120], [x, 120 + h], [x + h * .3, 120]], "rgba(4,10,14,.55)"); }
+  ctx.fillStyle = "rgba(150,190,230,.25)"; ctx.fillRect(0, 120, L, .5);      /* le bord de l'eau, qui luit sous la lune */
+}
+function peindreSolForet(troncs = [[20, 8], [102, 7], [162, 9], [224, 7]]) {
+  // le sol : de la mousse sombre, un sentier de terre battue
+  ctx.fillStyle = degrade(132, 180, "#1d2c1c", "#0b120b"); ctx.beginPath(); ctx.moveTo(0, 136);
+  for (let x = 0; x <= L; x += 10) ctx.lineTo(x, 134 + Math.sin(x * .04 + 21) * 2 + bruit(x + 21) * 2); ctx.lineTo(L, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(70,60,44,.45)"; ctx.beginPath(); ctx.moveTo(0, 146); for (let x = 0; x <= L; x += 12) ctx.lineTo(x, 145 + bruit(x + 7) * 2); for (let x = L; x >= 0; x -= 12) ctx.lineTo(x, 158 + bruit(x + 8) * 2); ctx.closePath(); ctx.fill();
+  for (let k = 0; k < 60; k++) { ctx.fillStyle = `rgba(${60 + bruit(k) * 40},${100 + bruit(k + 1) * 50},60,.35)`; ovale(bruit(k + 600) * L, 137 + bruit(k + 601) * 40, 1 + bruit(k + 602) * 2, .5 + bruit(k + 603)); }      /* des touffes de mousse */
+  for (let k = 0; k < 12; k++) { const x = bruit(k + 700) * L, y = 140 + bruit(k + 701) * 34; ctx.fillStyle = "#3a4048"; ovale(x, y, 2 + bruit(k + 702) * 2.5, 1.2 + bruit(k + 703)); ctx.fillStyle = "rgba(80,120,70,.6)"; ovale(x - .6, y - .8, 1.4, .6); }      /* des pierres moussues */
+  // les grands troncs, entre les têtes de pierre : écorce sombre, mousse d'un côté, racines qui s'étalent
+  for (const [x, w] of troncs) {
+    ctx.fillStyle = degrade(0, 140, "#120c08", "#2a1e14"); ctx.fillRect(x - w / 2, 0, w, 140);
+    ctx.fillStyle = "rgba(255,240,220,.06)"; ctx.fillRect(x + w * .1, 0, w * .25, 140);      /* la lune sur l'écorce */
+    ctx.fillStyle = "rgba(60,100,50,.55)"; for (let y = 50; y < 138; y += 6) ovale(x - w / 2 + 1, y + bruit(x + y) * 4, 1.2, 2.5 + bruit(x + y + 1) * 2);      /* la mousse */
+    ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = .4; for (let y = 4; y < 136; y += 7) { ctx.beginPath(); ctx.moveTo(x - w / 2 + 1 + bruit(x + y) * 2, y); ctx.lineTo(x - w / 2 + 1 + bruit(x + y) * 2, y + 4); ctx.stroke(); }      /* les fentes de l'écorce */
+    poly([[x - w / 2 - 6, 141], [x - w / 2, 128], [x + w / 2, 128], [x + w / 2 + 7, 141]], "#1e150d");      /* les racines */
+    trait([[x - w / 2, 134], [x - w / 2 - 9, 141]], "#1e150d", 1.4); trait([[x + w / 2, 133], [x + w / 2 + 10, 140]], "#1e150d", 1.2);
+    // les branches du haut, qui retombent : on est sous les arbres
+    for (let k = 0; k < 6; k++) { const y = -4 + k * 8, l = 14 + k * 3 + bruit(x + k) * 6;
+      for (const sg of [-1, 1]) poly([[x, y - 2], [x + sg * l * .5, y + 1], [x + sg * l, y + 5 + bruit(x + k + sg) * 3], [x + sg * l * .45, y + 4], [x, y + 3]], k % 2 ? "#08110f" : "#0b1613"); }
+  }
+  // des fougères au bord du sentier
+  for (let k = 0; k < 14; k++) {
+    const x = bruit(k + 800) * L, y = bruit(k + 801) < .5 ? 142 : 166 + bruit(k + 802) * 10, h = 6 + bruit(k + 803) * 5;
+    for (let f = 0; f < 5; f++) { const a = -Math.PI / 2 + (f - 2) * .45, ex = x + Math.cos(a) * h, ey = y + Math.sin(a) * h;
+      ctx.strokeStyle = "#2c4626"; ctx.lineWidth = .5; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * h * .5, y + Math.sin(a) * h * .7 - 1, ex, ey); ctx.stroke();
+      for (let j = 1; j < 6; j++) { const u = j / 6, px = x + (ex - x) * u, py = y + (ey - y) * u - Math.sin(u * Math.PI) * .8, l = 1.8 * (1 - u * .6); trait([[px, py], [px + Math.cos(a - 1.2) * l, py + Math.sin(a - 1.2) * l]], "#2c4626", .35); trait([[px, py], [px + Math.cos(a + 1.2) * l, py + Math.sin(a + 1.2) * l]], "#2c4626", .35); } }
   }
 }
