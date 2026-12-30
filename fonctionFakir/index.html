@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fonction : le fakir</title>
+<style>
+:root{color-scheme:light;--bg:#e9eaec;--panel:#fff;--ink:#111214;--mute:#595d64;--line:#d3d6da;--acc:#ff4f00;--ta:#2f6fdb;--hb:#c73d00;--help:#fff3b0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 20px 18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{gap:8px!important;min-width:0}header .tabs{margin:0 auto 0 4px}header h1{white-space:nowrap;font-size:20px}.tabs button{white-space:nowrap}header .tabs button,#coursb,#dipb{min-height:32px;padding:3px 8px}header .tabs{gap:12px;align-items:flex-end}header .tabs button span{display:none}
+.pgrp{display:flex;flex-direction:column;gap:2px}.plab{white-space:nowrap;font-size:9.5px;line-height:1;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);padding-left:4px}.pbtns{display:flex;gap:6px}
+.pgrp+.pgrp{border-left:2px solid var(--line);padding-left:12px}
+header .tabs button:disabled{opacity:.45;cursor:not-allowed}header .tabs button:disabled::before{content:'🔒 ';font-size:11px}
+#dipb{flex:none;font-weight:600;background:var(--panel)}#dipb:disabled{opacity:.45;cursor:default}#dipb:not(:disabled){background:#fff6d6;border-color:#c9a227}
+#coursb{flex:none;font-weight:600;background:var(--panel)}
+#cours{max-width:920px;width:calc(100% - 32px);max-height:calc(100vh - 40px);border:none;border-radius:16px;padding:18px 22px 20px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0005}
+#cours::backdrop{background:#0007}
+#cours .chd{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--acc);margin-bottom:6px}
+#cours h2{margin:0;font-size:22px}#cours h3{margin:14px 0 4px;font-size:16px;color:#b33a00}
+#cours p{margin:4px 0;font-size:15px}
+#cours .crow{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cnota{margin:8px auto 4px;border-collapse:separate;border-spacing:6px 2px;text-align:center}
+.cnota td{font:italic 700 28px Georgia,serif}.ccoord{margin:4px 0 0}.ccoord .cin{padding-left:8px;white-space:nowrap}.ccoord sub{font-size:.6em}.cmap{margin:0}.cex{gap:28px}.cex p{margin:2px 0}.cmap td{font-size:24px}.cside{flex:1;min-width:260px}.ccoord td{font-size:22px;font-style:normal}.cnota .cnl td{font:600 12px system-ui,sans-serif}
+.cnota .pf,.cnota .pa1,.cnota .pb1{background:var(--help);border-radius:6px;padding:2px 7px}
+.ka{color:#2f6fdb}.kb{color:#c73d00}.cbig{font:italic 600 18px Georgia,serif}
+.cgraph{width:300px;flex:none;color:var(--ink)}.cgraph .gl{stroke:var(--line);stroke-width:.6}.cgraph .ax{stroke:var(--ink);stroke-width:1.3}
+.cgraph .tk{font-size:9px;fill:var(--mute)}.cgraph .cv{fill:none;stroke:var(--acc);stroke-width:2.5}
+.cgraph .pa{stroke:#2f6fdb;stroke-width:2;stroke-dasharray:5 3}.cgraph .pb{stroke:#c73d00;stroke-width:2;stroke-dasharray:5 3}
+.cgraph .pt{fill:var(--ink)}.cgraph .ba{fill:#2f6fdb}.cgraph .bb{fill:#c73d00}.cgraph .ta,.cgraph .tb{fill:#fff;font:italic 700 12px Georgia,serif}
+.cgraph .axn{font:600 9.5px system-ui,sans-serif;fill:var(--mute)}
+.cgraph .axl{font:italic 600 13px Georgia,serif;fill:var(--ink)}
+h1{font-size:30px;line-height:1.1;margin:0;letter-spacing:-.02em}
+.task{position:relative;background:var(--panel);border-left:6px solid var(--acc);border-radius:14px;padding:6px 20px;margin:8px 0}
+.task h2{margin:0;font-size:20px}.task p{margin:2px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:14px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border-radius:14px;padding:12px 14px}
+.ztit{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.zhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.zhead .ztit{margin:0}
+button{font:inherit;font-size:15px;min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:#9aa0a6}
+button.main{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600;width:132px;flex:none}
+.bar{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--bg);border-radius:10px;padding:6px 8px}
+.bar input[type=range]{flex:1;accent-color:var(--acc);min-width:0}
+.bar .tv{font-weight:700;color:var(--ta);width:5.2em;text-align:right;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto}
+#scene{border:1.5px solid #8a8f96;border-radius:10px;max-height:calc(100vh - 300px);aspect-ratio:1;margin:0 auto}
+#graph{touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+#scene,.bar,.tabs{user-select:none;-webkit-user-select:none}
+.lec{display:flex;align-items:center;justify-content:space-around;gap:12px;flex-wrap:nowrap}.lec p{margin:0}
+table.nota{border-collapse:separate;border-spacing:3px 3px;font:italic 22px Georgia,serif}
+table.nota td{text-align:center;padding:0;white-space:nowrap}
+table.nota .aide td{font:600 12px system-ui,sans-serif;font-style:normal}
+table.nota .aide.a2 td,table.nota .aide.a3 td{padding-top:3px}table.nota .aide.a2 span{background:#e3edfb;color:#1f4f9e}table.nota .aide.a3 span{background:#eceef1;color:#3c4046}
+table.nota .aide span{display:inline-block;background:var(--help);border-radius:6px;padding:2px 6px;color:#5b4a00}
+.num{font-style:normal;font-family:system-ui,sans-serif;font-weight:700;display:inline-block;min-width:3.2em}
+.ta{color:var(--ta)}.hb{color:var(--hb)}
+.eq{font:italic 20px Georgia,serif;white-space:nowrap;margin:0}.eq .num{text-align:center;min-width:0}.eq .ta{width:1.8em}.eq .hb{width:2.3em;text-align:left}
+.num{font-variant-numeric:tabular-nums;text-align:center}
+#scene text{font-variant-numeric:tabular-nums}
+.unit{font:500 15px system-ui,sans-serif;color:var(--mute);font-style:normal}
+.pbar{display:inline-flex;gap:3px;vertical-align:middle;min-width:0;flex:0 1 auto}.pbar i{width:22px;flex:0 1 22px;min-width:8px;height:10px;border-radius:5px;background:#dfe2e6}.pbar i.on{background:#2e9b57}
+.perr{margin-left:10px;font-weight:700;font-size:14px}.ok{color:#2e9b57}.ko{color:#c0392b}
+#qtxt{margin:0 0 8px;font-size:17px;min-height:1.6em}
+.qrow{display:flex;gap:8px;align-items:center}
+.qrow input{font:inherit;font-size:17px;width:7em;min-height:38px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;text-align:center}
+.qrow input:focus{outline:2px solid var(--ta);border-color:var(--ta)}
+#qmsg{font-weight:700;min-width:5em}
+i.v{font-family:Georgia,serif}
+.pbar i.gap{margin-left:8px}
+.qlv{margin:0 0 6px}#qlv{display:inline-block;font-size:12px;font-weight:600;color:var(--mute);background:var(--bg);border-radius:6px;padding:2px 8px}
+.mbox{position:relative}
+.mask{position:absolute;inset:0;display:none;place-items:center;background:var(--bg);border-radius:10px;color:var(--mute);font-weight:600;font-size:15px}
+body[data-lv="2"] #smask,body[data-lv="3"] #smask,body[data-lv="3"] #lmask{display:grid}
+button:disabled{opacity:.45;cursor:default}
+.tabs{display:flex;gap:8px;margin-top:10px}
+.tabs button{display:flex;align-items:center;gap:8px;min-height:40px;background:var(--panel);border:0;font-weight:500}
+.tabs button span{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--bg);font-size:13px;font-weight:600}
+.tabs button[aria-pressed="true"]{background:#111214;color:#fff}.tabs button[aria-pressed="true"] span{background:var(--acc);color:#fff}
+button[aria-pressed="true"]:not(.tabs button){background:#111214;color:#fff;border-color:#111214}
+.hint{margin:0 0 8px;color:var(--mute);font-size:14px}
+.tabw{display:flex;align-items:center;gap:12px;margin:2px 0 6px}.tabw[hidden]{display:none}
+.vt{border-collapse:collapse;margin:0;font-variant-numeric:tabular-nums}
+.vt th,.vt td{border:1px solid #c9ccd1;padding:4px 0;text-align:center;min-width:38px}
+.vt th{background:var(--bg);padding:4px 8px;font-family:Georgia,serif;font-weight:600}
+.vt .vrow td,.vt .vrow th{border:0;background:none;padding:2px 0 0;height:22px;font-weight:700}.vt .vrow td.ok{color:#2e9b57}.vt .vrow td.ko{color:#c0392b}
+.vt tr:first-child td{color:#2f6fdb;font-weight:700}.vt tr:nth-child(2) td{color:#c73d00;font-weight:700}
+.fdef{margin:0 0 6px}.fbig{font:600 30px Georgia,serif;text-align:center;margin:6px 0 4px}.fbig sup{font-size:.6em}.fbig .ka{color:#2f6fdb}
+.qsub{font-size:.9em;color:var(--mute)}
+/* page Formule : ni règle ni valeurs dans la scène, graphique sans graduations */
+body[data-page="form"] #hline,body[data-page="form"] #hlab,body[data-page="form"] #hlab-bg,body[data-page="form"] #tbox,body[data-page="form"] #tlab,body[data-page="form"] #tv{display:none}
+#cmenu{position:fixed;z-index:50;background:#fff;border:1px solid var(--line,#d8dade);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:6px;min-width:170px}
+#cmenu .mh{font-size:12px;color:#6b7076;padding:4px 8px 6px}
+#cmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:7px;font:inherit;cursor:pointer}
+#cmenu button:hover:not(:disabled),#cmenu button:focus{background:#eaf1fd;outline:none}#cmenu button:disabled{color:#9aa0a6;cursor:default}
+#tq,#ttl{padding-right:300px}#note .nl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.75}#note .nsep{display:inline-block;width:1px;height:14px;background:currentColor;opacity:.35;margin:0 9px;vertical-align:-2px}#note #notet{display:inline-block;min-width:2.4em;text-align:right}#note{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-weight:800;font-size:15px;padding:5px 12px;border-radius:999px;background:#e7f5ec;color:#2e9b57;white-space:nowrap;font-variant-numeric:tabular-nums}#note #notev{display:inline-block;min-width:2.4em;text-align:right}#note.ko{background:#fdecea;color:#c0392b}
+#note.dip{cursor:pointer}#note.dip::after{content:" 🎓"}
+#diplome{border:none;border-radius:16px;padding:0;background:transparent;box-shadow:0 20px 60px #0005}#diplome::backdrop{background:#0006}
+.dip-in{width:560px;max-width:calc(100vw - 40px);box-sizing:border-box;background:#fffdf5;border:10px double #c9a227;border-radius:12px;padding:22px 34px 20px;text-align:center;color:#2b2b2b;font-family:Georgia,serif}
+.dip-k{font-size:40px;line-height:1}.dip-in h2{margin:4px 0 2px;font-size:38px;letter-spacing:3px;color:#8a6d0b}
+.dip-s{margin:0 0 14px;font-style:italic;font-size:17px}.dip-t{margin:10px 0 6px;font-size:15px}
+#dname{font:600 22px Georgia,serif;text-align:center;border:none;border-bottom:2px dotted #c9a227;background:transparent;width:80%;padding:4px;outline:none}
+.dip-n{margin:6px 0;font-size:40px;font-weight:700;color:#2f6fdb}.dip-d{margin:6px 0 14px;font-size:14px;color:#666}
+.dip-b{display:flex;gap:10px;justify-content:center}.dip-b button{font:600 14px system-ui;padding:7px 16px;border-radius:8px;border:1px solid #ccc;background:#fff;cursor:pointer}
+@media print{body>*:not(#diplome){display:none!important}#diplome{position:static;box-shadow:none}.dip-b{display:none}#dname{border-bottom-color:transparent}}
+#cmsg{font-weight:700;min-width:12em}
+.enon{margin:0 0 4px;font-weight:600}
+.crit{list-style:none;margin:0 0 6px;padding:0}.crit li{display:flex;gap:8px;align-items:baseline;padding:1px 0}
+.crit b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg);font-size:13px;flex:none}
+.crit li.ok b{background:#2e9b57;color:#fff}.crit li.ko b{background:#c0392b;color:#fff}.qrow button{white-space:nowrap}
+body[data-page="cons"] #graph,body[data-page="tab"] #graph{cursor:ns-resize}body.cut[data-page="cons"] #graph{cursor:pointer}#cmsg{min-width:6em!important}
+@media (max-width:860px){.grid{grid-template-columns:1fr}#scene,#graph{max-height:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Le fakir</h1><nav class="tabs" aria-label="Parcours">
+ <div class="pgrp"><span class="plab">Parcours · le fakir</span><div class="pbtns"><button data-p="obs" data-s="0" aria-pressed="true"><span>1</span>Observer</button><button data-p="cons" data-s="0" aria-pressed="false"><span>2</span>Construction 1</button><button data-p="tab" data-s="0" aria-pressed="false"><span>3</span>Construction 2</button><button data-p="form" data-s="2" aria-pressed="false"><span>4</span>Formule</button></div></div>
+</nav><button id="dipb" aria-haspopup="dialog" disabled title="Termine le parcours pour obtenir ton diplôme">🎓 Diplôme</button><button id="coursb" aria-haspopup="dialog">📘 Cours</button></header>
+<dialog id="diplome" aria-labelledby="dipT">
+ <div class="dip-in">
+  <div class="dip-k">🎓</div>
+  <h2 id="dipT">Diplôme</h2>
+  <p class="dip-s">Les fonctions : hauteur et temps</p>
+  <p class="dip-t">Décerné à</p>
+  <input id="dname" placeholder="Prénom Nom" autocomplete="off">
+  <p class="dip-t">pour avoir terminé le parcours du fakir, avec la note de</p>
+  <p class="dip-n"><span id="dnote">20</span> / 20</p>
+  <p class="dip-d" id="ddate"></p>
+  <div class="dip-b"><button id="dprint">🖨 Imprimer</button><button id="dclose">Fermer</button></div>
+ </div>
+</dialog>
+<dialog id="cours" aria-labelledby="coursT">
+<div class="chd"><h2 id="coursT">Cours</h2><button id="coursx" aria-label="Fermer">✕</button></div>
+<h3>Une fonction</h3>
+<p>Une <b>fonction <i>h</i></b> associe à chaque nombre <b class="ka"><i>t</i></b> d'un ensemble de départ <b>un unique</b> nombre, noté <b class="kb"><i>h</i>(<i>t</i>)</b> et appelé <b>image de <i>t</i> par <i>h</i></b>.</p>
+<p>Ici, à chaque <b class="ka">instant</b>, on associe une <b class="kb">hauteur</b>.</p>
+<table class="cnota"><tr><td>h</td><td>:</td><td class="ka">t</td><td>↦</td><td class="kb">h(t)</td></tr>
+<tr class="cnl"><td><span class="pf">fonction</span></td><td></td><td><span class="pa1">antécédent</span></td><td></td><td><span class="pb1">image</span></td></tr></table>
+<h3>Exemple</h3>
+<div class="crow cex"><table class="cnota cmap"><tr><td>h</td><td>:</td><td class="ka">2</td><td>↦</td><td class="kb">3</td></tr>
+<tr class="cnl"><td></td><td></td><td><span class="pa1">antécédent</span></td><td></td><td><span class="pb1">image</span></td></tr></table>
+<div><p><b class="kb">3</b> est <b>l'image</b> de <b class="ka">2</b> par <i>h</i>. On note&nbsp; <span class="cbig"><i>h</i>(<b class="ka">2</b>) = <b class="kb">3</b></span></p>
+<p><b class="ka">2</b> est <b>un antécédent</b> de <b class="kb">3</b> par <i>h</i>.</p></div>
+</div>
+<h3>Sur un graphique</h3>
+<div class="crow"><svg class="cgraph" id="cgr" viewBox="-30 0 304 238" role="img" aria-label="Courbe de h : on part de t = 2 sur l'axe horizontal, on monte jusqu'à la courbe, on lit h(2) = 3 sur l'axe vertical"></svg>
+<div class="cside">
+<p>On représente cette association par le point <i>M</i> de la courbe :</p>
+<table class="cnota ccoord"><tr><td><i>M</i></td><td>(</td><td class="ka">2</td><td>;</td><td class="kb">3</td><td>)</td><td class="cin">∈ <i>𝒞</i><sub><i>h</i></sub></td></tr>
+<tr class="cnl"><td></td><td></td><td><span class="pa1">abscisse</span></td><td></td><td><span class="pb1">ordonnée</span></td><td></td><td></td></tr></table></div></div>
+</dialog>
+
+
+<section class="task"><div id="note" title="Question simple 0,5 pt, ordinaire 1 pt, équation 2 pts ; une réponse fausse en retire la moitié. Points de la page ; le diplôme donne la note sur 20."><span class="nl">Page</span> <span id="notev">0</span> / <span id="notem">20</span><span class="nsep"></span><span class="nl">Total</span> <span id="notet">0</span> / 20</div><h2 id="ttl">Observer</h2><p id="tq"></p></section>
+
+<div class="grid">
+ <div class="col">
+  <section class="card">
+   <div class="zhead"><h3 class="ztit" id="sitname">Scène : le fakir</h3></div>
+   <div class="mbox"><svg id="scene" viewBox="0 0 400 400" role="img" aria-label="Le fakir sur son tapis volant"></svg><div class="mask" id="smask">Animation désactivée</div></div>
+   <div class="bar">
+    <button class="main" id="play">▶ Lancer</button>
+    <input type="range" id="tr" min="0" max="100" step="1" value="0" aria-label="Instant t">
+    <span class="tv" id="tv"></span>
+    <button id="reset" title="Recommencer" aria-label="Recommencer">↻</button>
+   </div>
+  </section>
+ </div>
+ <div class="col">
+  <section class="card">
+   <h3 class="ztit">Représentation graphique</h3>
+   <svg id="graph" viewBox="0 0 460 235" role="img" aria-label="Courbe de la hauteur en fonction du temps. Clique ou glisse pour choisir un instant."></svg>
+  </section>
+  <section class="card" id="fcard" hidden>
+   <h3 class="ztit">La fonction</h3>
+   <p class="fdef">La hauteur du fakir (en m) à l'instant <i>t</i> (en s) est :</p>
+   <p class="fbig"><i>h</i>(<i class="ka">t</i>) = <span id="ftex"></span></p>
+  </section>
+  <section class="card" id="lcard">
+   <h3 class="ztit">Lecture</h3>
+   <div class="mbox"><div class="mask" id="lmask">Lecture désactivée</div><div class="lec">
+    <table class="nota" aria-label="Notation de la fonction">
+     <tr><td>h</td><td>:</td><td class="ta"><span class="num" id="n1"></span></td><td>↦</td><td class="hb"><span class="num" id="n2"></span></td></tr>
+     <tr class="aide"><td><span>fonction</span></td><td></td><td><span>instant (s)</span></td><td></td><td><span>hauteur (m)</span></td></tr>
+     <tr class="aide a2"><td></td><td></td><td><span>antécédent</span></td><td></td><td><span>image</span></td></tr>
+     <tr class="aide a3"><td></td><td></td><td><span>abscisse</span></td><td></td><td><span>ordonnée</span></td></tr>
+    </table>
+    <p class="eq" id="eq"></p>
+   </div></div>
+  </section>
+  <section class="card" id="qcard">
+   <div class="zhead"><h3 class="ztit">Questions</h3><span id="qprog" style="white-space:nowrap;display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;justify-content:flex-end"></span></div>
+   <p class="qlv"><span id="qlv"></span></p>
+   <p id="qtxt"></p>
+   <div class="qrow" id="qform"><input id="qin" inputmode="decimal" autocomplete="off" aria-label="Ta réponse"><button class="main" id="qok" style="width:auto">Valider</button><span id="qmsg" aria-live="polite"></span></div>
+  </section>
+  <section class="card" id="ccard" hidden>
+   <div class="zhead"><h3 class="ztit">Construction</h3><span class="perr" id="cerr"></span></div>
+   <p class="enon" id="cenon">Définis une fonction <i class="v">h</i> telle que :</p>
+   <ul class="crit" id="crit"></ul>
+   <div class="qrow"><button id="cjoin" aria-pressed="false">Relier les points</button><button class="main" id="cchk" style="width:auto">Vérifier</button><span id="cmsg" aria-live="polite"></span></div>
+  </section>
+ </div>
+</div>
+</div>
+
+<div id="cmenu" role="menu" hidden></div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=(v,d)=>(+v.toFixed(d)).toString().replace('.',',');
+const NS='http://www.w3.org/2000/svg';
+
+/* Situations : chacune a sa durée, ses hauteurs, sa fonction, son décor et ses questions. */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const near=(v,w)=>Math.abs(v-w)<.006;
+const SITS=[{
+ nom:'le fakir',T:10,H:5,Hmin:0,lx:58*1.35,sc:1.35,lab:1,tk:.5,
+ /* monte, plane, remonte un peu, puis redescend */
+ f:t=>t<=2?1.5*t:t<=5?3:t<=6?3+(t-5):t<=8?4-1.5*(t-6):Math.max(0,1-.5*(t-8)),
+ back:y=>`<rect y="${y(0)}" width="400" height="${400-y(0)}" fill="#c9b48a"/><line x1="0" y1="${y(0)}" x2="400" y2="${y(0)}" stroke="#8a744c" stroke-width="2"/>
+  <ellipse id="shadow" cx="${SC.x}" cy="${y(0)+8}" rx="70" ry="6" fill="#000" opacity=".18"/>`,
+ front:()=>'',
+ /* repère : la ligne jaune au milieu du tapis */
+ objet:`<g transform="translate(0,-4.5)">
+  <!-- tapis : la ligne jaune du milieu (y = 4,5) est le repère de hauteur -->
+  <g stroke="#e8c45a" stroke-width="1.4" stroke-linecap="round">${[-1,1].map(s=>[1.5,4.5,7.5].map(k=>`<line x1="${s*58}" y1="${k}" x2="${s*66}" y2="${k+(k-4.5)*.25}"/>`).join('')).join('')}</g>
+  <rect x="-58" y="0" width="116" height="9" rx="2" fill="#9e2f26"/>
+  <rect x="-55" y="1.3" width="110" height="6.4" rx="1" fill="none" stroke="#e8c45a" stroke-width=".8"/>
+  <line x1="-58" y1="4.5" x2="58" y2="4.5" stroke="#f2c14e" stroke-width="2"/>
+  <g fill="#1f4f7a">${[-42,-21,0,21,42].map(x=>`<path d="M${x-4},4.5 L${x},1.6 L${x+4},4.5 L${x},7.4Z"/>`).join('')}</g>
+  <!-- coussin -->
+  <ellipse cx="0" cy="-2.5" rx="30" ry="4.5" fill="#6b3fa0"/>
+  <ellipse cx="0" cy="-3.6" rx="27" ry="2.6" fill="#8456bd"/>
+  <!-- jambes croisées -->
+  <path d="M-31,-5 Q-33,-17 -13,-18 L13,-18 Q33,-17 31,-5 Q0,0 -31,-5Z" fill="#e07b39"/>
+  <path d="M-24,-9 Q0,-3 24,-12" fill="none" stroke="#b85d22" stroke-width="1.4"/>
+  <ellipse cx="-10" cy="-8" rx="5" ry="2.6" fill="#c98d5a"/>
+  <ellipse cx="11" cy="-10.5" rx="5" ry="2.6" fill="#c98d5a"/>
+  <!-- buste -->
+  <path d="M-15,-16 Q-18,-40 -9,-46 L9,-46 Q18,-40 15,-16Z" fill="#2f7d50"/>
+  <path d="M-7,-46 L0,-30 L7,-46Z" fill="#c98d5a"/>
+  <path d="M-9,-46 L0,-28 L9,-46" fill="none" stroke="#f2c14e" stroke-width="1.5"/>
+  <rect x="-15.5" y="-21" width="31" height="5" rx="2" fill="#f2c14e"/>
+  <!-- bras, mains posées sur les genoux -->
+  <path d="M-13,-42 Q-25,-34 -24,-17" fill="none" stroke="#2f7d50" stroke-width="7" stroke-linecap="round"/>
+  <path d="M13,-42 Q25,-34 24,-17" fill="none" stroke="#2f7d50" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="-24" cy="-14" r="3.6" fill="#c98d5a"/><circle cx="24" cy="-14" r="3.6" fill="#c98d5a"/>
+  <!-- tête -->
+  <rect x="-4" y="-49" width="8" height="5" fill="#b87d4c"/>
+  <circle cx="0" cy="-57" r="10.5" fill="#c98d5a"/>
+  <path d="M-6,-59 q2.5,1.8 5,0 M1,-59 q2.5,1.8 5,0" fill="none" stroke="#3b2414" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M-8,-52 Q-4,-55 0,-53 Q4,-55 8,-52 Q4,-53.5 0,-52 Q-4,-53.5 -8,-52Z" fill="#2b1a10"/>
+  <path d="M-6,-50 Q0,-38 6,-50 Q0,-47 -6,-50Z" fill="#2b1a10"/>
+  <!-- turban -->
+  <path d="M-12.5,-62 Q-14,-76 0,-78 Q14,-76 12.5,-62 Q0,-66 -12.5,-62Z" fill="#f6efe0" stroke="#d8ccb0" stroke-width=".8"/>
+  <path d="M-12,-66 Q0,-72 12,-67 M-11,-71 Q2,-75 10,-72" fill="none" stroke="#d8ccb0" stroke-width="1"/>
+  <path d="M1,-74 Q8,-86 4,-92 Q11,-85 4,-74Z" fill="#c0392b"/>
+  <circle cx="1" cy="-69" r="3" fill="#c0392b" stroke="#f2c14e" stroke-width="1.2"/>
+ </g>`,
+ qs(){const a=pick([.4,.8,1.2,1.6]),b=pick([6.4,7,7.2,7.6]),d=pick([1,4,7,9]),c=pick([[1.5,[1,7]],[.6,[.4,8.8]],[.3,[.2,9.4]],[.9,[.6,8.2]]]);
+  return[
+  {lv:2,pts:.5,q:`Quelle est la hauteur (en m) du fakir à l'instant <i class="v">t</i> = ${fmt(a,1)} ?`,ok:v=>near(v,this.f(a))},
+  {lv:3,pts:.5,q:`Calcule <i class="v">h</i>(${fmt(b,1)}).`,ok:v=>near(v,this.f(b))},
+  {lv:1,pts:.5,q:`Quelle est la hauteur maximale (en m) atteinte ?`,ok:v=>near(v,4)},
+  {lv:2,pts:.5,q:`À quel instant (en s) cette hauteur maximale est-elle atteinte ?`,ok:v=>near(v,6)},
+  {lv:1,pts:.5,q:`Pendant combien de secondes le fakir reste-t-il à 3 m ?`,ok:v=>near(v,3)},
+  {lv:3,pts:.5,q:`Quelle est l'image de ${fmt(d,1)} par <i class="v">h</i> ?`,ok:v=>near(v,this.f(d))},
+  {lv:3,pts:.5,q:`Donne un antécédent de ${fmt(c[0],1)} par <i class="v">h</i>.`,ok:v=>c[1].some(w=>near(v,w))},
+  {lv:1,pts:.5,q:`À quel instant (en s) le fakir revient-il au sol ?`,ok:v=>near(v,10)}]}
+},{
+ nom:'le plongeur',suj:'la poitrine du plongeur',T:7,H:14,Hmin:-5,lx:6,sc:.5,lab:2,tk:1,
+ /* hauteur de la poitrine (1 m au-dessus des pieds) : plongeoir à 10 m, donc h(0) = 11 ;
+    monte à 12,8 m, entre dans l'eau à 2,2 s, descend à -3 m (bassin de 5 m), remonte à 6,2 s et flotte */
+ f:t=>t<=2.2?-5*(t-2.2)*(t+1):t<=6.2?.75*(t-2.2)*(t-6.2):0,
+ back:y=>`<rect x="283" y="${y(10)}" width="117" height="6" fill="#7b5a3a"/>
+  <rect x="372" y="${y(10)+6}" width="18" height="${y(0)-y(10)-6}" fill="#9aa3ad"/>
+  <rect x="356" y="${y(0)-6}" width="50" height="6" fill="#9aa3ad"/>
+  <rect y="${y(-5)}" width="400" height="${400-y(-5)}" fill="#dfe6ec"/>
+  <g stroke="#c2cdd6">${Array.from({length:21},(_,k)=>`<line x1="${k*20}" y1="${y(-5)}" x2="${k*20}" y2="400"/>`).join('')}</g>`,
+ front:y=>`<rect y="${y(0)}" width="400" height="${y(-5)-y(0)}" fill="#3d8fd1" opacity=".45"/>
+  <line x1="0" y1="${y(0)}" x2="400" y2="${y(0)}" stroke="#2a6fa8" stroke-width="2"/>
+  <line x1="0" y1="${y(-5)}" x2="400" y2="${y(-5)}" stroke="#7d8b97" stroke-width="2"/>`,
+ /* repère : la poitrine du plongeur (point jaune), 1 m au-dessus des pieds ; vue de profil, tourné vers la gauche */
+ objet:`<g>
+  <line x1="-3" y1="-9" x2="-6" y2="-34" stroke="#b97f4f" stroke-width="4.5" stroke-linecap="round"/>
+  <line x1="2" y1="14" x2="1" y2="35" stroke="#c98d5a" stroke-width="6.5" stroke-linecap="round"/>
+  <line x1="1" y1="35" x2="-6" y2="36" stroke="#c98d5a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M-4,-11 Q5,-12 6,0 Q7,10 6,16 L-3,16 Q-6,4 -4,-11Z" fill="#c98d5a"/>
+  <path d="M-3.5,9 L6.5,9 L6,17 L-3,17Z" fill="#2f6fdb"/>
+  <line x1="1" y1="-9" x2="-2" y2="-34" stroke="#c98d5a" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="0" cy="-19" r="6.5" fill="#c98d5a"/>
+  <path d="M-6.4,-20 Q-9,-18 -6.5,-16.5Z" fill="#c98d5a"/>
+  <path d="M-6,-22 Q0,-29 6.5,-21 L6,-18 Q0,-23 -6,-22Z" fill="#c0392b"/>
+  <circle cx="0" cy="0" r="3" fill="#f2c14e" stroke="#7a5c00" stroke-width="1"/>
+ </g>`,
+ /* déplacement horizontal (en pixels de la scène, sans intérêt mathématique ici) :
+    il s'éloigne du plongeoir pendant le vol, puis ralentit sous l'eau */
+ x:t=>t<=2.2?290-22*t:241.6-30*(1-Math.exp(-(t-2.2)/1.5)),
+ /* orientation : le corps suit la direction de la vitesse (tête en avant) */
+ orient:true,
+ qs(){const a=pick([1,1.6,2]),d=pick([2.2,4.2]),c=pick([[12,[.2,1]],[11,[0,1.2]]]);
+  return[
+  {lv:1,q:`À quelle hauteur (en m) se trouve le plongeoir ?`,ok:v=>near(v,10)},
+  {lv:1,q:`Quelle est la hauteur initiale (en m) de la poitrine du plongeur ?`,ok:v=>near(v,this.f(0))},
+  {lv:2,q:`Quelle est la hauteur (en m) du plongeur à l'instant <i class="v">t</i> = ${fmt(a,1)} ?`,ok:v=>near(v,this.f(a))},
+  {lv:2,q:`Quelle est la hauteur maximale (en m) atteinte ?`,ok:v=>near(v,12.8)},
+  {lv:3,q:`À quel instant (en s) cette hauteur maximale est-elle atteinte ?`,ok:v=>near(v,.6)},
+  {lv:1,q:`À quel instant (en s) la poitrine du plongeur entre-t-elle dans l'eau ?`,ok:v=>near(v,2.2)},
+  {lv:1,q:`Quelle est la hauteur minimale (en m) atteinte ?`,ok:v=>near(v,-3)},
+  {lv:3,q:`Quelle est l'image de ${fmt(d,1)} par <i class="v">h</i> ?`,ok:v=>near(v,this.f(d))},
+  {lv:3,q:`Donne un antécédent de ${fmt(c[0],2)} par <i class="v">h</i>.`,ok:v=>c[1].some(w=>near(v,w))}]}
+}];
+/* 3e situation : le fakir, fonction donnée par une formule, en 4 niveaux (une parabole par niveau).
+   Questions posées en grandeurs (hauteurs, instants). */
+const FLV={
+ 1:{f:t=>-4*t*t+40*t,    T:10,              tex:'−4<i class="ka">t</i><sup>2</sup> + 40<i class="ka">t</i>'},
+ 2:{f:t=>-25*t*t+100*t,  T:4,               tex:'−25<i class="ka">t</i><sup>2</sup> + 100<i class="ka">t</i>'},
+ 3:{f:t=>-10*t*t+60*t+10,T:3+Math.sqrt(10), tex:'−10<i class="ka">t</i><sup>2</sup> + 60<i class="ka">t</i> + 10'},
+ 4:{f:t=>-10*t*t+40*t+60,T:2+Math.sqrt(10), tex:'−10<i class="ka">t</i><sup>2</sup> + 40<i class="ka">t</i> + 60'}};
+/* fakir à l'échelle 1/10 (sc 1,35 → 0,135), hauteurs jusqu'à 120 m */
+SITS.push(Object.assign({},SITS[0],{formule:true,x:()=>200,H:120,T:10,lab:10,tk:10,topOnly:true,sc:.135,lx:58*.135,
+ f:FLV[1].f,
+ qs(){const a=pick([1,2]);return[
+  {lv:1,pts:.5,q:`Quelle est la hauteur (en m) du fakir à l'instant ${a} s ?`,ok:v=>near(v,FLV[1].f(a))},
+  {lv:1,pts:.5,q:`Quelle est la hauteur (en m) du fakir à l'instant 10 s ?`,ok:v=>near(v,0)},
+  {lv:1,pts:.5,q:`À quel instant (en s) le fakir est-il à son apogée ?`,ok:v=>near(v,5)},
+  {lv:1,pts:.5,q:`Quelle est la hauteur maximale (en m) atteinte par le fakir ?`,ok:v=>near(v,100)},
+  {lv:2,pts:2,q:`À quel instant (en s) le fakir touche-t-il de nouveau le sol ?`,ok:v=>near(v,4)},
+  {lv:2,pts:.5,q:`À quel instant (en s) le fakir est-il à son apogée ?`,ok:v=>near(v,2)},
+  {lv:2,pts:.5,q:`Quelle est la hauteur maximale (en m) atteinte par le fakir ?`,ok:v=>near(v,100)},
+  {lv:3,pts:.5,q:`À quelle hauteur (en m) se trouve le fakir au départ ?`,ok:v=>near(v,10)},
+  {lv:3,pts:.5,q:`Quelle est la hauteur (en m) du fakir à l'instant 6 s ?`,ok:v=>near(v,10)},
+  {lv:3,pts:.5,q:`À quel instant (en s) le fakir est-il à son apogée ?`,ok:v=>near(v,3)},
+  {lv:3,pts:.5,q:`Quelle est la hauteur maximale (en m) atteinte par le fakir ?`,ok:v=>near(v,100)},
+  {lv:4,pts:.5,q:`À quelle hauteur (en m) se trouve le fakir au départ ?`,ok:v=>near(v,60)},
+  {lv:4,pts:2,q:`À quel instant (en s) le fakir repassera-t-il à cette hauteur ?`,ok:v=>near(v,4)},
+  {lv:4,pts:.5,q:`À quel instant (en s) le fakir est-il à son apogée ?`,ok:v=>near(v,2)},
+  {lv:4,pts:.5,q:`Quelle est la hauteur maximale (en m) atteinte par le fakir ?`,ok:v=>near(v,100)}]}}));
+let FL=0;
+function formLevel(n){
+ if(n===FL)return;
+ FL=n;const L=FLV[n],S=SITS[2];S.f=L.f;S.T=L.T;
+ $('ftex').innerHTML=L.tex;
+ playing=false;t=0;tMax=0;
+}
+let SK=0,SIT=SITS[0];
+
+/* état */
+let t=0,tMax=0,playing=false,last=0;
+const STEP=.1;let acc=0;
+
+/* ---------- scène ---------- */
+const SC={bot:360,top:55,x:290};
+const yOf=h=>SC.bot-(SC.bot-SC.top)*(h-SIT.Hmin)/(SIT.H-SIT.Hmin);
+function buildScene(){
+ let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe3f5"/><stop offset="1" stop-color="#f3f7fb"/></linearGradient></defs>
+ <rect width="400" height="400" fill="url(#sky)"/>`+SIT.back(yOf);
+ s+=`<g id="objpos"><g transform="scale(${SIT.sc})">${SIT.objet}</g></g>`;
+ s+=SIT.front(yOf);
+ /* règle graduée */
+ s+=`<g id="ruler">`;
+ s+=`<line x1="44" y1="${yOf(SIT.Hmin)}" x2="44" y2="${SC.top-14}" stroke="#30343a" stroke-width="2"/>`;
+ for(let h=SIT.Hmin;h<=SIT.H+1e-9;h=+(h+SIT.tk).toFixed(2)){if(SIT.topOnly&&h<SIT.H)continue;const y=yOf(h),big=Math.abs(h/SIT.lab-Math.round(h/SIT.lab))<1e-6;
+  s+=`<line x1="${big?36:40}" y1="${y}" x2="44" y2="${y}" stroke="#30343a" stroke-width="${big?2:1}"/>`;
+  if(big)s+=`<text x="31" y="${y+5}" text-anchor="end" font-size="14" fill="#30343a">${h}</text>`}
+ s+=`<text x="44" y="${SC.top-20}" text-anchor="middle" font-size="13" fill="#30343a">m</text></g>`;
+ s+=`<line id="hline" x1="44" x2="${SC.x-SIT.lx}" stroke="#c73d00" stroke-width="2" stroke-dasharray="5 4"/>`;
+ s+=`<rect id="hlab-bg" rx="6" height="24" fill="#fff" stroke="#c73d00"/><text id="hlab" font-size="15" font-weight="700" fill="#c73d00"></text>`;
+ s+=`<rect id="tbox" x="316" y="8" width="76" height="26" rx="6" fill="#fff" stroke="#2f6fdb"/><text x="324" y="27" font-size="17" font-weight="700" fill="#2f6fdb" id="tlab"></text>`;
+ $('scene').innerHTML=s;
+ $('scene').setAttribute('aria-label','Scène : '+SIT.nom);
+ $('sitname').textContent='Scène : '+SIT.nom;if($('sujet'))$('sujet').textContent=SIT.suj||SIT.nom;
+}
+/* angle du corps : la tête pointe dans le sens de la vitesse ; immobile → debout */
+function angleAt(u){
+ if(!SIT.orient)return 0;
+ const d=.01,a=Math.max(0,u-d),b=Math.min(SIT.T,u+d);
+ const vx=(SIT.x(b)-SIT.x(a))/(b-a),vy=(yOf(SIT.f(b))-yOf(SIT.f(a)))/(b-a);
+ return Math.hypot(vx,vy)<4?0:Math.atan2(vx,-vy)*180/Math.PI;
+}
+/* Page Construire, points NON reliés : la hauteur n'est connue qu'aux instants des points placés.
+   Ailleurs, l'objet n'est pas affiché et h(t) = ?. */
+const discrete=()=>isC()&&!CP.join;
+const known=()=>!discrete()||(Math.abs(t-Math.round(t))<1e-6&&CP.on[Math.round(t)]);
+function drawScene(h){
+ const kn=known();
+ ['objpos','hline','shadow'].forEach(id=>{const e=$(id);if(e)e.style.visibility=kn?'':'hidden'});
+ if(!kn){$('hlab').textContent='h(t) = ?';$('hlab').setAttribute('x',64);$('hlab').setAttribute('y',yOf(0)-12+17);
+  $('hlab-bg').setAttribute('x',56);$('hlab-bg').setAttribute('y',yOf(0)-12);$('tlab').textContent=`t = ${fmt(t,1)}`;return}
+ const y=yOf(h),X=SIT.x?SIT.x(t):SC.x;
+ $('objpos').setAttribute('transform',`translate(${X},${y}) rotate(${angleAt(t).toFixed(1)})`);
+ $('hline').setAttribute('x2',X-SIT.lx);
+ const sh=$('shadow');if(sh){sh.setAttribute('cx',X);const k=1-.6*h/SIT.H;sh.setAttribute('rx',70*k*SIT.sc/1.35);sh.setAttribute('opacity',(.22*k).toFixed(2))}
+ $('hline').setAttribute('y1',y);$('hline').setAttribute('y2',y);
+ const txt=`h(t) = ${fmt(h,2)}`;$('hlab').textContent=txt;
+ const lx=56,ly=y-12;$('hlab').setAttribute('x',lx+8);$('hlab').setAttribute('y',ly+17);
+ $('hlab-bg').setAttribute('x',lx);$('hlab-bg').setAttribute('y',ly);$('hlab-bg').setAttribute('width',110);
+ $('tlab').textContent=`t = ${fmt(t,1)}`;
+}
+
+/* ---------- graphique ---------- */
+const G={W:460,H:235,m:{l:46,r:34,t:26,b:14}};
+const gx=v=>G.m.l+(G.W-G.m.l-G.m.r)*v/SIT.T, gy=v=>{const b=SIT.Hmin<0?14:30;return G.H-b-(G.H-G.m.t-b)*(v-SIT.Hmin)/(SIT.H-SIT.Hmin)};
+function drawGraph(){
+ const {W,H,m}=G,X0=gx(0),Y0=gy(0),X1=gx(SIT.T),Y1=gy(SIT.H),YB=gy(SIT.Hmin);
+ let s='';const nog=PAGE==='form';
+ if(!nog)for(let k=0;k<=SIT.T;k++)s+=`<line x1="${gx(k)}" y1="${YB}" x2="${gx(k)}" y2="${Y1}" stroke="#e3e5e8"/>`;
+ if(!nog)for(let h=SIT.Hmin;h<=SIT.H+1e-9;h=+(h+SIT.tk).toFixed(2))s+=`<line x1="${X0}" y1="${gy(h)}" x2="${X1}" y2="${gy(h)}" stroke="${h%SIT.lab?'#eef0f2':'#e3e5e8'}"/>`;
+ /* axes fléchés */
+ s+=`<line x1="${X0}" y1="${Y0}" x2="${W-10}" y2="${Y0}" stroke="#30343a" stroke-width="1.6"/><path d="M${W-10},${Y0} l-9,-4.5 v9z" fill="#30343a"/>
+  <line x1="${X0}" y1="${YB}" x2="${X0}" y2="10" stroke="#30343a" stroke-width="1.6"/><path d="M${X0},10 l-4.5,9 h9z" fill="#30343a"/>
+  <text x="${W-12}" y="${Y0-8}" text-anchor="end" font-style="italic" font-weight="600" font-family="Georgia,serif" font-size="15">t</text>
+  <text x="${X0+8}" y="18" font-style="italic" font-weight="600" font-family="Georgia,serif" font-size="15">h(t)</text>`;
+ if(!nog)for(let k=1;k<=SIT.T;k++)s+=`<text x="${gx(k)}" y="${Y0+15}" text-anchor="middle" font-size="12" fill="#595d64" paint-order="stroke" stroke="#fff" stroke-width="3">${k}</text>`;
+ if(!nog)for(let k=Math.ceil(SIT.Hmin/SIT.lab)*SIT.lab;k<=SIT.H;k+=SIT.lab)s+=`<text x="${X0-8}" y="${gy(k)+4}" text-anchor="end" font-size="12" fill="#595d64">${k}</text>`;
+ if(isC()){s+=consLayer();$('graph').innerHTML=s;return}
+ /* page Observer : la courbe entière est affichée tout de suite */
+ const pts=[];for(let u=0;u<=SIT.T+1e-9;u=+(u+.05).toFixed(2))pts.push(`${gx(u).toFixed(1)},${gy(SIT.f(u)).toFixed(1)}`);
+ if(pts.length>1)s+=`<polyline points="${pts.join(' ')}" fill="none" stroke="#ff4f00" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+ /* point courant et pointillés */
+ const h=curF(t),px=gx(t),py=gy(h);
+ s+=`<line x1="${px}" y1="${Y0}" x2="${px}" y2="${py}" stroke="#2f6fdb" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <line x1="${X0}" y1="${py}" x2="${px}" y2="${py}" stroke="#c73d00" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <circle cx="${px}" cy="${py}" r="6" fill="#fff" stroke="#111214" stroke-width="2.2"/>`;
+ $('graph').innerHTML=s;
+}
+
+/* ---------- construction du graphique ---------- */
+/* sur la page Construire, la scène suit la fonction de l'élève (points reliés par des segments) */
+/* points actifs (on peut en enlever) : liste des [t, h] dans l'ordre */
+const cAct=()=>cTs().filter((u,k)=>CP.on[k]).map(u=>[u,CP.pts[u]]);
+function userF(u){const P=cAct();let i=0;while(i<P.length-2&&u>P[i+1][0])i++;const[a,va]=P[i],[b,vb]=P[i+1];return va+(vb-va)*(u-a)/(b-a)}
+const curF=u=>isC()?userF(u):SIT.f(u);
+let PAGE='obs';
+const isC=()=>PAGE==='cons'||PAGE==='tab';
+const CSNAP=.25;
+const CPS={cons:{pts:[],stat:[],join:false,err:new Set(),done:false,msg:'',sel:-1},tab:{pts:[],stat:[],join:false,err:new Set(),done:false,msg:'',sel:-1}};
+let CP=CPS.cons;
+const cTs=()=>Array.from({length:SIT.T+1},(_,k)=>k);
+function cReset(){CP.res=null;CP.cut=false;CP.on=cTs().map(()=>true);CP.pts=cTs().map(()=>0);CP.stat=cTs().map(()=>'');CP.join=true;CP.err=new Set();CP.done=false;CP.msg='';CP.sel=-1}
+const hFromY=py=>{const b=SIT.Hmin<0?14:30;return SIT.Hmin+(G.H-b-py)/(G.H-G.m.t-b)*(SIT.H-SIT.Hmin)};
+function consLayer(){
+ let s='';
+ if(CP.join)s+=`<polyline points="${cAct().map(([u,v])=>`${gx(u)},${gy(v)}`).join(' ')}" fill="none" stroke="#111214" stroke-width="1.8"/>`;
+ /* points enlevés : petit rond gris sur l'axe des t, à cliquer pour remettre le point */
+ cTs().forEach((u,k)=>{if(!CP.on[k])s+=`<circle cx="${gx(u)}" cy="${gy(0)}" r="5" fill="#fff" stroke="#9aa0a6" stroke-width="1.6" stroke-dasharray="2 2"/>`});
+ /* points en croix droites (+) bleues ; disque quand le point est saisi ; vert / rouge après vérification */
+ cTs().forEach((u,k)=>{if(!CP.on[k])return;const col='#2f6fdb',x=gx(u),y=gy(CP.pts[k]),d=5;
+  if(CP.sel===k)s+=`<circle cx="${x}" cy="${y}" r="11" fill="#2f6fdb" opacity=".22"/>`;
+  s+=`<path d="M${x},${y-d-1}V${y+d+1}M${x-d-1},${y}H${x+d+1}" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/>`});
+ return s;
+}
+/* énoncé : trois conditions vérifiées sur les points placés (P = liste des [t, h] actifs).
+   Montée et descente au sens large ; la suspension est le palier au sommet, qui dure exactement 3 s. */
+const CRIT=[
+ {txt:'la hauteur maximale du fakir est 4 m ;',ok:P=>Math.max(...P.map(q=>q[1]))===4},
+ {txt:'il y a une montée, une suspension de 3 s, puis une descente ;',ok:P=>{
+   const v=P.map(q=>q[1]),M=Math.max(...v),I=v.map((x,k)=>x===M?k:-1).filter(k=>k>=0);
+   const a=I[0],b=I[I.length-1];
+   if(b-a+1!==I.length)return false;                    /* le sommet est un seul palier */
+   if(P[b][0]-P[a][0]!==3)return false;                 /* qui dure 3 s */
+   if(a===0||b===P.length-1)return false;               /* il y a une montée et une descente */
+   for(let k=0;k<a;k++)if(v[k]>v[k+1])return false;     /* montée (au sens large) */
+   for(let k=b;k<P.length-1;k++)if(v[k]<v[k+1])return false; /* descente (au sens large) */
+   return true}},
+ {txt:'le fakir est au sol au début et à la fin.',ok:P=>P[0][1]===0&&P[P.length-1][1]===0}];
+/* construction 2 : contraintes avec le vocabulaire image / antécédent.
+   hAt(P,u) : hauteur à l'instant u pour les points actifs P reliés par des segments. */
+function hAt(P,u){let i=0;while(i<P.length-2&&u>P[i+1][0])i++;const[a,va]=P[i],[b,vb]=P[i+1];return va+(vb-va)*(u-a)/(b-a)}
+const eq=(x,y)=>Math.abs(x-y)<1e-9;
+const CRIT2=[
+ {txt:'<i>h</i>(0) = 1 ;',ok:P=>eq(hAt(P,0),1)},
+ {txt:"l'image de 3 par <i>h</i> est 5 ;",ok:P=>eq(hAt(P,3),5)},
+ {txt:'6 et 8 sont des antécédents de 2 par <i>h</i> ;',ok:P=>eq(hAt(P,6),2)&&eq(hAt(P,8),2)},
+ {txt:'le fakir est au sol à la fin.',ok:P=>eq(hAt(P,10),0)}];
+const crits=()=>PAGE==='tab'?CRIT2:CRIT;
+function cView(){
+ $('crit').innerHTML=crits().map((c,i)=>`<li class="${CP.res?CP.res[i]?'ok':'ko':''}"><b>${CP.res?CP.res[i]?'✓':'✗':i+1}</b><span>${c.txt}</span></li>`).join('');
+ note();const e=CP.err.size;$('cerr').innerHTML=`${e} ✗ · ${e?'−'+fmt(cLost(CP),2)+' pt':'0'}`;$('cerr').className='perr '+(e?'ko':'ok');
+ $('cmsg').textContent=CP.msg;$('cmsg').className=CP.done?'ok':CP.msg?'ko':'';
+ $('cjoin').setAttribute('aria-pressed',CP.join);$('cchk').disabled=CP.done;
+}
+function cPick(e,down){
+ const r=$('graph').getBoundingClientRect(),px=(e.clientX-r.left)*G.W/r.width,py=(e.clientY-r.top)*G.H/r.height;
+ const k=Math.round((px-G.m.l)/(G.W-G.m.l-G.m.r)*SIT.T);
+ /* mode « Enlever / remettre » : un clic enlève ou remet le point de cette seconde (pas le premier ni le dernier) */
+ if(CP.sel<0){if(k<0||k>SIT.T||!CP.on[k])return;CP.sel=k}
+ let v=Math.round(hFromY(py)/CSNAP)*CSNAP;v=Math.min(SIT.H,Math.max(SIT.Hmin,v));
+ CP.pts[CP.sel]=v;CP.res=null;CP.done=false;CP.msg='';
+ playing=false;t=cTs()[CP.sel];show();cView();
+}
+$('cjoin').addEventListener('click',()=>{CP.join=!CP.join;show();cView()});
+/* clic droit sur le graphique : petit menu pour enlever ou remettre le point de cette seconde */
+function cMenuClose(){$('cmenu').hidden=true}
+$('graph').addEventListener('contextmenu',e=>{if(!isC())return;e.preventDefault();
+ const r=$('graph').getBoundingClientRect(),px=(e.clientX-r.left)*G.W/r.width,k=Math.round((px-G.m.l)/(G.W-G.m.l-G.m.r)*SIT.T);
+ CP.sel=-1;drag=false;
+ if(k<0||k>SIT.T)return cMenuClose();
+ const fixed=k===0||k===SIT.T,m=$('cmenu');
+ m.innerHTML=`<div class="mh">Point d'abscisse ${k}</div>`+(fixed?`<button disabled>Ce point reste</button>`
+   :`<button data-k="${k}">${CP.on[k]?'Enlever le point':'Remettre le point'}</button>`);
+ m.hidden=false;m.style.left=Math.min(e.clientX,innerWidth-m.offsetWidth-8)+'px';m.style.top=Math.min(e.clientY,innerHeight-m.offsetHeight-8)+'px';
+ const b=m.querySelector('button[data-k]');if(b)b.focus();
+});
+$('cmenu').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=+b.dataset.k;
+ CP.on[k]=!CP.on[k];CP.res=null;CP.done=false;CP.msg='';cMenuClose();show();cView()});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#cmenu'))cMenuClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cMenuClose()});
+$('cchk').addEventListener('click',()=>{
+ CP.res=crits().map(c=>c.ok(cAct()));const ok=CP.res.filter(Boolean).length;
+ CP.done=ok===crits().length;if(CP.done)CP.won=true;
+ if(!CP.done)CP.err.add(cAct().join('|'));
+ CP.msg=CP.done?'Bravo ✓':'Pas encore.';
+ show();cView();
+});
+function setPage(p,k){
+ if(k===undefined)k=p==='obs'?SK:0;
+ setSit(k);
+ PAGE=p;document.body.dataset.page=p;
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===p&&+b.dataset.s===SK));
+ const cons=p==='cons'||p==='tab',tab=p==='tab',form=p==='form';
+ if(cons){CP=CPS[p];if(!CP.pts.length)cReset()}
+ $('lcard').hidden=cons||form;$('fcard').hidden=!form;$('qcard').hidden=cons;$('ccard').hidden=!cons;
+ $('cenon').innerHTML='Définis une fonction <i class="v">h</i> telle que :';
+ $('ttl').textContent=form?'Formule':tab?'Construction 2':cons?'Construction 1':'Observer';
+ $('tq').innerHTML=form?`La hauteur du fakir est donnée par une formule. Lance l'animation, puis réponds en calculant.`
+  :cons?`Place les points pour que la fonction <i>h</i> respecte l'énoncé. Clic droit : enlever ou remettre un point. Lance l'animation, puis vérifie.`
+  :`Lance l'animation : à chaque instant <i>t</i>, <span id="sujet"></span> est à une hauteur <i>h</i>(<i>t</i>).`;
+ if($('sujet'))$('sujet').textContent=SIT.suj||SIT.nom;
+ playing=false;t=0;tMax=0;
+ if(cons){document.body.dataset.lv='1';$('play').disabled=false;show();cView()}
+ else{document.body.dataset.lv='';LV=0;qView()}
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{if(!b.disabled)setPage(b.dataset.p,+b.dataset.s)}));
+
+/* ---------- lecture ---------- */
+function drawRead(h){
+ $('n1').textContent=fmt(t,1);$('n2').textContent=fmt(h,2);
+ $('eq').innerHTML=`h(<span class="num ta">${fmt(t,1)}</span>) = <span class="num hb">${fmt(h,2)}</span>`;
+}
+
+function show(){
+ t=Math.min(SIT.T,Math.max(0,t));tMax=Math.max(tMax,t);
+ const h=curF(t);
+ drawScene(h);drawGraph();drawRead(h);
+ $('tr').max=SIT.T/STEP;$('tr').value=Math.round(t/STEP);
+ $('tv').textContent=`t = ${fmt(t,1)}`;
+ $('play').textContent=playing?'⏸ Pause':t>=SIT.T?'▶ Relancer':'▶ Lancer';
+}
+
+/* ---------- animation ---------- */
+function frame(now){
+ if(!playing)return;
+ const dt=(now-last)/1000;last=now;
+ if(discrete()){acc+=dt;if(acc>=1){acc=0;t=Math.min(SIT.T,Math.round(t)+1)}}
+ else t=Math.min(SIT.T,t+dt);
+ if(t>=SIT.T)playing=false;
+ show();if(playing)requestAnimationFrame(frame);
+}
+$('play').addEventListener('click',()=>{
+ if(playing){playing=false;t=Math.round(t/STEP)*STEP;show();return}
+ if(t>=SIT.T)t=0;
+ if(discrete())t=Math.round(t);acc=0;
+ playing=true;last=performance.now();show();requestAnimationFrame(frame);
+});
+$('reset').addEventListener('click',()=>{playing=false;t=0;tMax=LV>1?SIT.T:0;show()});
+$('tr').addEventListener('input',e=>{playing=false;t=+e.target.value*STEP;show()});
+
+/* lecture directe sur le graphique : cliquer ou glisser choisit l'instant */
+let drag=false;
+function fromGraph(e){
+ const r=$('graph').getBoundingClientRect(),px=(e.clientX-r.left)*G.W/r.width;
+ playing=false;t=Math.round(((px-G.m.l)/(G.W-G.m.l-G.m.r)*SIT.T)/STEP)*STEP;show();
+}
+$('graph').addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();drag=true;try{$('graph').setPointerCapture(e.pointerId)}catch(_){}if(isC()){CP.sel=-1;cPick(e,true)}else fromGraph(e)});
+$('graph').addEventListener('pointermove',e=>{if(drag){if(isC())cPick(e);else fromGraph(e)}});
+$('graph').addEventListener('pointerup',()=>{drag=false;if(isC()){CP.sel=-1;show()}});
+
+/* ---------- niveaux de lecture ----------
+   1 : animation + graphique + lecture ; 2 : graphique + lecture (animation désactivée) ; 3 : graphique seul */
+let LV=1;
+const LVNAME={1:'Animation · graphique · lecture',2:'Graphique · lecture',3:'Graphique seul'};
+function setLevel(n){
+ if(PAGE==='form'){formLevel(n);LV=n;document.body.dataset.lv='1';$('qlv').textContent=`Niveau ${n} sur 4`;$('play').disabled=false;show();return}
+ if(n===LV&&document.body.dataset.lv)return;
+ LV=n;document.body.dataset.lv=n;$('qlv').textContent=LVNAME[n];
+ if(n>1){playing=false;tMax=SIT.T}
+ $('play').disabled=n>1;
+ show();
+}
+
+/* ---------- questions : une à la fois, erreurs comptées, jamais de correction ---------- */
+const byLv=a=>a.map((q,i)=>[q,i]).sort((x,y)=>x[0].lv-y[0].lv||x[1]-y[1]).map(x=>x[0]);
+const Q={list:byLv(SIT.qs()),k:0,err:new Set(),msg:''};
+function qView(){
+ note();const n=Q.list.length,e=Q.err.size;
+ $('qprog').innerHTML=`<span class="pbar">${Q.list.map((q,i)=>`<i class="${i<Q.k?'on':''}${i&&q.lv!==Q.list[i-1].lv?' gap':''}"></i>`).join('')}</span><span class="perr ${e?'ko':'ok'}">${e} ✗ · ${e?'−'+fmt(qLost(Q),2)+' pt':'0'}</span>`;
+ const done=Q.k>=n;
+ $('qtxt').innerHTML=done?'Terminé ✓':`${Q.k+1}. ${Q.list[Q.k].q}`;
+ $('qform').style.visibility=done?'hidden':'visible';
+ $('qmsg').textContent=Q.msg;$('qmsg').className=Q.msg?'ko':'';
+ setLevel(done?1:Q.list[Q.k].lv);
+}
+function qCheck(){
+ if(Q.k>=Q.list.length)return;
+ const raw=$('qin').value.trim(),v=+raw.replace(',','.');
+ if(raw===''||isNaN(v)){Q.msg='Un nombre ?';qView();return}
+ if(Q.list[Q.k].ok(v)){Q.k++;Q.msg='';$('qin').value=''}
+ else{Q.err.add(Q.k+'|'+v);Q.msg='Faux.'}
+ qView();$('qin').focus();
+}
+$('qok').addEventListener('click',qCheck);
+$('qin').addEventListener('keydown',e=>{if(e.key==='Enter')qCheck()});
+$('qin').addEventListener('input',()=>{if(Q.msg){Q.msg='';qView()}});
+
+/* situation du parcours ; chaque situation garde ses questions */
+const QS={};
+function note(){
+ /* barème : question simple 0,5 point, question ordinaire 1 point, équation 2 points ; chaque réponse fausse retire la moitié, sans descendre sous 0.
+    Construction 1 : 3 points, Construction 2 : 2,5 points. On part de 0 : les points d'une question sont gagnés quand elle est réussie. Le total est ramené sur 20. */
+ let max=0,lost=0,gain=0,pm=0,pl=0,pg=0;const seen=new Set();
+ document.querySelectorAll('.tabs button').forEach(b=>{const p=b.dataset.p,k=+b.dataset.s,cur=b.getAttribute('aria-pressed')==='true';
+  if(p==='cons'||p==='tab'){const c=CPS[p],l=cLost(c),g=c.won?CPTS[p]-l:0;max+=CPTS[p];lost+=l;gain+=g;if(cur){pm=CPTS[p];pl=l;pg=g}return}
+  if(seen.has(k))return;seen.add(k);
+  const st=k===SK?Q:QS[k],L=st&&st.list?st.list:(NQ[k]??=SITS[k].qs());
+  const m=L.reduce((a,q)=>a+qPts(q),0),l=st&&st.err?qLost(st):0,g=st&&st.err?qGain(st):0;max+=m;lost+=l;gain+=g;if(cur){pm=m;pl=l;pg=g}});
+ const p=lost;locks();const n=max?20*gain/max:0;$('notev').textContent=fmt(pg,2);$('notem').textContent=fmt(pm,2);$('notet').textContent=fmt(n,2);$('note').className=(pl?'ko':'')+(DIP?' dip':'');
+ const fini=[0,2].every(k=>{const st=k===SK?Q:QS[k];return st&&st.list&&st.k>=st.list.length})&&Object.values(CPS).every(c=>c.won);
+ $('dnote').textContent=fmt(n,2);
+ if(fini&&!DIP){DIP=true;$('dipb').disabled=false;$('dipb').title='';$('note').className+=' dip';$('dnote').textContent=fmt(n,2);setTimeout(()=>{playing=false;$('diplome').showModal()},600)}
+}
+let DIP=false;const NQ={};
+const qPts=q=>q&&q.pts||1;
+function qGain(st){const c={};st.err.forEach(e=>{const i=e.split('|')[0];c[i]=(c[i]||0)+1});let g=0;for(let i=0;i<st.k&&i<st.list.length;i++){const v=qPts(st.list[i]);g+=Math.max(0,v-(c[i]||0)*v/2)}return g}
+function qLost(st){const c={};st.err.forEach(e=>{const i=e.split('|')[0];c[i]=(c[i]||0)+1});let l=0;for(const i in c){const v=qPts(st.list[i]);l+=Math.min(v,c[i]*v/2)}return l}
+const CPTS={cons:3,tab:2.5};
+const cLost=c=>{const v=CPTS[c===CPS.tab?'tab':'cons'];return Math.min(v,c.err.size*v/2)};
+function pageDone(b){const p=b.dataset.p,k=+b.dataset.s;
+ if(p==='cons'||p==='tab')return !!CPS[p].won;
+ const st=k===SK?Q:QS[k];return !!(st&&st.list&&st.k>=st.list.length)}
+function locks(){
+ document.querySelectorAll('.pbtns').forEach(g=>{let ok=true;
+  g.querySelectorAll('button').forEach(b=>{b.disabled=!ok;b.title=ok?'':'Termine d\'abord l\'étape précédente';ok=ok&&pageDone(b)})});
+}
+function setSit(k){
+ if(k===SK)return;
+ QS[SK]={list:Q.list,k:Q.k,err:Q.err,msg:Q.msg};
+ SK=k;SIT=SITS[k];playing=false;t=0;tMax=0;
+ const q=QS[k]||{list:byLv(SIT.qs()),k:0,err:new Set(),msg:''};Object.assign(Q,q);$('qin').value='';
+ buildScene();
+}
+/* ---------- cours ---------- */
+(function(){
+ const f=SITS[0].f,L=34,R=244,B=192,T=22,X=u=>L+(R-L)*u/10,Y=v=>B-(B-T)*v/5;
+ let s=`<defs><marker id="cax" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker><marker id="cah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>`;
+ for(let k=0;k<=10;k++)s+=`<line x1="${X(k)}" y1="${B}" x2="${X(k)}" y2="${T}" class="gl"/>`;
+ for(let k=0;k<=5;k++)s+=`<line x1="${L}" y1="${Y(k)}" x2="${R}" y2="${Y(k)}" class="gl"/>`;
+ s+=`<line x1="${L}" y1="${B}" x2="${R+18}" y2="${B}" class="ax" marker-end="url(#cax)"/><line x1="${L}" y1="${B}" x2="${L}" y2="6" class="ax" marker-end="url(#cax)"/>`;
+ s+=`<text x="${R+22}" y="${B-6}" class="axl" text-anchor="end">t</text><text x="${L+6}" y="12" class="axl">h(t)</text>`;
+ s+=`<text x="${R+22}" y="${B+28}" class="axn" text-anchor="end">axe des abscisses</text><text x="${L+40}" y="12" class="axn">axe des ordonnées</text>`;
+ for(let k=0;k<=10;k+=2)s+=`<text x="${X(k)}" y="${B+14}" class="tk" text-anchor="middle">${k}</text>`;
+ for(let k=0;k<=5;k++)s+=`<text x="${L-6}" y="${Y(k)+4}" class="tk" text-anchor="end">${k}</text>`;
+ const pts=[];for(let u=0;u<=10.001;u+=.1)pts.push(`${X(u).toFixed(1)},${Y(f(u)).toFixed(1)}`);
+ s+=`<polyline points="${pts.join(' ')}" class="cv"/>`;
+ const a=2,b=f(a),xa=X(a),yb=Y(b);
+ s+=`<line x1="${xa}" y1="${B}" x2="${xa}" y2="${yb+5}" class="pa" marker-end="url(#cah)"/><line x1="${xa-5}" y1="${yb}" x2="${L+4}" y2="${yb}" class="pb" marker-end="url(#cah)"/><circle cx="${xa}" cy="${yb}" r="4.5" class="pt"/><text x="${xa+6}" y="${yb-8}" class="axl">M</text>`;
+ s+=`<line x1="${xa}" y1="${B}" x2="${xa}" y2="214" class="pa" style="stroke-dasharray:none;opacity:.5"/><rect x="${xa-15}" y="214" width="30" height="18" rx="5" class="ba"/><text x="${xa}" y="227" text-anchor="middle" class="ta">t</text>`;
+ s+=`<line x1="${L}" y1="${yb}" x2="6" y2="${yb}" class="pb"/><rect x="-28" y="${yb-9}" width="34" height="18" rx="5" class="bb"/><text x="-11" y="${yb+4}" text-anchor="middle" class="tb">h(t)</text>`;
+ $('cgr').innerHTML=s;
+})();
+$('ddate').textContent=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+$('dclose').addEventListener('click',()=>$('diplome').close());
+$('dprint').addEventListener('click',()=>window.print());
+const openDip=()=>{if(DIP){playing=false;note();$('diplome').showModal()}};
+$('note').addEventListener('click',openDip);$('dipb').addEventListener('click',openDip);
+$('coursb').addEventListener('click',()=>{playing=false;$('cours').showModal()});
+$('coursx').addEventListener('click',()=>$('cours').close());
+$('cours').addEventListener('click',e=>{if(e.target===$('cours'))$('cours').close()});
+cReset();buildScene();setPage('obs');
+</script>
+</body>
+</html>
