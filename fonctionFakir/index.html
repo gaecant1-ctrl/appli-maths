@@ -10,10 +10,11 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:14px 20px 18px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header{gap:8px!important;min-width:0}header .tabs{margin:0 auto 0 4px}header h1{white-space:nowrap;font-size:20px}.tabs button{white-space:nowrap}header .tabs button,#coursb,#dipb{min-height:32px;padding:3px 8px}header .tabs{gap:12px;align-items:flex-end}header .tabs button span{display:none}
+header{gap:8px!important;min-width:0}header .tabs{margin:0 auto 0 4px}header h1{white-space:nowrap;font-size:20px}.tabs button{white-space:nowrap}header .tabs button,#coursb,#dipb,#newtab{min-height:32px;padding:3px 8px}header .tabs{gap:12px;align-items:flex-end}header .tabs button span{display:none}
 .pgrp{display:flex;flex-direction:column;gap:2px}.plab{white-space:nowrap;font-size:9.5px;line-height:1;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);padding-left:4px}.pbtns{display:flex;gap:6px}
 .pgrp+.pgrp{border-left:2px solid var(--line);padding-left:12px}
 header .tabs button:disabled{opacity:.45;cursor:not-allowed}header .tabs button:disabled::before{content:'🔒 ';font-size:11px}
+#newtab{flex:none;display:inline-flex;align-items:center;box-sizing:border-box;font:600 14px system-ui,sans-serif;color:var(--ink);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;white-space:nowrap}#newtab:hover{border-color:#2f6fdb;color:#2f6fdb}
 #dipb{flex:none;font-weight:600;background:var(--panel)}#dipb:disabled{opacity:.45;cursor:default}#dipb:not(:disabled){background:#fff6d6;border-color:#c9a227}
 #coursb{flex:none;font-weight:600;background:var(--panel)}
 #cours{max-width:920px;width:calc(100% - 32px);max-height:calc(100vh - 40px);border:none;border-radius:16px;padding:18px 22px 20px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0005}
@@ -119,7 +120,7 @@ body[data-page="cons"] #graph,body[data-page="tab"] #graph{cursor:ns-resize}body
 <div class="wrap">
 <header><h1>Le fakir</h1><nav class="tabs" aria-label="Parcours">
  <div class="pgrp"><span class="plab">Parcours · le fakir</span><div class="pbtns"><button data-p="obs" data-s="0" aria-pressed="true"><span>1</span>Observer</button><button data-p="cons" data-s="0" aria-pressed="false"><span>2</span>Construction 1</button><button data-p="tab" data-s="0" aria-pressed="false"><span>3</span>Construction 2</button><button data-p="form" data-s="2" aria-pressed="false"><span>4</span>Formule</button></div></div>
-</nav><button id="dipb" aria-haspopup="dialog" disabled title="Termine le parcours pour obtenir ton diplôme">🎓 Diplôme</button><button id="coursb" aria-haspopup="dialog">📘 Cours</button></header>
+</nav><a id="newtab" href="./" target="_blank" rel="noopener" title="Ouvrir l'appli dans un nouvel onglet">↗ Nouvel onglet</a><button id="dipb" aria-haspopup="dialog" disabled title="Termine le parcours pour obtenir ton diplôme">🎓 Diplôme</button><button id="coursb" aria-haspopup="dialog">📘 Cours</button></header>
 <dialog id="diplome" aria-labelledby="dipT">
  <div class="dip-in">
   <div class="dip-k">🎓</div>
@@ -677,6 +678,7 @@ $('dclose').addEventListener('click',()=>$('diplome').close());
 $('dprint').addEventListener('click',()=>window.print());
 const openDip=()=>{if(DIP){playing=false;note();$('diplome').showModal()}};
 $('note').addEventListener('click',openDip);$('dipb').addEventListener('click',openDip);
+$('newtab').href=location.href.split('#')[0];
 $('coursb').addEventListener('click',()=>{playing=false;$('cours').showModal()});
 $('coursx').addEventListener('click',()=>$('cours').close());
 $('cours').addEventListener('click',e=>{if(e.target===$('cours'))$('cours').close()});
