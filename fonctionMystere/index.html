@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fonction mystère</title>
+<meta name="claude:search" content="Activité de mathématiques sur les fonctions : une machine calcule l'image d'un nombre et l'élève devine ce que fait la fonction mystère. Quatre mystères (carré, somme des chiffres, inverse, formule), questions sur l'image et l'antécédent, note sur 20 et diplôme.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+:root{color-scheme:light;--bg:#e9eaec;--panel:#fff;--ink:#111214;--mute:#595d64;--line:#d3d6da;--acc:#ff4f00;--ta:#2f6fdb;--hb:#c73d00;--help:#fff3b0;--ok:#2e9b57;--ko:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 20px 18px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);padding:6px 12px}
+button:disabled{cursor:default}
+header{display:flex;align-items:center;gap:8px;min-width:0}
+header h1{margin:0;white-space:nowrap;font-size:20px}
+.tabs{display:flex;gap:6px;margin:0 auto 0 12px}
+.tabs button{white-space:nowrap;min-height:32px;padding:3px 10px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.tabs button:disabled{opacity:.45;cursor:not-allowed}.tabs button:disabled::before{content:'🔒 ';font-size:11px}
+#newtab,#dipb,#coursb{flex:none;min-height:32px;padding:3px 8px;font-weight:600}
+#newtab{display:inline-flex;align-items:center;font:600 14px system-ui,sans-serif;color:var(--ink);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;white-space:nowrap}#newtab:hover{border-color:var(--ta);color:var(--ta)}
+#dipb{background:#fff6d6;border-color:#c9a227}
+#testb{flex:none;font:700 12px system-ui;color:#fff;background:#8a3ffc;border-radius:999px;padding:3px 9px}
+.task{position:relative;margin-top:12px;background:var(--panel);border-radius:14px;padding:12px 18px;border-left:6px solid var(--acc)}
+.task h2{margin:0;font-size:20px;padding-right:300px}.task p{margin:2px 0 0;color:var(--ink)}
+#note{position:absolute;right:14px;top:12px;font-weight:800;font-size:15px;padding:5px 12px;border-radius:999px;background:#e7f5ec;color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer}
+#note.ko{background:#fdecea;color:var(--ko)}#note.dip::after{content:" 🎓"}
+#note .nl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.75}
+#note .nsep{display:inline-block;width:1px;height:14px;background:currentColor;opacity:.35;margin:0 9px;vertical-align:-2px}
+#note #notev,#note #notet{display:inline-block;min-width:2.4em;text-align:right}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.card{background:var(--panel);border-radius:14px;padding:12px 18px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ct{margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+/* machine */
+.mach{margin:6px auto 0;border-collapse:separate;border-spacing:8px 2px;text-align:center}
+.mach .mm td{font:italic 700 34px Georgia,serif;vertical-align:middle}
+.mach .ml td{font:600 12px system-ui,sans-serif;color:var(--mute)}
+.mach .ml span{background:var(--help);border-radius:6px;padding:2px 8px}
+#mx,#my{display:inline-block;width:165px;height:52px;font:normal 400 24px/40px KaTeX_Main,'Times New Roman',serif;text-align:center;border-radius:10px;padding:4px 6px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mx{color:var(--ta);border:2px solid var(--ta);background:#f4f8ff;outline:none}
+#mx:focus{box-shadow:0 0 0 3px #2f6fdb33}
+.ltxw{position:relative;display:inline-block;vertical-align:middle}.ltxw:not(.raw) input,.ltxw:not(.raw) input:disabled{color:transparent!important;-webkit-text-fill-color:transparent!important;caret-color:transparent;text-shadow:none}.ltxw.raw .ltxo{display:none}.ltxw:not(.raw) input::selection{color:transparent;-webkit-text-fill-color:transparent;background:#2f6fdb2e}.ltxw input::placeholder{color:#8a8f98}
+.ltxo{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none;overflow:hidden;white-space:nowrap}.ltxo .katex{font-size:1em}.ltxo.fr .katex{font-size:.72em}
+.ltxc{display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;vertical-align:middle;animation:ltxb 1s steps(1) infinite}@keyframes ltxb{50%{opacity:0}}
+#my{color:var(--hb);border:2px solid var(--hb);background:#fff3ee;display:inline-flex;align-items:center;justify-content:center}#my .katex{font-size:1em}#my.fr .katex{font-size:.72em}
+.ess td .katex{font-size:1em}#mmsg .katex{font-size:1.05em}#qtxt .katex{font-size:1.05em}
+.mrow{display:flex;justify-content:center;align-items:center;gap:10px}
+#mmsg{min-height:1.5em;text-align:center;font-size:14px;color:var(--mute)}#mmsg.bad{color:var(--ko);font-weight:600}
+.ess{overflow:hidden;border:1px solid var(--line);border-radius:10px}
+.ess table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
+.ess td,.ess th{border:1px solid var(--line);text-align:center;padding:2px;height:44px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ess td.pre{background:#f1f3f5}.ess th{width:52px;background:#f5f6f7;font:italic 700 16px Georgia,serif}
+.ess tr:first-child td{color:var(--ta);font-weight:700}.ess tr:nth-child(2) td{color:var(--hb);font-weight:700}
+.ess.v th{width:84px}.ess .vrow th{font-style:normal;font-size:14px}.ess .vrow td{font-weight:700}
+.ess td.vok{background:#dff3e6;color:#1e7a43}.ess td.vko{background:#fde2e1;color:#b3261e}
+.ess td.van{animation:vin .3s both}@keyframes vin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.hint{font-size:13px;color:var(--mute);margin:0}
+/* questions */
+.qhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pbar{display:flex;gap:4px}.pbar i{width:22px;height:10px;border-radius:5px;background:var(--line)}.pbar i.on{background:var(--ok)}.pbar i.cur{outline:2px solid var(--ink);outline-offset:1px}
+.perr{font-weight:700;font-size:14px}.hok{color:var(--ok)}.hko{color:var(--ko)}
+#qtxt{font-size:18px;min-height:3.2em;margin:0}
+#qtxt b{color:var(--hb)}#qtxt i{font:italic 700 1.1em Georgia,serif}
+.arow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-height:46px}
+.arow input{font:400 21px KaTeX_Main,'Times New Roman',serif;width:180px;padding:6px 10px;border:2px solid var(--line);border-radius:10px;background:var(--help);outline:none}
+.arow input:focus{border-color:var(--ink)}
+.arow .fx{font:italic 700 22px Georgia,serif}
+.arow input.wide{width:260px}
+.opt{text-align:left}.opt[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.opts{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.main:disabled{opacity:.5}
+#qmsg{min-height:1.6em;font-weight:700;margin:0}#qmsg.good{color:var(--ok)}#qmsg.bad{color:var(--ko)}
+#otq{font-size:18px;font-weight:700;margin:6px 0 0}.otxt{margin:0;color:var(--mute)}
+#mzone{position:relative}#mcard.frozen #mbody{filter:blur(4px);opacity:.45;pointer-events:none;user-select:none}
+#mveil{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:var(--ink);color:#fff;font-weight:700;padding:10px 16px;border-radius:12px;white-space:nowrap;box-shadow:0 6px 20px #0003}
+#qfin{font-size:20px;font-weight:800;color:var(--ok);margin:0}
+/* cours */
+#cours{max-width:820px;width:calc(100% - 32px);max-height:calc(100vh - 40px);border:none;border-radius:16px;padding:18px 22px 20px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0005}
+#cours::backdrop{background:#0007}
+#cours .chd{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--acc);margin-bottom:6px}
+#cours h2{margin:0;font-size:22px}#cours h3{margin:14px 0 4px;font-size:16px;color:#b33a00}#cours p{margin:4px 0;font-size:15px}#cours ul{margin:2px 0 4px;padding-left:22px}#cours li{font-size:15px;margin:3px 0}
+.cnota{margin:8px auto 4px;border-collapse:separate;border-spacing:6px 2px;text-align:center}
+.cnota td{font:italic 700 26px Georgia,serif}.cnota .cnl td{font:600 12px system-ui,sans-serif}
+.cnota .pa,.cnota .pb{background:var(--help);border-radius:6px;padding:2px 7px}
+.ka{color:var(--ta)}.kb{color:var(--hb)}
+/* diplôme */
+#diplome{border:none;border-radius:16px;padding:0;background:transparent;box-shadow:0 20px 60px #0005}#diplome::backdrop{background:#0006}
+.dip-in{width:560px;max-width:calc(100vw - 40px);background:#fffdf5;border:10px double #c9a227;border-radius:12px;padding:22px 34px 20px;text-align:center;color:#2b2b2b;font-family:Georgia,serif}
+.dip-k{font-size:40px;line-height:1}.dip-in h2{margin:4px 0 2px;font-size:38px;letter-spacing:3px;color:#8a6d0b}
+.dip-s{margin:0 0 14px;font-style:italic;font-size:17px}.dip-t{margin:10px 0 6px;font-size:15px}
+#dname{font:600 22px Georgia,serif;text-align:center;border:none;border-bottom:2px dotted #c9a227;background:transparent;width:80%;padding:4px;outline:none}
+.dip-n{margin:6px 0;font-size:40px;font-weight:700;color:var(--ta)}.dip-d{margin:6px 0 14px;font-size:14px;color:#666}
+.dip-b{display:flex;gap:10px;justify-content:center}.dip-b button{font:600 14px system-ui;padding:7px 16px;border-radius:8px}
+@media print{body>*:not(#diplome){display:none!important}#diplome{position:static;box-shadow:none}.dip-b{display:none}#dname{border-bottom-color:transparent}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>Fonction mystère</h1><span id="testb" hidden>Mode test</span>
+ <nav class="tabs" id="tabs" aria-label="Étapes"></nav>
+ <a id="newtab" href="./" target="_blank" rel="noopener" title="Ouvrir l'appli dans un nouvel onglet">↗ Nouvel onglet</a>
+ <button id="dipb" aria-haspopup="dialog">🎓 Diplôme</button>
+ <button id="coursb" aria-haspopup="dialog">📘 Cours</button>
+</header>
+<section class="task">
+ <div id="note" title="Chaque question vaut 0,5, 1 ou 2 points ; une réponse fausse en retire la moitié."><span class="nl">Page</span> <span id="notev">0</span> / <span id="notem">0</span><span class="nsep"></span><span class="nl">Total</span> <span id="notet">0</span> / 20</div>
+ <h2 id="ttl"></h2>
+ <p id="tq"></p>
+</section>
+<main>
+ <section class="card" id="mcard" aria-labelledby="mct">
+  <h3 class="ct" id="mct">La machine</h3>
+  <div id="mzone">
+  <div id="mveil" hidden>🔒 Machine bloquée : réponds à la question sans elle.</div>
+  <div id="mbody">
+  <table class="mach" aria-label="f : antécédent donne image">
+   <tr class="mm"><td>f</td><td>:</td><td><input id="mx" inputmode="decimal" autocomplete="off" aria-label="Nombre de départ"></td><td>↦</td><td><span id="my"></span></td></tr>
+   <tr class="ml"><td></td><td></td><td><span>antécédent</span></td><td></td><td><span>image</span></td></tr>
+  </table>
+  <div class="mrow"><button class="main" id="mgo">Calculer</button></div>
+  <p id="mmsg"></p>
+  </div>
+  </div>
+  <h3 class="ct">Tableau de valeurs</h3>
+  <div class="ess" id="essw"><table id="ess"></table></div>
+  <p class="hint" id="mhint"></p>
+ </section>
+ <section class="card" aria-labelledby="qct">
+  <div class="qhead"><h3 class="ct" id="qct">Questions</h3><div class="qhead" id="qprog"></div></div>
+  <div id="obs">
+   <p class="otxt">Observe d'abord : tape plusieurs nombres dans la machine et regarde leurs images.</p>
+   <p id="otq">Penses-tu avoir compris ce que fait la fonction ?</p>
+   <div class="arow"><button class="main" id="ogo">Oui, je passe aux questions</button><span class="hint" id="ohint"></span></div>
+  </div>
+  <div id="qbox">
+   <p id="qtxt"></p>
+   <div class="arow" id="qans"></div>
+   <div class="arow"><button class="main" id="qv">Valider</button><button id="qn" hidden>Suivante →</button></div>
+   <p id="qmsg"></p>
+  </div>
+  <p id="qfin" hidden>Terminé ✓</p>
+ </section>
+</main>
+</div>
+
+<dialog id="cours" aria-labelledby="coursT">
+ <div class="chd"><h2 id="coursT">Cours</h2><button id="coursx" aria-label="Fermer">✕</button></div>
+ <h3>Fonction</h3>
+ <p>Une fonction <i>f</i> associe à chaque nombre <span class="ka"><i>x</i></span> de départ <b>un unique</b> nombre, noté <span class="kb"><i>f</i>(<i>x</i>)</span> et appelé <b>image</b> de <i>x</i> par <i>f</i>.</p>
+ <table class="cnota"><tr><td>f</td><td>:</td><td class="ka">x</td><td>↦</td><td class="kb">f(x)</td></tr><tr class="cnl"><td></td><td></td><td><span class="pa">antécédent</span></td><td></td><td><span class="pb">image</span></td></tr></table>
+ <h3>Exemple : le Mystère 1</h3>
+ <p>La fonction <i>f</i> donne le <b>carré</b> d'un nombre.</p>
+ <table class="cnota"><tr><td>f</td><td>:</td><td class="ka">3</td><td>↦</td><td class="kb">9</td></tr><tr class="cnl"><td></td><td></td><td><span class="pa">antécédent</span></td><td></td><td><span class="pb">image</span></td></tr></table>
+ <p><span class="kb">9</span> est l'<b>image</b> de <span class="ka">3</span> par <i>f</i>. On note <i>f</i>(<span class="ka">3</span>) = <span class="kb">9</span>.</p>
+ <p><span class="ka">3</span> est <b>un antécédent</b> de <span class="kb">9</span> par <i>f</i>.</p>
+ <h3>À retenir</h3>
+ <p>Un nombre a <b>une seule image</b> : <i>f</i>(<span class="ka">3</span>) vaut toujours <span class="kb">9</span>.</p>
+ <p>Un nombre peut avoir :</p>
+ <ul>
+  <li><b>plusieurs antécédents</b> ;</li>
+  <li><b>un seul antécédent</b> : <span class="kb">0</span> n'a qu'un antécédent, <span class="ka">0</span> ;</li>
+  <li><b>aucun antécédent</b>.</li>
+ </ul>
+ <h3>Avec une formule</h3>
+ <p>Si <i>f</i>(<i>x</i>) = 3<i>x</i> + 2 : pour calculer l'image de 5, on remplace <i>x</i> par 5 : <i>f</i>(5) = 3 × 5 + 2 = 17.</p>
+ <p>Pour trouver un antécédent de 17, on cherche <i>x</i> tel que 3<i>x</i> + 2 = 17 : on résout l'équation.</p>
+</dialog>
+
+<dialog id="diplome" aria-labelledby="dipT">
+ <div class="dip-in">
+  <div class="dip-k">🎓</div>
+  <h2 id="dipT">Diplôme</h2>
+  <p class="dip-s">Fonction mystère</p>
+  <p class="dip-t">Décerné à</p>
+  <input id="dname" placeholder="Prénom Nom" autocomplete="off">
+  <p class="dip-t" id="dtxt">pour avoir terminé l'activité, avec la note de</p>
+  <p class="dip-n"><span id="dnote">0</span> / 20</p>
+  <p class="dip-d" id="ddate"></p>
+  <div class="dip-b"><button id="dprint">🖨 Imprimer</button><button id="dclose">Fermer</button></div>
+ </div>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=v=>{if(!isFinite(v))return '?';const r=Math.round(v*1e6)/1e6;return Math.abs(r)>=1e4&&Number.isInteger(r)?r.toLocaleString('fr-FR'):String(r).replace('.',',').replace('-','−')};
+const num=t=>{t=String(t).replace(/[\s\u202f]/g,'').replace(',','.').replace('−','-');return t===''||isNaN(+t)?null:+t};
+/* nombres rationnels exacts {n,d}, d > 0 */
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b)[a,b]=[b,a%b];return a||1};
+const Q=(n,d)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d);return{n:n/g,d:d/g}};
+const decQ=t=>{const m=t.match(/^(-?)(\d*)(?:\.(\d+))?$/);if(!m||(m[2]===''&&!m[3]))return null;const f=m[3]||'',k=10**f.length;return Q((m[1]?-1:1)*(+(m[2]||0)*k+ +(f||0)),k)};
+const parseQ=t=>{t=String(t).replace(/[\s\u202f]/g,'').replace(/,/g,'.').replace(/[−–]/g,'-');const p=t.split('/');if(p.length>2)return null;const a=decQ(p[0]);if(!a)return null;if(p.length===1)return a;const b=decQ(p[1]);if(!b||b.n===0)return null;return Q(a.n*b.d,a.d*b.n)};
+const eqQ=(a,b)=>a.n*b.d===b.n*a.d;
+const texN=v=>String(Math.round(v*1e9)/1e9).replace('.','{,}');
+const texQ=q=>{let d=q.d;while(d%2===0)d/=2;while(d%5===0)d/=5;if(d===1)return texN(q.n/q.d);return(q.n<0?'-':'')+`\\dfrac{${Math.abs(q.n)}}{${q.d}}`};
+const K=t=>{t=String(t);try{if(window.katex)return katex.renderToString(t,{throwOnError:false})}catch(_){}return t.replace(/\\d?frac\{([^}]*)\}\{([^}]*)\}/g,'$1/$2').replace(/\{,\}/g,',')};
+const KT=h=>h.replace(/\$([^$]+)\$/g,(_,t)=>K(t));
+const digits=n=>String(n).split('').map(Number);
+
+/* ---------- les trois fonctions ---------- */
+const arr=v=>{const n=Math.round(v*1000);return Math.floor((n+50)/100)/10};
+const dec=v=>{const t=String(v);return t.includes('.')?t.split('.')[1].length:0};
+const somme=n=>digits(n).reduce((a,b)=>a+b,0);
+/* formules du Mystère 4 : simples (le plus souvent), quelques affines faciles, quelques carrés */
+const FORMS=[
+ ()=>{const a=rnd(2,5);return[x=>a*x,a+'x']},
+ ()=>{const a=rnd(2,5);return[x=>a*x,a+'x']},
+ ()=>{const b=rnd(2,9);return[x=>x+b,'x+'+b]},
+ ()=>{const b=rnd(2,9);return[x=>x+b,'x+'+b]},
+ ()=>{const b=rnd(2,9);return[x=>x-b,'x-'+b]},
+ ()=>{const b=rnd(2,9);return[x=>x-b,'x-'+b]},
+ ()=>pick([[x=>2*x+1,'2x+1'],[x=>3*x-1,'3x-1']]),
+ ()=>pick([[x=>x*x,'x^2'],[x=>2*x*x,'2x^2'],[x=>x*(x+1),'x(x+1)'],[x=>x*(x-1),'x(x-1)']])];
+const [FM,FMTEX]=pick(FORMS)();
+
+const QCM=['Elle donne le chiffre des unités du nombre.','Elle donne le chiffre des dizaines du nombre.','Elle donne le nombre de chiffres du nombre.','Elle donne la somme des chiffres du nombre.'];
+
+/* questions : t (texte), type num | yn | qcm | expr, ok(réponse) → vrai/faux, pts */
+/* question de calcul : gen() tire une variante {t, ok} ; après une erreur, on en tire une autre */
+const C=(type,g)=>({type,calc:true,gen:g,...g(new Set())});
+/* nombre pris dans pool, hors de ex (valeurs du tableau et des autres calculs) */
+const pickEx=(pool,ex,lo=-10,hi=10)=>{let c=pool.filter(v=>!ex.has(v));if(!c.length)for(let v=lo;v<=hi;v++)if(!ex.has(v))c.push(v);return pick(c.length?c:pool)};
+function exSet(p,q){const e=new Set();p.hist.forEach(h=>{const v=Number(h[0]);if(isFinite(v))e.add(v)});p.qs.forEach(o=>{if(o!==q&&o.x!==undefined)e.add(o.x)});return e}
+const QCMC=['Elle donne le double du nombre.','Elle donne le carré du nombre.','Elle donne l\'opposé du nombre.','Elle donne l\'inverse du nombre.'];
+const carre=x=>Q(x.n*x.n,x.d*x.d);
+pageCarre.n=0;pageCarre.r=0;
+function pageCarre(){
+ const c=rnd(4,9),k=rnd(2,9);
+ return[
+  C('num',()=>{const b=rnd(2,9);return{t:`Calcule f(${fmt(-b)}).`,ok:v=>v===b*b}}),
+  C('num',(e,f0=!pageCarre.r++)=>{const n=f0?2:pick([3,5,6,7,10]);return{t:`Calcule f($\\sqrt{${n}}$).`,ok:v=>v===n}}),
+  C('rat',(e,f0=!pageCarre.n++)=>{const[u,v]=f0?[2,3]:pick([[3,4],[2,5],[3,5],[5,7],[4,9]]);return{t:`Calcule f($\\dfrac{${u}}{${v}}$).`,ok:x=>eqQ(x,Q(u*u,v*v))}}),
+  {t:`Donne un antécédent de <b>${c*c}</b> par f.`,type:'num',ok:v=>v===c||v===-c},
+  {t:`Combien le nombre <b>${c*c}</b> a-t-il d'antécédents par f ?`,type:'num',ok:v=>v===2},
+  {t:`Le nombre <b>${fmt(-k)}</b> a-t-il un antécédent par f ?`,type:'yn',ok:v=>v==='non'},
+  {t:'Que fait la fonction f ?',type:'qcm',opts:QCMC,ok:v=>v===1}];
+}
+function pageSomme(){
+ const a=rnd(101,989),b=rnd(1,9)*1000+rnd(0,9)*10,s=rnd(4,9);
+ return[
+  C('num',()=>{const b=rnd(1,9)*1000+rnd(0,9)*10;return{t:`Calcule f(${b}).`,ok:v=>v===somme(b)}}),
+  {t:`Donne un antécédent de <b>${s}</b> par f, différent de ${s}.`,type:'num',ok:v=>Number.isInteger(v)&&v>=0&&v!==s&&somme(v)===s},
+  {t:'Combien le nombre <b>1</b> a-t-il d\'antécédents inférieurs à 1000 ?',type:'num',ok:v=>v===3},
+  {t:'Le nombre <b>0</b> a-t-il un autre antécédent que 0 ?',type:'yn',ok:v=>v==='non'},
+  {t:'Que fait la fonction f ?',type:'qcm',opts:QCM,ok:v=>v===3}];
+}
+function pageFormule(){
+ const a=rnd(7,9),k=rnd(15,40);
+ return[
+  {t:'Trouve une formule de la fonction f.',type:'expr',pts:2,give:2,ok:g=>[-3,-1,0,1,2,5,7,12.5].every(x=>Math.abs(g(x)-FM(x))<1e-9)},
+  C('num',ex=>{const c=pickEx([0,-1,-2,-3,-4,-5],ex);return{x:c,t:`Quelle est l'image de <b>${fmt(c)}</b> par f ?`,ok:v=>v===FM(c)}}),
+  C('num',ex=>{const a=pickEx([7,8,9,10],ex);return{x:a,t:`Calcule f(${fmt(a)}).`,ok:v=>v===FM(a)}}),
+  C('num',ex=>{const c=pickEx([100,1000,50,200],ex,11,99);return{x:c,t:`Calcule f(${c}).`,ok:v=>v===FM(c)}}),
+  C('num',ex=>{const c=pickEx([2.5,1.5,0.5,3.5],ex,11,99);return{x:c,t:`Calcule l'image de <b>${fmt(c)}</b> par f.`,ok:v=>Math.abs(v-FM(c))<1e-9}}),
+  {t:`Trouve l'antécédent de <b>${fmt(FM(k))}</b> par f.`,type:'num',pts:2,ok:v=>Math.abs(FM(v)-FM(k))<1e-9}];
+}
+const QCM3=['Elle donne l\'opposé du nombre.','Elle donne l\'inverse du nombre.','Elle donne la moitié du nombre.','Elle donne le carré du nombre.'];
+function pageInverse(){
+ const a=pick([2,4,5,8]),b=pick([3,6,7,9]),[u,v]=pick([[2,3],[3,4],[2,5],[4,5],[3,7]]),c=pick([4,5,8,10]);
+ return[
+  C('rat',()=>{const a=pick([2,4,5,8]);return{t:`Quelle est l'image de <b>${a}</b> par f ?`,ok:x=>eqQ(x,Q(1,a))}}),
+  C('rat',()=>{const b=pick([3,6,7,9]);return{t:`Quelle est l'image de <b>${b}</b> par f ?`,ok:x=>eqQ(x,Q(1,b))}}),
+  C('rat',()=>{const[u,v]=pick([[2,3],[3,4],[2,5],[4,5],[3,7]]);return{t:`Calcule f($\\frac{${u}}{${v}}$).`,ok:x=>eqQ(x,Q(v,u))}}),
+  {t:'Le nombre <b>0</b> a-t-il une image par f ?',type:'yn',ok:x=>x==='non'},
+  {t:`Donne l'antécédent de <b>${c}</b> par f.`,type:'rat',ok:x=>eqQ(x,Q(1,c))},
+  {t:'Que fait la fonction f ?',type:'qcm',opts:QCM3,ok:x=>x===1}];
+}
+const PAGES=[
+ {half:true,nav:'Mystère 1',t:'Mystère 1',q:'Tape un nombre dans la machine et observe son image. Puis réponds aux questions.',rat:true,fq:carre,pre:['2','-1','0,5'],qs:pageCarre(),hint:'La machine accepte les nombres relatifs, les décimaux et les fractions, par exemple −3, 0,5 ou 2/3.'},
+ {half:true,nav:'Mystère 2',t:'Mystère 2',q:'Une nouvelle fonction f. Tape des nombres entiers, observe leurs images, puis réponds aux questions.',f:somme,int:true,preN:[25,406],qs:pageSomme(),hint:'La machine accepte les nombres entiers positifs.'},
+ {nav:'Mystère 3',t:'Mystère 3',q:'Une nouvelle fonction f. Tu peux taper des nombres décimaux ou des fractions. Observe leurs images, puis réponds aux questions.',rat:true,pre:['0,5','-4','1/3'],qs:pageInverse(),hint:'La machine accepte les décimaux et les fractions, par exemple 2,5 ou 2/3.'},
+ {nav:'Mystère 4',t:'Mystère 4 : une formule',q:'Cette fonction f a une formule simple. Fais des essais, trouve la formule, puis utilise-la.',f:FM,small:true,verif:true,preN:[1,2,3,4,5,6],qs:pageFormule(),hint:'La machine accepte seulement les nombres entiers de −10 à 10.'}];
+PAGES.forEach(p=>{if(p.half)p.qs.forEach(q=>q.pts=q.pts||.5);p.obs=true;p.k=0;p.st=p.qs.map(()=>({err:new Set(),ok:false}));p.hist=[];p.ans=null;p.own=new Set();
+ if(p.pre)p.pre.forEach(t=>{const x=parseQ(t),y=p.fq?p.fq(x):Q(x.d,x.n);p.hist.push([x.n+'/'+x.d,texQ(x),texQ(y),1])});
+ if(p.preN)p.preN.forEach(x=>p.hist.push([String(x),texN(x),texN(p.f(x)),1]))});
+let P=0,DIP=false;
+
+/* ---------- machine ---------- */
+function compute(){ltxDone($('mx'));
+ const p=PAGES[P],raw=$('mx').value,v=num(raw),m=$('mmsg');
+ m.className='';$('my').textContent='';
+ if(p.rat){const x=parseQ(raw);
+  if(!x){m.className='bad';m.textContent='Écris un nombre décimal ou une fraction, par exemple 2,5 ou 2/3.';return}
+  if(!p.fq&&x.n===0){m.className='bad';m.textContent='0 n\'a pas d\'image par f.';return}
+  const y=p.fq?p.fq(x):Q(x.d,x.n),tx=texQ(x),ty=texQ(y);$('my').innerHTML=K(ty);$('my').classList.toggle('fr',ty.includes('frac'));m.innerHTML=K(`f\\left(${tx}\\right)=${ty}`);
+  addHist(x.n+'/'+x.d,tx,ty);return}
+ if(v===null){m.className='bad';m.textContent='Écris un nombre.';return}
+ if(p.int&&(!Number.isInteger(v)||v<0||v>=1e12)){m.className='bad';m.textContent='Écris un nombre entier positif.';return}
+ if(p.dec&&(v<0||v>=1e6||dec(v)>3)){m.className='bad';m.textContent='Écris un nombre décimal positif, avec au plus 3 chiffres après la virgule.';return}
+ if(p.small&&(!Number.isInteger(v)||v<-10||v>10)){m.className='bad';m.textContent='La machine refuse ce nombre : seulement les entiers de −10 à 10.';return}
+ const y=p.f(v);$('my').innerHTML=K(texN(y));m.innerHTML=K(`f(${texN(v)})=${texN(y)}`);
+ addHist(String(v),texN(v),texN(y));
+}
+function addHist(k,tx,ty){const p=PAGES[P];const pre=p.hist.some(h=>h[0]===k&&h[3]);if(!pre)p.own.add(k);if(!pre){p.hist=p.hist.filter(h=>h[0]!==k);p.hist.push([k,tx,ty]);if(p.hist.length>10)p.hist.splice(p.hist.findIndex(h=>!h[3]),1)}essais();$('mx').select();if(p.obs)qView()}
+function essais(){
+ const H=PAGES[P].hist,n=10,c=i=>H[i]?K(H[i][1]):'',d=i=>H[i]?K(H[i][2]):'',k=i=>H[i]&&H[i][3]?' class="pre"':'';
+ const p=PAGES[P],g=p.vg;
+ const v=i=>{if(!H[i]||!g)return'';const x=+H[i][0],y=g(x);if(!isFinite(y))return'<td class="vko">?</td>';const ok=Math.abs(y-FM(x))<1e-9;return`<td class="${ok?'vok':'vko'}${p.vanim?' van':''}" style="animation-delay:${i*.15}s">${K(texN(Math.round(y*1e6)/1e6))}</td>`};
+ $('ess').innerHTML=`<tr><th>x</th>${Array.from({length:n},(_,i)=>`<td${k(i)}>${c(i)}</td>`).join('')}</tr><tr><th>f(x)</th>${Array.from({length:n},(_,i)=>`<td${k(i)}>${d(i)}</td>`).join('')}</tr>`
+  +(p.verif?`<tr class="vrow"><th>${p.vtex?K(p.vtex):''}</th>${Array.from({length:n},(_,i)=>v(i)||'<td></td>').join('')}</tr>`:'');
+ p.vanim=false;$('essw').classList.toggle('v',!!p.verif);
+}
+$('mgo').addEventListener('click',compute);
+$('mx').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();compute()}});
+$('mx').addEventListener('input',()=>{$('my').textContent='';$('my').classList.remove('fr');$('mmsg').textContent='';$('mmsg').className=''});
+
+/* ---------- formule de l'élève ---------- */
+function toTex(t){let s=String(t).trim().replace(/^f\s*\(\s*x\s*\)\s*=/i,'').replace(/[\s\u202f]/g,'').replace(/[−–]/g,'-').replace(/X/g,'x').replace(/²/g,'^2').replace(/[×·]/g,'*').replace(/÷|:/g,'/');
+ s=s.replace(/\^(\d+)/g,'^{$1}').replace(/(\d)\*(?=\d)/g,'$1\\times ').replace(/\*/g,'').replace(/[.,]/g,'{,}');return s}
+/* affichage LaTeX en direct des champs de saisie */
+function numTex(t){let s=String(t).replace(/[\s\u202f]/g,'').replace(/[−–]/g,'-').replace(/\./g,',').replace(/[^0-9,\-+\/]/g,'');
+ const f=x=>x.replace(/,/g,'{,}'),m=s.match(/^(-?)([^/]*)\/(.*)$/);
+ return m?m[1]+'\\dfrac{'+(f(m[2])||'\\;')+'}{'+(f(m[3].replace(/\//g,''))||'\\;')+'}':f(s)}
+function ltx(inp,expr){if(!inp||inp._up)return;const col=getComputedStyle(inp).color;
+ const w=document.createElement('span');w.className='ltxw';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+ const o=document.createElement('span');o.className='ltxo';o.setAttribute('aria-hidden','true');w.appendChild(o);
+ const cs=getComputedStyle(inp),pl=parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth);
+ o.style.justifyContent=cs.textAlign==='center'?'center':'flex-start';o.style.padding=`0 ${pl}px`;o.style.font=cs.font;o.style.color=col;
+ const up=()=>{const v=inp.value,t=v?(expr?toTex(v.replace(/[^0-9xX+\-−–*×·/().,^² ]/g,'')):numTex(v)):'';
+  w.classList.toggle('raw',document.activeElement===inp&&!inp._done);
+  o.innerHTML=t?K(t):'';o.classList.toggle('fr',inp.id==='mx'&&t.includes('frac'))};
+ inp.addEventListener('input',()=>{inp._done=false;up()});['focus','blur'].forEach(e=>inp.addEventListener(e,up));inp._up=up;up()}
+/* LaTeX affiché quand la saisie est validée */
+const ltxDone=i=>{if(i&&i._up){i._done=true;i._up()}};
+function parseF(t){
+ let s=String(t).trim().replace(/^f\s*\(\s*x\s*\)\s*=/i,'').replace(/[\s\u202f]/g,'').replace(/,/g,'.').replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷|:/g,'/').replace(/X/g,'x').replace(/²/g,'^2');
+ if(!s||!/^[0-9x+\-*/().^]+$/.test(s))return null;
+ s=s.replace(/(\d|\))(?=[x(])/g,'$1*').replace(/x(?=[\d(x])/g,'x*').replace(/\^/g,'**');
+ try{const g=new Function('x','return ('+s+')');const y=g(1.7);return typeof y==='number'&&isFinite(y)?g:null}catch(_){return null}
+}
+
+/* ---------- questions ---------- */
+const qPts=q=>q.pts||1;
+function pageScore(p){let g=0,l=0,m=0;p.qs.forEach((q,i)=>{const v=qPts(q),st=p.st[i],lo=Math.min(v,st.err.size*v/2);m+=v;l+=lo;if(st.ok)g+=v-lo});return{g,l,m,done:p.st.every(s=>s.ok)}}
+const TEST=new URLSearchParams(location.search).has('test');
+const locked=i=>!TEST&&PAGES.slice(0,i).some(p=>!pageScore(p).done);
+function qView(){
+ {const p=PAGES[P],q=p.qs[p.k],st=p.st&&p.st[p.k];if(q&&q.calc&&q.x!==undefined&&!p.obs&&st&&!st.ok&&!st.retry){const e=exSet(p,q);if(e.has(q.x))Object.assign(q,q.gen(e))}}
+ const p=PAGES[P],done=p.k>=p.qs.length,S=pageScore(p),err=p.st.reduce((a,s)=>a+s.err.size,0);
+ $('obs').hidden=!p.obs;
+ {const q=p.qs[p.k],fz=!p.obs&&!done&&q.calc&&!p.st[p.k].ok&&!p.st[p.k].retry;freeze(fz)}
+ if(p.obs){$('qbox').hidden=true;$('qfin').hidden=true;$('qprog').innerHTML='';const n=Math.min(3,p.own.size);$('ogo').disabled=n<3;$('ohint').textContent=n<3?`Fais au moins 3 essais (${n} / 3).`:'';note();return}
+ $('qprog').innerHTML=`<span class="pbar">${p.qs.map((q,i)=>`<i class="${p.st[i].ok?'on':''}${i===p.k&&!done?' cur':''}"></i>`).join('')}</span><span class="perr ${err?'hko':'hok'}">${err} ✗</span>`;
+ $('qbox').hidden=done;$('qfin').hidden=!done;
+ if(done){note();return}
+ const q=p.qs[p.k],st=p.st[p.k];
+ $('qtxt').innerHTML=`${p.k+1}. ${KT(q.t.replace(/(^|[\s(])f(?=[\s(.?,]|$)/g,'$1<i>f</i>'))}`+(q.pts===2?' <span class="hint">(2 points)</span>':'');
+ const A=$('qans');
+ if(A.dataset.key!==P+':'+p.k){A.dataset.key=P+':'+p.k;p.ans=null;
+  if(q.type==='rat')A.innerHTML='<input id="qin" inputmode="decimal" autocomplete="off" placeholder="ex. 0,5 ou 2/3" aria-label="Ta réponse">';
+  else if(q.type==='num')A.innerHTML='<input id="qin" inputmode="decimal" autocomplete="off" aria-label="Ta réponse">';
+  else if(q.type==='expr')A.innerHTML='<span class="fx">f(x) =</span><input id="qin" class="wide" autocomplete="off" aria-label="Formule de f">';
+  else if(q.type==='yn')A.innerHTML='<button class="opt" data-v="oui" aria-pressed="false">Oui</button><button class="opt" data-v="non" aria-pressed="false">Non</button>';
+  else A.innerHTML='<div class="opts">'+q.opts.map((o,i)=>`<button class="opt" data-v="${i}" aria-pressed="false">${o}</button>`).join('')+'</div>';
+  $('qmsg').textContent='';$('qmsg').className='';
+  if($('qin'))ltx($('qin'),q.type==='expr');
+ }
+ A.querySelectorAll('.opt').forEach(b=>{b.disabled=st.ok;b.setAttribute('aria-pressed',String(p.ans)===b.dataset.v)});
+ const inp=$('qin');if(inp)inp.disabled=st.ok;
+ const rt=!st.ok&&st.retry;$('qv').hidden=st.ok||rt;$('qn').hidden=!st.ok&&!rt;$('qn').textContent=rt?'Nouvelle question →':p.k===p.qs.length-1?'Terminer':'Suivante →';if(inp)inp.disabled=st.ok||rt;
+ $('qv').disabled=(q.type==='yn'||q.type==='qcm')&&p.ans===null;
+ note();
+}
+function freeze(on){on=!!on;
+ $('mcard').classList.toggle('frozen',on);$('mveil').hidden=!on;$('mx').disabled=on;$('mgo').disabled=on;
+ if(on){$('mx').value='';if($('mx')._up)$('mx')._up();$('my').textContent='';$('mmsg').textContent='';$('mmsg').className=''}
+}
+$('ogo').addEventListener('click',()=>{const p=PAGES[P];if(p.own.size<3)return;p.obs=false;$('qans').dataset.key='';qView();const i=$('qin');if(i)i.focus()});
+function check(){ltxDone($('qin'));
+ const p=PAGES[P],q=p.qs[p.k],st=p.st[p.k],m=$('qmsg');if(!st||st.ok)return;
+ let v,key;
+ if(q.type==='num'){v=num($('qin').value);if(v===null){m.className='bad';m.textContent='Écris un nombre.';return}key=String(v)}
+ else if(q.type==='rat'){v=parseQ($('qin').value);if(!v){m.className='bad';m.textContent='Écris un nombre décimal ou une fraction, par exemple 0,5 ou 2/3.';return}key=v.n+'/'+v.d}
+ else if(q.type==='expr'){v=parseF($('qin').value);if(!v){m.className='bad';m.textContent='Écris une formule avec x, par exemple 2x + 1.';return}key=$('qin').value.replace(/\s/g,'');if(p.verif){p.vg=v;p.vtex=toTex($('qin').value);p.vanim=true;essais()}}
+ else if(q.type==='yn'){v=p.ans;key=v}
+ else{v=+p.ans;key=String(v)}
+ if(q.ok(v)){st.ok=true;m.className='good';m.textContent='Juste !'}
+ else{st.err.add(key);m.className='bad';if(q.give&&st.err.size>=q.give){st.ok=true;m.innerHTML='Faux. La formule était '+K('f(x)='+FMTEX)+'.';if(p.verif){p.vg=FM;p.vtex=FMTEX;p.vanim=true;essais()}}else if(q.calc){st.retry=true;m.textContent='Faux. Vérifie avec la machine.'}else m.textContent='Faux.'}
+ qView();
+}
+$('qv').addEventListener('click',check);
+$('qans').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='qin'){e.preventDefault();check()}});
+$('qans').addEventListener('input',()=>{if($('qmsg').className==='bad'){$('qmsg').textContent='';$('qmsg').className=''}});
+$('qans').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||b.disabled)return;PAGES[P].ans=b.dataset.v;$('qmsg').textContent='';$('qmsg').className='';qView()});
+$('qn').addEventListener('click',()=>{const p=PAGES[P],st=p.st[p.k],q=p.qs[p.k];if(st&&!st.ok&&st.retry){let n,i=0;const e=exSet(p,q);if(q.x!==undefined)e.add(q.x);do n=q.gen(e);while(n.t===q.t&&++i<30);Object.assign(q,n);st.retry=false;$('qans').dataset.key='';$('qmsg').textContent='';$('qmsg').className='';qView();const f=$('qin');if(f)f.focus();return}
+ if(!st||!st.ok)return;p.k++;qView();const i=$('qin');if(i)i.focus()});
+
+/* ---------- score, verrous, diplôme ---------- */
+function note(){
+ let g=0;PAGES.forEach(p=>g+=pageScore(p).g);
+ const S=pageScore(PAGES[P]);
+ $('notev').textContent=fmt(S.g);$('notem').textContent=fmt(S.m);$('notet').textContent=fmt(g);
+ $('note').className=(S.l?'ko':'')+(DIP?' dip':'');
+ tabs();
+ const d=PAGES.filter(p=>pageScore(p).done).length,fini=d===PAGES.length;
+ $('dnote').textContent=fmt(g);
+ $('dtxt').textContent=fini?'pour avoir terminé l\'activité, avec la note de':`pour avoir terminé ${d} étape${d>1?'s':''} sur ${PAGES.length}, avec la note de`;
+ if(fini&&!DIP){DIP=true;$('note').className+=' dip';setTimeout(()=>$('diplome').showModal(),600)}
+}
+function tabs(){
+ $('tabs').innerHTML=PAGES.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===P}"${locked(i)?' disabled title="Termine d\'abord l\'étape précédente"':''}>${p.nav}</button>`).join('');
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b||b.disabled)return;show(+b.dataset.i)});
+function show(i){
+ P=i;const p=PAGES[P];
+ $('ttl').textContent=p.t;$('tq').textContent=p.q;$('mhint').textContent=p.hint;
+ $('mx').value='';if($('mx')._up)$('mx')._up();$('my').textContent='';$('mmsg').textContent='';$('mmsg').className='';
+ $('qans').dataset.key='';essais();qView();$('mx').focus();
+}
+$('coursb').addEventListener('click',()=>$('cours').showModal());
+$('coursx').addEventListener('click',()=>$('cours').close());
+$('ddate').textContent=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+$('dclose').addEventListener('click',()=>$('diplome').close());
+$('dprint').addEventListener('click',()=>window.print());
+{const od=()=>{note();$('diplome').showModal()};$('note').addEventListener('click',od);$('dipb').addEventListener('click',od)}
+$('newtab').addEventListener('click',()=>{$('newtab').href=location.href.split('#')[0]});
+$('testb').hidden=!TEST;
+ltx($('mx'),false);
+show(0);
+}
+</script>
+</body>
+</html>
